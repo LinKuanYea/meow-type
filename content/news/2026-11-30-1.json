@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-30",
+  "title": "以阿波羅 13 號指揮官命名的貨運太空船，載著太空菜園飛向太空站",
+  "topic": "太空科技",
+  "paras": [
+    "A cargo spacecraft named after astronaut Jim Lovell is on its way to the International Space Station. Lovell flew to the Moon on Apollo 8 and was the commander of Apollo 13. A SpaceX Falcon 9 rocket carried the ship into space from Florida on November 29. It holds about 5,000 kilograms of food, supplies and science equipment.",
+    "One special item is Ohalo III, a small farm in a box. It will test how to give plants the right amount of water in space, using crops such as lettuce, tomatoes and basil. Fresh vegetables could feed astronauts on the Moon or Mars. The ship should reach the station on December 1 and stay there until about May."
+  ],
+  "vocab": [
+    { "w": "cargo", "pos": "n.", "zh": "貨物", "lv": 2, "ex": "The truck carried cargo to the supermarket early in the morning.", "exZh": "那輛卡車一大早就把貨物運到超市。" },
+    { "w": "commander", "pos": "n.", "zh": "指揮官", "lv": 2, "ex": "In our class game, Amy was the commander of the blue team.", "exZh": "在我們班的遊戲裡，Amy 是藍隊的指揮官。" },
+    { "w": "supplies", "pos": "n.", "zh": "補給品；日用品（supply 的複數）", "lv": 2, "ex": "We bought school supplies like pens and notebooks before the new term.", "exZh": "新學期開始前，我們買了筆和筆記本之類的文具用品。" },
+    { "w": "equipment", "pos": "n.", "zh": "設備；器材", "lv": 2, "ex": "The basketball team keeps its equipment in a room next to the gym.", "exZh": "籃球隊把器材放在體育館旁邊的房間裡。" },
+    { "w": "crops", "pos": "n.", "zh": "農作物（crop 的複數）", "lv": 2, "ex": "My uncle grows crops like rice and corn in the countryside.", "exZh": "我叔叔在鄉下種稻米和玉米等農作物。" },
+    { "w": "reach", "pos": "v.", "zh": "到達；抵達", "lv": 1, "ex": "If we leave now, we will reach the station before the train comes.", "exZh": "如果我們現在出發，就能在火車來之前到達車站。" }
+  ],
+  "questions": [
+    { "q": "Why is the spacecraft named after Jim Lovell?", "options": ["He built the Falcon 9 rocket", "He was an astronaut who led Apollo 13", "He grew the first plants in space", "He works for Northrop Grumman"], "answer": 1, "why": "第一段：太空船以太空人 Jim Lovell 命名，他曾搭阿波羅 8 號飛到月球，也是阿波羅 13 號的指揮官。" },
+    { "q": "What will Ohalo III test?", "options": ["How fast rockets can fly", "How to land on Mars safely", "How to water plants in space", "How to make food last longer"], "answer": 2, "why": "第二段：Ohalo III 像一個「裝在箱子裡的小農場」，要測試在太空中怎麼給植物剛好的水量。" },
+    { "q": "How long will the ship stay at the space station?", "options": ["Until about May", "Only one day", "About two weeks", "Forever"], "answer": 0, "why": "第二段：太空船預計 12 月 1 日抵達太空站，一直停到大約明年 5 月。" }
+  ],
+  "sources": [
+    { "name": "Spaceflight Now", "url": "https://spaceflightnow.com/" },
+    { "name": "Space Coast Daily", "url": "https://spacecoastdaily.com/2026/11/spacex-targets-nov-29-launch-of-cygnus-xl-cargo-mission-from-cape-canaveral/" },
+    { "name": "Particle", "url": "https://particle.news/story/spacex-falcon-9-launches-northrop-grumman-cygnus-xl-to-the-iss" }
+  ]
+}

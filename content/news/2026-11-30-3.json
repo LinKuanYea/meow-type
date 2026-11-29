@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-30",
+  "title": "聯合國教科文組織開會審查 64 件「非物質文化遺產」申請",
+  "topic": "文化遺產",
+  "paras": [
+    "Not all heritage is made of stone. Intangible cultural heritage means traditions people keep alive, such as music, dance, festivals, crafts and cooking. Starting on November 30, a UNESCO committee is meeting in the city of Xiamen, China, until December 5 to decide which traditions to add to its lists.",
+    "The 24 member countries will examine 64 files. Four of them ask for help to save traditions in danger of being lost. Many files come from several countries working together. For example, 16 Arab countries jointly asked to honor the oud, an old string instrument. Being on the list helps communities teach these skills to young people."
+  ],
+  "vocab": [
+    { "w": "heritage", "pos": "n.", "zh": "遺產（文化上傳下來的東西）", "lv": 2, "ex": "Temple festivals are an important part of our town's heritage.", "exZh": "廟會是我們鎮上文化傳統很重要的一部分。" },
+    { "w": "traditions", "pos": "n.", "zh": "傳統（tradition 的複數）", "lv": 2, "ex": "Eating rice dumplings is one of our family traditions in summer.", "exZh": "夏天吃粽子是我們家的傳統之一。" },
+    { "w": "crafts", "pos": "n.", "zh": "手工藝（craft 的複數）", "lv": 2, "ex": "At the night market, we watched an old man sell paper crafts.", "exZh": "在夜市，我們看到一位老先生在賣紙做的手工藝品。" },
+    { "w": "committee", "pos": "n.", "zh": "委員會", "lv": 2, "ex": "The student committee will plan the school sports day.", "exZh": "學生委員會會負責規劃學校運動會。" },
+    { "w": "examine", "pos": "v.", "zh": "審查；仔細檢查", "lv": 2, "ex": "The doctor will examine your knee after the basketball game.", "exZh": "籃球比賽後，醫生會仔細檢查你的膝蓋。" },
+    { "w": "jointly", "pos": "adv.", "zh": "共同地；聯合地", "lv": 3, "ex": "Our two classes jointly made a video for the school festival.", "exZh": "我們兩班一起為校慶拍了一支影片。" },
+    { "w": "instrument", "pos": "n.", "zh": "樂器", "lv": 2, "ex": "The guitar is the first instrument I learned to play.", "exZh": "吉他是我學會彈的第一種樂器。" }
+  ],
+  "questions": [
+    { "q": "Which of these is an example of intangible cultural heritage?", "options": ["A stone castle", "An old bridge", "A traditional dance", "A city wall"], "answer": 2, "why": "第一段：非物質文化遺產是人們延續下來的傳統，例如音樂、舞蹈、節慶、手工藝和烹飪，不是石頭做的建築。" },
+    { "q": "What did 16 Arab countries ask the committee to do?", "options": ["Build a new museum", "Honor the oud", "Hold the meeting in their city", "Teach cooking in schools"], "answer": 1, "why": "第二段：16 個阿拉伯國家共同申請，希望把古老的弦樂器烏德琴（oud）列入名錄。" }
+  ],
+  "sources": [
+    { "name": "UNESCO（第 21 屆委員會）", "url": "https://ich.unesco.org/en/21com" },
+    { "name": "Wisevoter", "url": "https://wisevoter.com/world/2026/11/29/unesco-oud-heritage-nomination-xiamen-committee" }
+  ]
+}
