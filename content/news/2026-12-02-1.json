@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-02",
+  "title": "NASA 帕克太陽探測器第 30 次掠過太陽，穿過日冕",
+  "topic": "太陽科學",
+  "paras": [
+    "This week, NASA's Parker Solar Probe made its 30th close pass of the sun. The spacecraft flew about 6.2 million kilometers above the sun's surface, right through the corona. The corona is the very hot outer atmosphere of the sun. At its closest point, the probe traveled at about 690,000 kilometers per hour, faster than any other object people have ever built.",
+    "A thick heat shield faces the sun and can reach about 930 degrees Celsius. Still, the instruments behind it stay near room temperature. The probe cannot talk to Earth during each pass, so its new data will arrive later this month. Scientists hope it will help them predict space weather."
+  ],
+  "vocab": [
+    {
+      "w": "probe",
+      "pos": "n.",
+      "zh": "探測器",
+      "lv": 3,
+      "ex": "The space probe sent back clear photos of a faraway moon.",
+      "exZh": "那架太空探測器傳回一顆遙遠衛星的清楚照片。"
+    },
+    {
+      "w": "atmosphere",
+      "pos": "n.",
+      "zh": "大氣層",
+      "lv": 2,
+      "ex": "Earth's atmosphere protects us from many small rocks from space.",
+      "exZh": "地球的大氣層保護我們不受許多來自太空的小石頭撞擊。"
+    },
+    {
+      "w": "shield",
+      "pos": "n.",
+      "zh": "防護罩、盾",
+      "lv": 2,
+      "ex": "My brother used a big book as a shield during our pillow fight.",
+      "exZh": "枕頭大戰時，我弟弟拿一本大書當盾牌。"
+    },
+    {
+      "w": "instruments",
+      "pos": "n.",
+      "zh": "儀器（instrument 的複數）",
+      "lv": 2,
+      "ex": "Our science teacher keeps the lab instruments in a locked cabinet.",
+      "exZh": "我們的自然老師把實驗室儀器放在上鎖的櫃子裡。"
+    },
+    {
+      "w": "temperature",
+      "pos": "n.",
+      "zh": "溫度",
+      "lv": 1,
+      "ex": "The nurse checked my temperature before I went back to class.",
+      "exZh": "回教室前，護理師幫我量了體溫。"
+    },
+    {
+      "w": "predict",
+      "pos": "v.",
+      "zh": "預測",
+      "lv": 2,
+      "ex": "Nobody can predict which team will win the school basketball final.",
+      "exZh": "沒有人能預測哪一隊會贏得校內籃球冠軍賽。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is the corona?",
+      "options": [
+        "The planet closest to the sun",
+        "A part of the probe's heat shield",
+        "The very hot outer atmosphere of the sun",
+        "A control room at NASA"
+      ],
+      "answer": 2,
+      "why": "第一段：文章說明 corona（日冕）是太陽非常熱的外層大氣。"
+    },
+    {
+      "q": "Why will the new data arrive later this month?",
+      "options": [
+        "The heat shield broke during the pass",
+        "The probe cannot talk to Earth during each pass",
+        "NASA has stopped the mission",
+        "The data must travel by another spacecraft"
+      ],
+      "answer": 1,
+      "why": "第二段：每次掠過太陽時探測器無法跟地球聯絡，所以新資料要晚一點才會傳回來。"
+    },
+    {
+      "q": "What do scientists hope the probe will help them do?",
+      "options": [
+        "Build faster cars",
+        "Find water on the sun",
+        "Cool down the corona",
+        "Predict space weather"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：科學家希望它能幫助預測太空天氣。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EarthSky",
+      "url": "https://earthsky.org/sun/sun-news-activity-solar-flare-cme-aurora-updates/"
+    },
+    {
+      "name": "Nature World News",
+      "url": "https://www.natureworldnews.com/articles/74191/20261201/what-happens-when-nasas-parker-solar-probe-touches-sun-what-it-has-learned-so-far.htm"
+    },
+    {
+      "name": "NASA Parker Solar Probe",
+      "url": "https://science.nasa.gov/mission/parker-solar-probe/"
+    }
+  ]
+}
