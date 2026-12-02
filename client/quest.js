@@ -234,9 +234,10 @@ function bossLive() {
   const me = r.me;
   $("#wbMe").innerHTML = !r.login ? `<p>登入後就能出擊，一起打倒${esc(r.boss.name)}！</p><button type="button" class="main dologin">用 Google 登入</button>`
     : `<div class="big"><div><small>我的傷害</small><strong>${me.dmg}</strong></div><div class="s"><small>名次</small><strong>${me.rank ? `第 ${me.rank} 名` : "—"}</strong></div><div class="s"><small>今天算傷害的次數</small><strong>${me.today} / ${r.cap}</strong></div></div>
-      ${r.banned ? `<p class="hint">帳號停權中，不能打世界 Boss。</p>` : r.defeated ? `<p class="hint">這週的 Boss 已經倒下了，下週一再來！</p>` : `<button type="button" class="main" id="wbGo">⚔️ 出擊！</button><p class="hint">${me.today >= r.cap ? `今天的 ${r.cap} 次已經用完了：還可以打，但不會扣血、沒有小魚乾，明天再來。` : `每次打一段 ${esc(r.boss.themeName)}（從題庫隨機抽），打完就攻擊。`}</p>`}`;
-  $("#wbTop").innerHTML = r.top.length ? `<table class="lb"><tbody>${r.top.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(x.name)}${x.me ? "（你）" : ""}</td><td class="n">${x.dmg}</td></tr>`).join("")}</tbody></table>` : '<p class="empty">還沒有人出擊，搶第一個！</p>';
-  $("#wbFeed").innerHTML = r.recent.length ? r.recent.map((x) => `<li><b>${esc(x.name)}</b> 造成 <b>${x.dmg}</b> 傷害<span class="hint">　${agoTxt(r.now - x.ts)}</span></li>`).join("") : '<li class="empty">還沒有攻擊紀錄</li>';
+      ${r.banned ? `<p class="hint">帳號停權中，不能打世界 Boss。</p>` : r.defeated ? `<button type="button" class="main" id="wbGo">🏃 追擊！</button><p class="hint">Boss 倒下了，到週日都可以追擊：傷害記在追擊榜，照樣有小魚乾${me.rewarded ? "" : `；<b>你還沒拿到這週的獎勵，追擊一次（有算傷害）就補發 ${esc(r.boss.item?.name || "限定獎勵")}</b>`}。${me.today >= r.cap ? `今天的 ${r.cap} 次已經用完了，明天再來。` : ""}</p>` : `<button type="button" class="main" id="wbGo">⚔️ 出擊！</button><p class="hint">${me.today >= r.cap ? `今天的 ${r.cap} 次已經用完了：還可以打，但不會扣血、沒有小魚乾，明天再來。` : `每次打一段 ${esc(r.boss.themeName)}（從題庫隨機抽），打完就攻擊。`}</p>`}`;
+  const chaseHTML = r.chase ? `<h4 style="margin-top:14px">🏃 追擊榜${me?.chase ? `（你 ${me.chase}）` : ""}</h4>` + (r.chase.top.length ? `<table class="lb"><tbody>${r.chase.top.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(x.name)}${x.me ? "（你）" : ""}</td><td class="n">${x.dmg}</td></tr>`).join("")}</tbody></table>` : '<p class="empty">還沒有人追擊</p>') : "";
+  $("#wbTop").innerHTML = (r.top.length ? `<table class="lb"><tbody>${r.top.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(x.name)}${x.me ? "（你）" : ""}</td><td class="n">${x.dmg}</td></tr>`).join("")}</tbody></table>` : '<p class="empty">還沒有人出擊，搶第一個！</p>') + chaseHTML;
+  $("#wbFeed").innerHTML = r.recent.length ? r.recent.map((x) => `<li><b>${esc(x.name)}</b> ${x.chase ? "追擊" : "造成"} <b>${x.dmg}</b> 傷害<span class="hint">　${agoTxt(r.now - x.ts)}</span></li>`).join("") : '<li class="empty">還沒有攻擊紀錄</li>';
 }
 async function bossSeen() {
   const r = await api("/api/boss/seen", {});
@@ -266,10 +267,10 @@ async function bossFinish(lv, sum) {
   if (R !== run) return;
   const why = o.error ? "" : o.flagged ? "這次的打字節奏不太像人打的，不算傷害。"
     : o.over ? `今天已經出擊 ${o.cap} 次了，這次不扣血（本來可以造成 ${o.raw} 傷害），明天再來！`
-    : o.late ? "Boss 已經被別人打倒了，這次沒有傷害，小魚乾照拿。"
+    : o.chase ? `追擊：打對 ${o.correct} 個字 × 正確率加成 ${o.bonus}，${o.raw} 點記在追擊榜。${o.joined ? "這週的獎勵補發給你了，回世界 Boss 頁收下！" : ""}`
     : `打對 ${o.correct} 個字 × 正確率加成 ${o.bonus}${o.dmg < o.raw ? `（最後一擊只需要 ${o.dmg}）` : ""}${o.lastWeek ? "。你在換週前就開始打了，這次算在上週的 Boss。" : ""}`;
   $("#res").innerHTML = `<div class="res questres">
-    <h2>${o.error ? "這次沒有送出" : o.killed ? `🎉 最後一擊！打倒${esc(lv.name)}！` : o.dmg ? `對${esc(lv.name)}造成 ${o.dmg} 傷害！` : `${esc(lv.name)}沒有受傷…`}</h2>
+    <h2>${o.error ? "這次沒有送出" : o.chase && o.counted ? `追擊！${o.raw} 點` : o.killed ? `🎉 最後一擊！打倒${esc(lv.name)}！` : o.dmg ? `對${esc(lv.name)}造成 ${o.dmg} 傷害！` : `${esc(lv.name)}沒有受傷…`}</h2>
     <p>${esc(why)}</p>
     <div class="big"><div><small>速度（WPM）</small><strong>${Math.round(o.speed ?? sum.speed)}</strong></div>
       <div class="s"><small>正確率</small><strong>${Math.round((o.acc ?? sum.acc) * 100)}%</strong></div>

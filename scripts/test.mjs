@@ -12,7 +12,7 @@ import { ISLANDS, LEVELS, starsOf, fishFor, FISH, withSegs, segmentsOf, mergeSum
 import { ITEMS, ITEM, cleanOutfit } from "../shared/items.js";
 import { customLevel, cleanCustom } from "../shared/custom.js";
 import { DEN_ITEM as DEN_ITEM0 } from "../shared/den.js";
-import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars } from "../shared/boss.js";
+import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars, autoMultOf } from "../shared/boss.js";
 import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH } from "../shared/news.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -279,7 +279,32 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
   // 停權
   const bh = bs.bossHit(BAN, { piece: prevPiece.id, week: w0.key, rule: "back", events: ev }, w0.start + 3600000);
   ok(bh.status === 403 && bs.bossState(BAN, w0.start + 3600000).banned, "停權的人不能打世界 Boss");
+  // 追擊：Boss 倒下後還能打，傷害記在追擊榜；還沒拿到獎勵的人追擊一次補發
+  db.prepare("INSERT INTO users (id, sub, created, last_login) VALUES (3, 'u3', 0, 0)").run();
+  const W2 = weekOf(Date.parse("2026-12-15T12:00:00+08:00")), t2 = W2.start + 3600000, C = { id: 3, banned: 0 };
+  const row2 = bs.weekRow(t2), pc2 = randomPiece(row2.info.theme), ev2 = human(pc2.texts, { seed: 12, gap: [60, 120], errRate: 0 }).evs;
+  bs.setManualHp(row2.week, 50);
+  const k1 = bs.bossHit(U, { piece: pc2.id, rule: "back", events: ev2 }, t2);
+  ok(k1.ok && k1.killed && !k1.chase, "低血量一擊打倒");
+  const c1 = bs.bossHit(C, { piece: pc2.id, rule: "back", events: ev2 }, t2 + 60000);
+  ok(c1.ok && c1.chase && c1.counted && c1.raw > 0 && c1.dmg === 0 && c1.joined && c1.fish === 2, "追擊：沒扣血、記在追擊榜、小魚乾照拿、補發獎勵 " + JSON.stringify({ chase: c1.chase, raw: c1.raw, dmg: c1.dmg, joined: c1.joined }));
+  const rw = db.prepare("SELECT * FROM boss_rewards WHERE week=? AND user_id=3").get(row2.week);
+  ok(rw && rw.fish === 30 && db.prepare("SELECT 1 FROM items WHERE user_id=3 AND item=?").get(row2.info.item), "追擊補發：30 條小魚乾＋限定物品");
+  const c2 = bs.bossHit(C, { piece: pc2.id, rule: "back", events: ev2 }, t2 + 120000), c3 = bs.bossHit(U, { piece: pc2.id, rule: "back", events: ev2 }, t2 + 180000);
+  ok(c2.chase && !c2.joined && c3.chase && !c3.joined, "已經拿過獎勵的不會再發");
+  const st2 = bs.bossState(C, t2 + 200000);
+  ok(st2.chase.top.length === 2 && st2.chase.top[0].dmg > 0 && st2.top.length === 1 && st2.me.rewarded && st2.me.chase > 0 && st2.recent.some((x) => x.chase), "追擊榜、主排行只有打倒前的、最近攻擊顯示追擊");
+  // 自動調血量：上週很快打倒，這週血量變多
+  const row3 = bs.weekRow(W2.end + 3600000);
+  ok(row3.auto_mult === 1.5 && /天打倒/.test(row3.auto_note), "自動調血量：上週不到 2 天打倒 → ×1.5（" + row3.auto_note + "）");
   rmSync(bdir, { recursive: true, force: true });
+}
+{
+  const S = Date.parse("2026-12-07T00:00:00+08:00"), D = 86400000;
+  eq([autoMultOf(null).mult, autoMultOf({ auto: 1, start: S, defeatedTs: S + 1.5 * D, hp: 100, dealt: 100 }).mult, autoMultOf({ auto: 2, start: S, defeatedTs: S + 3 * D, hp: 100, dealt: 100 }).mult,
+    autoMultOf({ auto: 1, start: S, defeatedTs: S + 6 * D, hp: 100, dealt: 100 }).mult, autoMultOf({ auto: 1, start: S, defeatedTs: null, hp: 100, dealt: 30 }).mult,
+    autoMultOf({ auto: 1, start: S, defeatedTs: null, hp: 100, dealt: 0 }).mult, autoMultOf({ auto: 4, start: S, defeatedTs: S, hp: 100, dealt: 100 }).mult, autoMultOf({ auto: 0.35, start: S, defeatedTs: null, hp: 100, dealt: 1 }).mult],
+    [1, 1.5, 2.5, 1, 0.7, 1, 5, 0.3], "自動倍率：很快打倒變多、剛好不動、逃走變少、沒人打不動、上下限");
 }
 
 /* ---------- 伺服器 API ---------- */

@@ -401,11 +401,12 @@ function bossPage() {
   const st = r.defeated_ts ? `<span class="ok">已打倒（${tw(r.defeated_ts)}）</span>` : Date.now() >= r.w.end ? '<span class="no">逃走了</span>' : "戰鬥中";
   return `<h1>世界 Boss</h1>
 <p>每週一隻（台灣時間週一 00:00 到週日 23:59），登入的學生一起打，共用血條；主題輪流 C++、Python、英文，出擊的文字從現有題庫抽。${esc(BOSS_RULE)}超過次數還是可以打，但不扣血、沒有小魚乾。伺服器會重播按鍵紀錄驗算，可疑的不算。</p>
+<p><b>自動調血量</b>：每週照上週的結果調倍率，讓大家合作大約 5 天打完（上週不到 2 天打倒 ×1.5、不到 3.5 天 ×1.25、不到 4.5 天 ×1.1；逃走時打掉不到一半 ×0.7、不到 8 成 ×0.85、其他 ×0.95；限制在 0.3～5 倍）。<b>追擊</b>：Boss 倒下後到週日還能出擊，傷害記在追擊榜、照樣有小魚乾；還沒拿到這週獎勵的人追擊一次就補發基本獎勵。</p>
 <p>打倒時，這週有造成傷害的人每人 ${BOSS_FISH.clear} 條小魚乾＋這隻 Boss 的限定獎勵；傷害第 1～3 名再加 ${BOSS_FISH.top.join("、")} 條（停權的不算名次）。週日還沒打倒就逃走，沒有打倒的獎勵。</p>
 <div class="k"><div>本週 Boss<b>${esc(r.info.name)}</b><span class="n">${THEMES[r.info.theme]}・${r.week} 起</span></div><div>血量<b>${left} / ${r.hp}</b><span class="n">已打掉 ${a.dealt}</span></div>
 <div>狀態<b style="font-size:18px">${st}</b></div><div>參與人數<b>${a.ranking.length}</b></div><div>出擊次數<b>${a.hits.n || 0}</b><span class="n">算傷害 ${a.hits.c || 0}・可疑 ${a.hits.f || 0}</span></div></div>
 <div class="card"><h2 style="margin-top:0">血量</h2>
-<p>這週的基本血量 ${r.base_hp}＝max(上週有打字的登入人數 ${r.players} 人, 下限 ${HP_RULE.minPlayers} 人) × 這週主題平均一段 ${Math.round(avgChars(r.info.theme))} 字 × ${HP_RULE.sortiesPerPlayer} 次（取整到百位）。實際血量＝基本血量 × 倍率${a.manual ? `，<b>但這週手動設定成 ${a.manual}</b>` : ""}。血量調到比已經打掉的還低，就算打倒、馬上發獎勵。</p>
+<p>這週的基本血量 ${r.base_hp}＝max(上週有打字的登入人數 ${r.players} 人, 下限 ${HP_RULE.minPlayers} 人) × 這週主題平均一段 ${Math.round(avgChars(r.info.theme))} 字 × ${HP_RULE.sortiesPerPlayer} 次（取整到百位）。實際血量＝基本血量 × 自動倍率 ${r.auto_mult || 1}${r.auto_note ? `（${esc(r.auto_note)}）` : ""} × 管理頁倍率${a.manual ? `，<b>但這週手動設定成 ${a.manual}</b>` : ""}。血量調到比已經打掉的還低，就算打倒、馬上發獎勵。</p>
 <form method="post" action="/admin/boss" class="inl"><input type="hidden" name="action" value="mult"><label class="n" for="bm" style="margin:0">血量倍率（0.1～10，所有週都套用）</label> <input class="rsn" id="bm" name="value" type="text" inputmode="decimal" value="${a.mult}"> <button type="submit" class="small">儲存倍率</button></form><br>
 <form method="post" action="/admin/boss" class="inl"><input type="hidden" name="action" value="hp"><label class="n" for="bh" style="margin:0">手動設定這週的血量（空白＝不手動設定）</label> <input class="rsn" id="bh" name="value" type="text" inputmode="numeric" value="${a.manual || ""}"> <button type="submit" class="small">儲存血量</button></form></div>
 <h2>本週傷害排行</h2>
@@ -413,8 +414,8 @@ function bossPage() {
 ${a.ranking.map((x, i) => `<tr${x.banned ? ' class="bn"' : ""}><td>${i + 1}</td><td>${esc(x.name)}${x.banned ? ' <span class="no">停權</span>' : ""}</td><td>${x.dmg}</td><td>${x.n}</td></tr>`).join("") || '<tr><td colspan="4">這週還沒有人出擊。</td></tr>'}</tbody></table></div>
 <p class="n">管理頁顯示原本的暱稱；學生看到的排行不列停權的人，暱稱被標記不雅的會遮起來。每人每天最多 ${DAILY_CAP} 次算傷害。</p>
 <h2>最近幾週</h2>
-<div class="wrap"><table><thead><tr><th>週一</th><th>Boss</th><th>上週人數</th><th>血量</th><th>打掉</th><th>參與</th><th>結果</th><th>發獎勵</th></tr></thead><tbody>
-${a.weeks.map((w) => `<tr><td>${w.week}</td><td>${esc(w.name)}</td><td>${w.players}</td><td>${w.hp}</td><td>${w.dealt}</td><td>${w.people}</td><td>${w.defeated_ts ? `<span class="ok">打倒</span> ${tw(w.defeated_ts)}` : w.week === r.week ? "戰鬥中" : '<span class="no">逃走</span>'}</td><td>${w.rewarded} 人</td></tr>`).join("")}</tbody></table></div>`;
+<div class="wrap"><table><thead><tr><th>週一</th><th>Boss</th><th>上週人數</th><th>血量</th><th>打掉</th><th>自動倍率</th><th>參與</th><th>追擊</th><th>結果</th><th>發獎勵</th></tr></thead><tbody>
+${a.weeks.map((w) => `<tr><td>${w.week}</td><td>${esc(w.name)}</td><td>${w.players}</td><td>${w.hp}</td><td>${w.dealt}</td><td title="${esc(w.auto_note || "")}">×${w.auto_mult || 1}</td><td>${w.people}</td><td>${w.chasers}</td><td>${w.defeated_ts ? `<span class="ok">打倒</span> ${tw(w.defeated_ts)}` : w.week === r.week ? "戰鬥中" : '<span class="no">逃走</span>'}</td><td>${w.rewarded} 人</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function usersPage(me) {

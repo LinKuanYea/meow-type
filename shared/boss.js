@@ -102,6 +102,30 @@ export function baseHp(players, theme) {
 }
 export const hpWith = (base, mult) => Math.max(1, Math.round(base * (mult > 0 ? mult : 1)));
 /**
+ * 自動調血量：照上週的結果調這週的倍率，讓大家合作大約 5 天打完。
+ * 上週打倒：不到 2 天 ×1.5、不到 3.5 天 ×1.25、不到 4.5 天 ×1.1、更久不動；
+ * 上週逃走：打掉不到一半 ×0.7、不到 8 成 ×0.85、其他 ×0.95；上週沒人打就不動。倍率限制在 0.3～5。
+ * prev ＝ { auto, start, defeatedTs, hp, dealt }；回傳 { mult, note }
+ */
+export const AUTO_RANGE = [0.3, 5];
+export function autoMultOf(prev) {
+  if (!prev) return { mult: 1, note: "" };
+  const base = prev.auto > 0 ? prev.auto : 1;
+  let f = 1, note;
+  if (!prev.dealt) note = "上週沒人出擊，不調整";
+  else if (prev.defeatedTs) {
+    const d = (prev.defeatedTs - prev.start) / 86400000;
+    f = d < 2 ? 1.5 : d < 3.5 ? 1.25 : d < 4.5 ? 1.1 : 1;
+    note = `上週 ${d.toFixed(1)} 天打倒`;
+  } else {
+    const r = prev.hp ? prev.dealt / prev.hp : 0;
+    f = r < 0.5 ? 0.7 : r < 0.8 ? 0.85 : 0.95;
+    note = `上週逃走（打掉 ${Math.round(r * 100)}%）`;
+  }
+  const mult = Math.round(Math.min(AUTO_RANGE[1], Math.max(AUTO_RANGE[0], base * f)) * 100) / 100;
+  return { mult, note: `${note}：×${f} → 自動倍率 ${mult}` };
+}
+/**
  * 小魚乾：每次算傷害的出擊 2 條（每天最多 5 次＝10 條，比冒險模式重打每天 20 條少）；
  * 打倒時每個有造成傷害的人 30 條＋限定獎勵；傷害第 1、2、3 名再加 30、20、10 條。逃走了就沒有打倒的獎勵。
  */

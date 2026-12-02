@@ -7,7 +7,7 @@
 import { dbh, getSetting, setSetting, HIDDEN_NAME } from "./stats.js";
 import { replay } from "../shared/judge.js";
 import { RULE } from "./quest.js";
-import { BOSS, THEMES, weekOf, bossOfIndex, prevWeekKey, pieceOf, damageOf, accBonus, DAILY_CAP, baseHp, hpWith, BOSS_FISH, BOSS_ART } from "../shared/boss.js";
+import { BOSS, THEMES, weekOf, bossOfIndex, prevWeekKey, pieceOf, damageOf, accBonus, DAILY_CAP, baseHp, hpWith, autoMultOf, BOSS_FISH, BOSS_ART } from "../shared/boss.js";
 import { ITEM } from "../shared/items.js";
 import { DEN_ITEM } from "../shared/den.js";
 
@@ -26,7 +26,13 @@ export function initBoss() {
     CREATE TABLE IF NOT EXISTS boss_rewards (week TEXT NOT NULL, user_id INTEGER NOT NULL, rank INTEGER, dmg INTEGER NOT NULL, fish INTEGER NOT NULL, item TEXT, ts INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (week, user_id));
   `);
+  // v0.26：自動調血量（auto_mult、auto_note）、追擊（chase＝Boss 倒下後的出擊，傷害記在 raw、dmg 一律 0）
+  for (const sql of ["ALTER TABLE boss_weeks ADD COLUMN auto_mult REAL", "ALTER TABLE boss_weeks ADD COLUMN auto_note TEXT", "ALTER TABLE boss_hits ADD COLUMN chase INTEGER NOT NULL DEFAULT 0"]) {
+    try { dbh().exec(sql); } catch {}
+  }
 }
+/** 某一週的血量：手動設定的優先；不然＝基本血量 × 自動倍率 × 管理頁倍率 */
+const hpOf = (w) => manualHp(w.week) || hpWith(w.base_hp, hpMult() * (w.auto_mult > 0 ? w.auto_mult : 1));
 
 /** 管理頁的血量倍率（0.1～10，沒設定＝1） */
 export const hpMult = () => { const v = Number(getSetting("boss_hp_mult")); return v > 0 ? v : 1; };
@@ -47,10 +53,12 @@ export function weekRow(now = Date.now()) {
   let r = db.prepare("SELECT * FROM boss_weeks WHERE week=?").get(w.key);
   if (!r) {
     const b = bossOfIndex(w.index), players = playersIn(w.start - 7 * DAY, w.start);
-    db.prepare("INSERT OR IGNORE INTO boss_weeks (week, boss, players, base_hp, created) VALUES (?,?,?,?,?)").run(w.key, b.id, players, baseHp(players, b.theme), now);
+    const pw = db.prepare("SELECT * FROM boss_weeks WHERE week=?").get(prevWeekKey(w.key));
+    const auto = autoMultOf(pw && { auto: pw.auto_mult, start: w.start - 7 * DAY, defeatedTs: pw.defeated_ts, hp: hpOf(pw), dealt: dealt(pw.week) });
+    db.prepare("INSERT OR IGNORE INTO boss_weeks (week, boss, players, base_hp, created, auto_mult, auto_note) VALUES (?,?,?,?,?,?,?)").run(w.key, b.id, players, baseHp(players, b.theme), now, auto.mult, auto.note);
     r = db.prepare("SELECT * FROM boss_weeks WHERE week=?").get(w.key);
   }
-  return { ...r, w, info: BOSS.get(r.boss) || bossOfIndex(w.index), hp: manualHp(r.week) || hpWith(r.base_hp, hpMult()) };
+  return { ...r, w, info: BOSS.get(r.boss) || bossOfIndex(w.index), hp: hpOf(r) };
 }
 const dealt = (week) => dbh().prepare("SELECT COALESCE(SUM(dmg),0) d FROM boss_hits WHERE week=?").get(week).d;
 
@@ -64,8 +72,14 @@ export function ranking(week, limit = 10, all = false) {
   return dbh().prepare(`SELECT u.id, ${all ? "COALESCE(u.nick, '（還沒取暱稱）')" : NAME} name, u.banned, SUM(b.dmg) dmg, COUNT(*) n FROM boss_hits b JOIN users u ON u.id=b.user_id
     WHERE b.week=? AND b.dmg>0 ${all ? "" : "AND u.banned=0"} GROUP BY u.id ORDER BY dmg DESC, MIN(b.ts) ASC LIMIT ?`).all(week, limit);
 }
+/** 追擊榜：Boss 倒下後的出擊（算傷害的那幾次）加總 */
+function chaseRanking(week, limit = 10) {
+  return dbh().prepare(`SELECT u.id, ${NAME} name, SUM(b.raw) dmg FROM boss_hits b JOIN users u ON u.id=b.user_id
+    WHERE b.week=? AND b.chase=1 AND b.counted=1 AND b.raw>0 AND u.banned=0 GROUP BY u.id ORDER BY dmg DESC, MIN(b.ts) ASC LIMIT ?`).all(week, limit);
+}
 function recent(week, limit = 8) {
-  return dbh().prepare(`SELECT ${NAME} name, b.dmg, b.ts, b.acc FROM boss_hits b JOIN users u ON u.id=b.user_id WHERE b.week=? AND b.dmg>0 AND u.banned=0 ORDER BY b.id DESC LIMIT ?`).all(week, limit);
+  return dbh().prepare(`SELECT ${NAME} name, CASE WHEN b.chase=1 THEN b.raw ELSE b.dmg END dmg, b.chase, b.ts, b.acc FROM boss_hits b JOIN users u ON u.id=b.user_id
+    WHERE b.week=? AND (b.dmg>0 OR (b.chase=1 AND b.counted=1 AND b.raw>0)) AND u.banned=0 ORDER BY b.id DESC LIMIT ?`).all(week, limit);
 }
 
 /** 血扣完了：記下打倒的時間，發獎勵給每個有造成傷害的人（只會發一次） */
@@ -104,14 +118,16 @@ export function bossState(user, now = Date.now()) {
     week: row.week, start: row.w.start, end: row.w.end, now, boss: bossInfo(row.info), hp: row.hp, left: Math.max(0, row.hp - done),
     defeated: !!row.defeated_ts, defeatedTs: row.defeated_ts || null, players, cap: DAILY_CAP, login: !!user,
     top: ranking(row.week, 10).map((r) => ({ name: r.name, dmg: r.dmg, n: r.n, me: user?.id === r.id })),
-    recent: recent(row.week).map((r) => ({ name: r.name, dmg: r.dmg, ts: r.ts })),
+    recent: recent(row.week).map((r) => ({ name: r.name, dmg: r.dmg, ts: r.ts, chase: !!r.chase })),
   };
+  if (row.defeated_ts) out.chase = { top: chaseRanking(row.week, 10).map((r) => ({ name: r.name, dmg: r.dmg, me: user?.id === r.id })) };
   if (user?.banned) out.banned = true;
   if (user) {
     const m = db.prepare("SELECT COALESCE(SUM(dmg),0) dmg, COUNT(*) n FROM boss_hits WHERE week=? AND user_id=? AND counted=1").get(row.week, user.id);
     const today = db.prepare("SELECT COUNT(*) n FROM boss_hits WHERE user_id=? AND ts>=? AND counted=1").get(user.id, todayStart(now)).n;
     const rank = m.dmg > 0 ? db.prepare("SELECT COUNT(*) + 1 r FROM (SELECT SUM(dmg) d FROM boss_hits WHERE week=? AND dmg>0 GROUP BY user_id) WHERE d>?").get(row.week, m.dmg).r : null;
-    out.me = { dmg: m.dmg, sorties: m.n, today, rank };
+    out.me = { dmg: m.dmg, sorties: m.n, today, rank, rewarded: !!db.prepare("SELECT 1 FROM boss_rewards WHERE week=? AND user_id=?").get(row.week, user.id),
+      chase: db.prepare("SELECT COALESCE(SUM(raw),0) d FROM boss_hits WHERE week=? AND user_id=? AND chase=1 AND counted=1").get(row.week, user.id).d };
     out.rewards = db.prepare("SELECT week, rank, dmg, fish, item FROM boss_rewards WHERE user_id=? AND seen=0 ORDER BY week").all(user.id).map((r) => {
       const wb = db.prepare("SELECT boss FROM boss_weeks WHERE week=?").get(r.week);
       return { ...r, boss: BOSS.get(wb?.boss)?.name || "", item: itemInfo(r.item) };
@@ -144,14 +160,24 @@ export function bossHit(user, b, now = Date.now()) {
   const raw = flag ? 0 : damageOf(sum);
   const counted = !flag && today < DAILY_CAP ? 1 : 0;
   const dmg = counted && !row.defeated_ts ? Math.min(raw, Math.max(0, row.hp - dealt(row.week))) : 0; // 最後一擊只扣到 0
-  const fish = counted ? BOSS_FISH.hit : 0;
-  db.prepare("INSERT INTO boss_hits (ts, week, user_id, piece, correct, acc, speed, ms, raw, dmg, counted, fish, flag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .run(at, row.week, user.id, p.id, sum.correct, sum.acc, sum.speed, Math.round(sum.ms), raw, dmg, counted, fish, flag);
+  const fish = counted ? BOSS_FISH.hit : 0, chase = row.defeated_ts ? 1 : 0; // Boss 倒下後＝追擊：傷害只算追擊榜
+  db.prepare("INSERT INTO boss_hits (ts, week, user_id, piece, correct, acc, speed, ms, raw, dmg, counted, fish, flag, chase) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(at, row.week, user.id, p.id, sum.correct, sum.acc, sum.speed, Math.round(sum.ms), raw, dmg, counted, fish, flag, chase);
   if (fish) db.prepare("UPDATE users SET fish=fish+? WHERE id=?").run(fish, user.id);
+  // 追擊：還沒拿過這週獎勵的人，算傷害的追擊一次就補發基本獎勵（小魚乾＋限定物品）
+  let joined = false;
+  if (chase && counted && raw > 0) {
+    const item = row.info.item;
+    if (db.prepare("INSERT OR IGNORE INTO boss_rewards (week, user_id, rank, dmg, fish, item, ts) VALUES (?,?,?,?,?,?,?)").run(row.week, user.id, null, 0, BOSS_FISH.clear, item, now).changes) {
+      db.prepare("UPDATE users SET fish=fish+? WHERE id=?").run(BOSS_FISH.clear, user.id);
+      db.prepare("INSERT OR IGNORE INTO items (user_id, item, ts, how) VALUES (?,?,?,?)").run(user.id, item, now, "boss:" + row.week);
+      joined = true;
+    }
+  }
   if (flag) console.warn(`[世界 Boss] 可疑（${flag}）：${p.id} ${sum.speed.toFixed(1)}`);
   const wasDead = !!row.defeated_ts, killed = !wasDead && settle(row, now);
   return {
-    ok: true, piece: p.id, raw, dmg, bonus: accBonus(sum.acc), counted: !!counted, flagged: !!flag, over: !flag && !counted, late: wasDead && !!counted,
+    ok: true, piece: p.id, raw, dmg, bonus: accBonus(sum.acc), counted: !!counted, flagged: !!flag, over: !flag && !counted, late: wasDead && !!counted, chase: !!chase, joined,
     lastWeek: row.week !== weekOf(now).key ? row.week : undefined, killed, fish, speed: sum.speed, acc: sum.acc, correct: sum.correct, ms: Math.round(sum.ms), today: today + counted, cap: DAILY_CAP,
     total: db.prepare("SELECT fish FROM users WHERE id=?").get(user.id).fish, state: bossState(user, now),
   };
@@ -177,7 +203,8 @@ export function bossAdmin(now = Date.now()) {
   const db = dbh();
   const hits = db.prepare("SELECT COUNT(*) n, SUM(counted) c, SUM(flag<>'') f, COUNT(DISTINCT user_id) u, SUM(counted=1 AND dmg>0) d FROM boss_hits WHERE week=?").get(row.week);
   const weeks = db.prepare("SELECT * FROM boss_weeks ORDER BY week DESC LIMIT 10").all().map((w) => ({
-    ...w, name: BOSS.get(w.boss)?.name || w.boss, hp: manualHp(w.week) || hpWith(w.base_hp, hpMult()), dealt: dealt(w.week),
+    ...w, name: BOSS.get(w.boss)?.name || w.boss, hp: hpOf(w), dealt: dealt(w.week),
+    chasers: db.prepare("SELECT COUNT(DISTINCT user_id) n FROM boss_hits WHERE week=? AND chase=1 AND counted=1").get(w.week).n,
     people: db.prepare("SELECT COUNT(DISTINCT user_id) n FROM boss_hits WHERE week=? AND dmg>0").get(w.week).n,
     rewarded: db.prepare("SELECT COUNT(*) n FROM boss_rewards WHERE week=?").get(w.week).n,
   }));
