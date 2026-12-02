@@ -379,3 +379,11 @@ code,pre,.ln code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"ca
 .ncard .nlearn:hover{border-color:var(--gin)}
 .nlpanel{max-width:760px}
 .chalbox>.hint{margin-left:10px}
+/* 我的紀錄：冒險模式 */
+.isl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
+.isl>div{background:var(--soft);border-radius:12px;padding:10px 14px}
+.isl h3{margin:0 0 4px;font-size:17px}.isl p{margin:4px 0}
+.mbar{height:10px;border-radius:99px;background:light-dark(#eadbc7,#3d3026);overflow:hidden;margin:6px 0}
+.mbar span{display:block;height:100%;background:var(--gin)}
+td.stars{color:#e0a31a;letter-spacing:1px}
+.isl a,.bh a{color:var(--gin);font-weight:700}

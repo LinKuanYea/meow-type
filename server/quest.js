@@ -9,8 +9,8 @@ import { NEWS_ID, NEWS_KEY, keyDate, newsLevel, newsFishFor, streakOf, twDate } 
 import { replay } from "../shared/judge.js";
 // 打錯時的規則只剩「要倒退修」（林老師 11-27 決定）；judge.js 仍認得三種，給舊資料用
 export const RULE = "back";
-import { LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
-import { ITEM, ITEMS, SLOTS, cleanOutfit } from "../shared/items.js";
+import { ISLANDS, LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
+import { ITEM, ITEMS, SLOTS, FREE_ITEMS, cleanOutfit } from "../shared/items.js";
 
 export function initAdventure() {
   dbh().exec(`
@@ -268,4 +268,45 @@ export function getVlink(id) {
   const r = /^[0-9A-Za-z]{8}$/.test(id || "") && dbh().prepare("SELECT ts, payload FROM vlinks WHERE id=?").get(id);
   if (!r || r.ts < Date.now() - VLINK_DAYS * 86400000) return null;
   return JSON.parse(r.payload);
+}
+
+/* ---------- 我的紀錄：冒險模式的摘要（只有本人看得到） ---------- */
+export function myQuest(user) {
+  const db = dbh(), uid = user.id;
+  const rows = db.prepare("SELECT level, stars, speed FROM adv WHERE user_id=?").all(uid);
+  const stars = Object.fromEntries(rows.map((r) => [r.level, r.stars]));
+  const u = db.prepare("SELECT fish, den FROM users WHERE id=?").get(uid);
+  const own = db.prepare("SELECT item FROM items WHERE user_id=?").all(uid).map((r) => r.item);
+  let den = []; try { den = JSON.parse(u.den || "[]"); } catch {}
+  const islands = ISLANDS.filter((is) => is.open).map((is) => {
+    const lvs = is.chapters.flatMap((ch) => ch.levels);
+    const next = lvs.find((lv) => !stars[lv.id] && unlocked(lv, stars));
+    return {
+      id: is.id, name: is.name, levels: lvs.length, cleared: lvs.filter((lv) => stars[lv.id] > 0).length,
+      stars: lvs.reduce((a, lv) => a + (stars[lv.id] || 0), 0), maxStars: lvs.length * 3,
+      bosses: is.chapters.filter((ch) => ch.levels.some((lv) => lv.big && stars[lv.id] > 0)).length, chapters: is.chapters.length,
+      next: next ? { id: next.id, name: `${next.chapter.split("-")[1]}-${next.index + 1} ${next.name}` } : null,
+    };
+  });
+  const newsDone = rows.filter((r) => r.level.startsWith("news-") && r.stars > 0).length;
+  const nameOf = (id) => {
+    const lv = LEVELS.get(id); if (lv) return `${ISLANDS.find((i) => i.id === lv.island)?.name || ""} ${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
+    const n = NEWS_ID.exec(id); if (n) { const x = getNews(n[1]); return x ? `📰 ${x.title}` : "📰 每日新聞"; }
+    const c = CUSTOM_ID.exec(id); if (c) { const x = getSet(c[1], true); return x ? `✎ ${x.title}` : "✎ 自訂題組"; }
+    return id;
+  };
+  const recent = db.prepare("SELECT ts, level, stars, speed, acc, fish FROM adv_runs WHERE user_id=? AND flag='' ORDER BY ts DESC LIMIT 15").all(uid)
+    .map((r) => ({ ...r, name: nameOf(r.level), lang: r.level.startsWith("news-") ? "en" : LEVELS.get(r.level)?.lang || getSet(CUSTOM_ID.exec(r.level)?.[1] || "", true)?.lang || "en" }));
+  let boss = null;
+  try {
+    const b = db.prepare("SELECT COUNT(DISTINCT week) weeks, COALESCE(SUM(dmg),0) dmg, COALESCE(SUM(CASE WHEN chase=1 AND counted=1 THEN raw ELSE 0 END),0) chase, COUNT(*) n FROM boss_hits WHERE user_id=? AND counted=1").get(uid);
+    const rw = db.prepare("SELECT COUNT(*) n, MIN(rank) best FROM boss_rewards WHERE user_id=?").get(uid);
+    boss = { weeks: b.weeks, dmg: b.dmg, chase: b.chase, sorties: b.n, rewards: rw.n, bestRank: rw.best };
+  } catch {} // 世界 Boss 的表還沒建立
+  const sets = db.prepare("SELECT COUNT(*) n FROM adv WHERE user_id=? AND level LIKE 'set-%' AND stars>0").get(uid).n;
+  return {
+    fish: u.fish, items: new Set([...FREE_ITEMS, ...own.filter((i) => ITEM.has(i))]).size, itemsTotal: ITEMS.length, den: den.length,
+    islands, news: { done: newsDone, streak: streakOf(onTimeDates(uid), twDate()), days: new Set(onTimeDates(uid)).size },
+    boss, sets, recent, runs: db.prepare("SELECT COUNT(*) n FROM adv_runs WHERE user_id=? AND flag=''").get(uid).n,
+  };
 }

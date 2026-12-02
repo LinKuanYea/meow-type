@@ -786,6 +786,9 @@ try {
   ok((await (await fetch(base + "/api/quest", { headers: XAV })).json()).avg.cpp > 0, "平均速度（估計時間用）");
   const nBoard = await (await fetch(base + "/api/news/2026-11-27/board", { headers: XAV })).json();
   ok(nBoard.length === 1 && nBoard[0].me && nBoard[0].stars === 3, "每日新聞排行榜");
+  const mq = await (await fetch(base + "/api/me/quest", { headers: XAV })).json();
+  ok(mq.islands?.length >= 2 && mq.islands[0].cleared > 0 && mq.islands[0].next && mq.news.done >= 1 && mq.recent.length > 0 && mq.recent.some((r) => r.name.startsWith("📰")) && mq.fish >= 0, "我的紀錄：冒險模式摘要（各島過關、下一關、新聞、最近過關）");
+  eq((await get("/api/me/quest")).status, 401, "我的紀錄：冒險模式要登入");
   // 每天 3 篇：打完任一篇就算今天完成，每篇各有排行榜
   const nL2 = await (await fetch(base + "/api/news", { headers: XAV })).json();
   const t3 = nL2.list.filter((n) => n.date === NT && n.key !== NT);

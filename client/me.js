@@ -12,6 +12,52 @@ const pct = (x) => (x == null ? "—" : Math.round(x * 100) + "%");
 let tt;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
 
+/* ---------- 給你的建議：把所有練習加起來看（打完一局的建議只看那一局） ---------- */
+const CN = (c) => CAT_NAME[c] || c;
+function overallTips(d) {
+  const L = [];
+  for (const e of d.errors) {
+    if (e.n < 3 || !e.keys) continue;
+    const per = (x) => (x / e.keys) * 100, all = per(e.errs), code = e.c === "cpp" || e.c === "py";
+    const kinds = [["width", e.c === "zh" ? "全形／半形（中文標點要用全形）" : "全形／半形（程式和英文的符號要用半形，打之前先把輸入法切到英數）"],
+      ["indent", "縮排（每多一層多 4 個空白，可以直接按 Tab）"], ["semi", "分號（C++ 每個敘述最後都要有 ;）"], ["kase", "大小寫（程式裡 Cout 和 cout 是不同的字）"], ["enter", "換行（一行打完記得按 Enter）"]]
+      .filter(([k]) => (k !== "indent" || code) && (k !== "semi" || e.c === "cpp") && (k !== "kase" || e.c !== "zh"))
+      .map(([k, t]) => [t, e[k] || 0]).filter(([, n]) => n >= 3 && n / Math.max(1, e.errs) >= 0.2).sort((a, b) => b[1] - a[1]);
+    if (kinds.length) L.push([`${CN(e.c)}：錯最多的是${kinds[0][0].split("（")[0]}`, `佔了你${CN(e.c)}錯誤的 ${Math.round((kinds[0][1] / Math.max(1, e.errs)) * 100)}%。${kinds[0][0].includes("（") ? kinds[0][0].split("（")[1].replace("）", "") + "。" : ""}`]);
+    if (all > 8) L.push([`${CN(e.c)}：每 100 個按鍵錯 ${all.toFixed(1)} 次`, "先放慢、打準，正確率到 95% 以上再加速；一直倒退修會比慢慢打準更慢。"]);
+    else if (e.backs && per(e.backs) > 12) L.push([`${CN(e.c)}：倒退鍵用得很多`, `大約每 ${Math.round(100 / per(e.backs))} 個按鍵就刪一次。眼睛看著要打的下一個字，不要看鍵盤。`]);
+  }
+  // 速度有沒有進步：同一個題庫，最早 10 局 vs 最近 10 局
+  for (const c of [...new Set(d.trend.map((x) => x.c))]) {
+    const t = d.trend.filter((x) => x.c === c);
+    if (t.length < 15) continue;
+    const avg = (a) => a.reduce((x, y) => x + y.speed, 0) / a.length, a0 = avg(t.slice(0, 10)), a1 = avg(t.slice(-10)), u = unitOf(c);
+    if (a1 > a0 * 1.1) L.push([`${CN(c)}：進步了 ${Math.round(a1 - a0)} ${u}`, `最早 10 局平均 ${Math.round(a0)}，最近 10 局平均 ${Math.round(a1)}。照這樣練下去！`]);
+    else if (a1 < a0 * 1.03) L.push([`${CN(c)}：速度最近卡住了（平均 ${Math.round(a1)} ${u}）`, "可以換長一點的題目、試試 1 分鐘模式，或用打完一局的「針對弱點練習」專門練常錯的字。"]);
+  }
+  if (d.total.done >= 5 && !d.total.week) L.push(["這 7 天都沒練", "打字是熟能生巧，每天 5 分鐘比一週一次 1 小時有用。"]);
+  if (!L.length && d.total.done) L.push(["目前沒有明顯的弱點", "正確率和錯誤都還不錯。可以挑戰長一點的題目，或去冒險模式打 Boss。"]);
+  return L.slice(0, 6);
+}
+/* ---------- 冒險模式 ---------- */
+function questHTML(q) {
+  if (!q) return "";
+  const bar = (a, b) => `<div class="mbar" role="img" aria-label="${a} / ${b}"><span style="width:${b ? Math.round((a / b) * 100) : 0}%"></span></div>`;
+  const st = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+  return `<section class="band2 board"><div class="bh"><h2>冒險模式</h2><a href="/quest">去冒險 →</a></div>
+    <div class="big"><div><small>小魚乾</small><strong>🐟 ${q.fish}</strong></div><div class="s"><small>裝扮</small><strong>${q.items} / ${q.itemsTotal}</strong></div>
+      <div class="s"><small>貓窩家具</small><strong>${q.den} 件</strong></div><div class="s"><small>過關次數</small><strong>${q.runs}</strong></div></div>
+    <div class="isl">${q.islands.map((is) => `<div><h3>${esc(is.name)}</h3>
+      <p>過關 ${is.cleared} / ${is.levels} 關　★ ${is.stars} / ${is.maxStars}　Boss ${is.bosses} / ${is.chapters}</p>${bar(is.stars, is.maxStars)}
+      <p class="hint">${is.next ? `下一關：<a href="/quest?lv=${encodeURIComponent(is.next.id)}">${esc(is.next.name)}</a>` : is.cleared === is.levels ? "全部過關了！" : ""}</p></div>`).join("")}
+      <div><h3>📰 每日新聞</h3><p>打完 ${q.news.done} 篇　在當天打完的天數 ${q.news.days} 天</p><p>${q.news.streak ? `🔥 連續 ${q.news.streak} 天` : '<span class="hint">今天打一篇就開始連續天數</span>'}</p></div>
+      ${q.boss ? `<div><h3>🌍 世界 Boss</h3><p>參戰 ${q.boss.weeks} 週　總傷害 ${q.boss.dmg}${q.boss.chase ? `（追擊 ${q.boss.chase}）` : ""}</p><p>拿到獎勵 ${q.boss.rewards} 次${q.boss.bestRank ? `　最好第 ${q.boss.bestRank} 名` : ""}</p></div>` : ""}
+      ${q.sets ? `<div><h3>✎ 老師的題組</h3><p>打完 ${q.sets} 個</p></div>` : ""}
+    </div>
+    ${q.recent.length ? `<h3>最近的過關</h3><table class="lb"><thead><tr><th>時間</th><th>關卡</th><th class="n">星星</th><th class="n">速度</th><th class="n">正確率</th></tr></thead><tbody>
+      ${q.recent.map((r) => `<tr><td>${tw(r.ts)}</td><td>${esc(r.name)}</td><td class="n stars">${st(r.stars)}</td><td class="n">${Math.round(r.speed)} ${unitOf(r.lang)}</td><td class="n">${pct(r.acc)}</td></tr>`).join("")}</tbody></table>`
+      : '<p class="empty">還沒打過冒險模式。</p>'}</section>`;
+}
 async function main() {
   const r = await fetch("/api/me/history", { cache: "no-store" });
   if (r.status === 401) {
@@ -24,6 +70,8 @@ async function main() {
     return;
   }
   const d = await r.json();
+  const q = await fetch("/api/me/quest", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const T = overallTips(d);
   $("#who").textContent = `用 ${d.user.email || "Google 帳號"} 登入`;
   const t = d.total;
   const hours = t.ms / 3600000;
@@ -43,6 +91,9 @@ async function main() {
       <div class="s"><small>預測輸出答對</small><strong>${d.learn.answered ? `${d.learn.correct}/${d.learn.answered}` : "—"}</strong></div>
     </div>
   </section>
+  ${T.length ? `<section class="band2 board"><h2>給你的建議</h2><p class="hint">把你所有練習（一般模式）加起來看；打完一局的建議只看那一局。</p>
+    <ul class="tips">${T.map(([h, b]) => `<li><b>${esc(h)}</b>${esc(b)}</li>`).join("")}</ul></section>` : ""}
+  ${questHTML(q)}
   ${t.done ? `
   <section class="band2 board"><div class="bh"><h2>速度變化</h2>${cats.length > 1 ? `<div class="seg" id="tcat">${cats.map((c, i) => `<button type="button" data-v="${c}" aria-pressed="${i === 0}">${CAT_NAME[c]}</button>`).join("")}</div>` : ""}</div>
     <div class="fig" id="chart" style="min-height:240px"><svg role="img" aria-label="速度變化圖"></svg></div><p class="hint" id="chartNote"></p></section>
