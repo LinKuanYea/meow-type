@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-03",
+  "title": "音樂為什麼能止痛？研究發現關鍵是「聽了開心」",
+  "topic": "健康",
+  "paras": [
+    "Many people listen to music when they feel pain. A new study from McGill University in Canada helps explain why this works. Researchers gave 134 volunteers a safe amount of heat pain while they listened to unfamiliar music of many different styles.",
+    "The music did more than distract people from the pain. The main reason it helped was pleasure: songs that people found more pleasant eased their pain more. However, different people enjoyed very different songs. People who like to notice patterns and systems got more relief from complex music. The researchers say music used for pain relief should match each person's own taste."
+  ],
+  "vocab": [
+    {
+      "w": "volunteers",
+      "pos": "n.",
+      "zh": "志願者（volunteer 的複數）",
+      "lv": 2,
+      "ex": "Ten volunteers stayed after school to clean up the sports field.",
+      "exZh": "十位志工放學後留下來清理運動場。"
+    },
+    {
+      "w": "unfamiliar",
+      "pos": "adj.",
+      "zh": "不熟悉的",
+      "lv": 2,
+      "ex": "On my first day at the new school, every face was unfamiliar.",
+      "exZh": "到新學校的第一天，每張臉都很陌生。"
+    },
+    {
+      "w": "distract",
+      "pos": "v.",
+      "zh": "使分心",
+      "lv": 2,
+      "ex": "Please turn off the TV, because it will distract you from your homework.",
+      "exZh": "請把電視關掉，因為它會讓你寫功課分心。"
+    },
+    {
+      "w": "pleasure",
+      "pos": "n.",
+      "zh": "愉快、樂趣",
+      "lv": 2,
+      "ex": "Reading comics on a rainy afternoon gives me great pleasure.",
+      "exZh": "下雨的午後看漫畫讓我非常開心。"
+    },
+    {
+      "w": "relief",
+      "pos": "n.",
+      "zh": "（痛苦的）減輕、緩解",
+      "lv": 2,
+      "ex": "A cold drink gave me quick relief after the long run in the sun.",
+      "exZh": "在大太陽下長跑之後，一杯冷飲讓我很快舒服多了。"
+    },
+    {
+      "w": "complex",
+      "pos": "adj.",
+      "zh": "複雜的",
+      "lv": 2,
+      "ex": "The last math problem on the test was too complex for most of us.",
+      "exZh": "考卷最後一題數學對我們大多數人來說太複雜了。"
+    },
+    {
+      "w": "taste",
+      "pos": "n.",
+      "zh": "品味、喜好",
+      "lv": 1,
+      "ex": "My sister and I share a room, but we have very different taste in posters.",
+      "exZh": "我和姊姊同一間房間，但我們喜歡的海報很不一樣。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How many volunteers took part in the study?",
+      "options": [
+        "34",
+        "134",
+        "1,340",
+        "13"
+      ],
+      "answer": 1,
+      "why": "第一段：研究人員找了 134 位志願者。"
+    },
+    {
+      "q": "What was the main reason the music helped with pain?",
+      "options": [
+        "It was very loud",
+        "It made people fall asleep",
+        "People found it pleasant",
+        "It was always slow and quiet"
+      ],
+      "answer": 2,
+      "why": "第二段：音樂不只是讓人分心，主要原因是帶來愉快的感覺，越覺得好聽，痛就減輕越多。"
+    },
+    {
+      "q": "What do the researchers suggest?",
+      "options": [
+        "Music for pain should match each person's taste",
+        "Everyone should listen to the same song",
+        "Music should only be played in hospitals",
+        "People in pain should avoid music"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：研究人員認為用來減輕疼痛的音樂應該配合每個人自己的喜好。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "BrightSurf (McGill University news release)",
+      "url": "https://www.brightsurf.com/news/LVDO445L/new-study-from-mcgill-helps-explain-the-pain-relieving-powers-of-music.html"
+    },
+    {
+      "name": "The Morning Science",
+      "url": "https://themorning.science/story/music-reduces-pain-through-the-pleasure-it-brings-not-just-distraction-or-acoust-2555e28aee6f84f1"
+    }
+  ]
+}
