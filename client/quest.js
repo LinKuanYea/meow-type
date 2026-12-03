@@ -45,13 +45,13 @@ function setLocalSeg(id, v) { const a = localSegs(); if (v) a[id] = v; else dele
 const AVGKEY = "mt-quest-avg";
 function avgOf(lang) {
   const v = ST.login ? ST.avg?.[lang] : (() => { const a = store.get(AVGKEY, {})[lang] || []; return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; })();
-  return v > 3 ? { wpm: v, mine: true } : { wpm: 15, mine: false };
+  return v > 3 ? { wpm: v, mine: true } : { wpm: lang === "zh" ? 30 : 15, mine: false }; // 沒有紀錄：英文、程式 15 WPM，中文 30 字/分
 }
 function rememberSpeed(lang, sp) { const a = store.get(AVGKEY, {}); a[lang] = [sp, ...(a[lang] || [])].slice(0, 20); store.set(AVGKEY, a); }
 /** 關卡卡片上的「約 N 分鐘」和「存到第幾段」 */
 function etaHTML(lv, charsLeft, total) {
   const a = avgOf(lv.lang), done = segDone(lv), n = lv.segs?.length || 1;
-  return `<span class="lve" title="${a.mine ? `用你最近的平均速度 ${Math.round(a.wpm)} WPM 估計` : "還沒有你的紀錄，先用 15 WPM 估計"}">⏱ 約 ${etaMin(charsLeft ?? total, a.wpm, lv.lang)} 分鐘${n > 1 ? `・分 ${n} 段` : ""}${done ? `・<b>存到第 ${done} 段</b>` : ""}</span>`;
+  return `<span class="lve" title="${a.mine ? `用你最近的平均速度 ${Math.round(a.wpm)} ${unitTxt(lv)} 估計` : `還沒有你的紀錄，先用 ${a.wpm} ${unitTxt(lv)} 估計`}">⏱ 約 ${etaMin(charsLeft ?? total, a.wpm, lv.lang)} 分鐘${n > 1 ? `・分 ${n} 段` : ""}${done ? `・<b>存到第 ${done} 段</b>` : ""}</span>`;
 }
 const leftChars = (lv) => lv.segs.slice(segDone(lv)).flat().reduce((a, t) => a + t.length, 0);
 async function loadState() {
@@ -139,14 +139,16 @@ function pickVoice() {
   enVoice = vs.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|jenny/i.test(v.name)) || vs.find((v) => /en[-_]US/i.test(v.lang)) || vs[0] || null;
 }
 if (TTS) { pickVoice(); speechSynthesis.addEventListener?.("voiceschanged", pickVoice); }
-function say(text, btn) {
+function say(text, btn, lang = "en-US") {
   if (!TTS) return;
   const playing = btn?.classList.contains("on");
   speechSynthesis.cancel();
   document.querySelectorAll(".say.on").forEach((b) => b.classList.remove("on"));
   if (playing) return; // 再按一次＝停止
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US"; u.rate = 0.9; if (enVoice) u.voice = enVoice;
+  u.lang = lang; u.rate = 0.9;
+  if (lang === "en-US" && enVoice) u.voice = enVoice;
+  else if (lang !== "en-US") { const v = speechSynthesis.getVoices().find((x) => /zh[-_]TW/i.test(x.lang)) || speechSynthesis.getVoices().find((x) => /^zh/i.test(x.lang)); if (v) u.voice = v; }
   if (btn) { btn.classList.add("on"); u.onend = u.onerror = () => btn.classList.remove("on"); }
   speechSynthesis.speak(u);
 }
@@ -155,6 +157,18 @@ const sayBtn = (text, label) => (TTS ? `<button type="button" class="say" data-s
 const sentencesOf = (paras) => paras.flatMap((p) => p.replace(/([.!?]["')]*)\s+(?=["'(]?[A-Z])/g, "$1\n").split("\n")).map((x) => x.trim()).filter(Boolean);
 const stemOf = (w) => w.toLowerCase().replace(/(e|y|ies|es|s|ed|ing)$/, "").slice(0, Math.max(3, Math.min(w.length, 6)));
 const wordRe = (w) => new RegExp(`\\b(${w.split(/\s+/).map((x) => stemOf(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\w*\\s+")}\\w*)`, "i");
+/** 中文島人物誌打完：人物小卡、詞彙（解釋、同義、反義、例句）、選擇題、易錯字、查證來源 */
+function personLearn(p) {
+  const zsay = (t, label) => (TTS ? `<button type="button" class="say" data-lang="zh-TW" data-say="${esc(t)}" aria-label="${esc(label)}" title="${esc(label)}">🔊</button>` : "");
+  return `<div class="learn"><h3>人物小卡：${esc(p.name)}</h3>
+    <dl class="pcard">${p.card.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <h3>重要詞彙</h3><table class="lb vocab"><thead><tr><th>詞</th><th>解釋</th><th>同義</th><th>反義</th></tr></thead><tbody>${p.vocab.map((v) => `<tr><td><b>${esc(v.w)}</b> ${zsay(v.w, "念 " + v.w)}</td><td>${esc(v.d)}</td><td>${esc(v.syn || "—")}</td><td>${esc(v.ant || "—")}</td></tr>
+      <tr class="ex"><td colspan="4"><div><small>例句</small>${esc(v.ex).replace(v.w, `<mark>${esc(v.w)}</mark>`)} ${zsay(v.ex, "念例句")}</div></td></tr>`).join("")}</tbody></table>
+    <h3>讀懂了嗎？</h3>${p.questions.map((q, i) => `<fieldset class="nq" data-a="${q.answer}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, k) => `<label><input type="radio" name="nq${i}" value="${k}"> ${esc(o)}</label>`).join("")}<p class="why" hidden>${esc(q.why)}</p></fieldset>`).join("")}
+    ${p.typos?.length ? `<h3>易錯字</h3><ul class="typos">${p.typos.map((t) => `<li><b>${esc(t.w)}</b>：${esc(t.note)}</li>`).join("")}</ul>` : ""}
+    <h3>查證來源</h3><ul class="srcs">${p.sources.map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</li>`).join("")}</ul>
+    <p class="hint">文章由 Claude 查證、撰稿，林老師審稿。有不同說法的地方都有標「一說」「相傳」。</p></div>`;
+}
 /** 新聞打完：全文（單字標出來）、單字（發音、文中句子、例句）、理解題、原始報導 */
 function newsLearn(n) {
   const LV = (x) => ["", "國中", "高中", "進階"][x] || "";
@@ -272,7 +286,7 @@ async function bossFinish(lv, sum) {
   $("#res").innerHTML = `<div class="res questres">
     <h2>${o.error ? "這次沒有送出" : o.chase && o.counted ? `追擊！${o.raw} 點` : o.killed ? `🎉 最後一擊！打倒${esc(lv.name)}！` : o.dmg ? `對${esc(lv.name)}造成 ${o.dmg} 傷害！` : `${esc(lv.name)}沒有受傷…`}</h2>
     <p>${esc(why)}</p>
-    <div class="big"><div><small>速度（WPM）</small><strong>${Math.round(o.speed ?? sum.speed)}</strong></div>
+    <div class="big"><div><small>速度（${unitTxt(lv)}）</small><strong>${Math.round(o.speed ?? sum.speed)}</strong></div>
       <div class="s"><small>正確率</small><strong>${Math.round((o.acc ?? sum.acc) * 100)}%</strong></div>
       <div class="s"><small>今天的次數</small><strong>${o.error ? "—" : `${o.today} / ${o.cap}`}</strong></div></div>
     ${o.error ? `<p class="nickrule">${esc(o.error)}</p>` : ""}
@@ -304,6 +318,7 @@ const TB = TypeBox({ box: $("#box"), txt: $("#txt"), ta: $("#ta"), comp: $("#com
 });
 
 function play(lv, seg = segDone(lv)) {
+  $("#ls").previousElementSibling.textContent = `速度（${unitTxt(lv)}）`;
   cancelAnimationFrame(raf);
   if (TTS) speechSynthesis.cancel();
   const chOn = CH && CH.level === lv.id;
@@ -412,7 +427,7 @@ function renderSegDone(lv, seg, nSeg, sum, out) {
   $("#res").innerHTML = `<div class="res questres">
     <h2>${out.flagged ? "這一段不算" : `第 ${seg + 1} 段完成！`}</h2>
     <p>${out.flagged ? "這次的打字節奏不太像人打的，這一段要重打。" : `${esc(lv.boss.name)}還剩 ${lv.segs.slice(seg + 1).flat().reduce((a, t) => a + t.length, 0)} 點血。已經存檔，現在離開，下次會從第 ${seg + 2} 段接著打。`}</p>
-    <div class="big"><div><small>這段的速度（WPM）</small><strong>${Math.round(sum.speed)}</strong></div>
+    <div class="big"><div><small>這段的速度（${unitTxt(lv)}）</small><strong>${Math.round(sum.speed)}</strong></div>
       <div class="s"><small>正確率</small><strong>${Math.round(sum.acc * 100)}%</strong></div>
       <div class="s"><small>進度</small><strong>${out.flagged ? seg : seg + 1} / ${nSeg} 段</strong></div></div>
     ${!ST.login && !out.flagged ? `<p class="hint">沒登入：進度只存在這台電腦。</p>` : ""}
@@ -431,7 +446,7 @@ function renderResult(lv, sum, out, prev) {
   const s = out.stars, nx = nextLevel(lv);
   const canNext = nx && s > 0 && (!nx.login || ST.login);
   const it = learnItem(lv), spec = it ? { c: lv.lang, l: it.len, i: [BANK[lv.lang][it.len].indexOf(it)] } : null;
-  const L = spec ? learnCard(spec, lv.lang, it.len) : lv.news ? { html: newsLearn(lv.news), bind: bindNewsQuiz } : null;
+  const L = spec ? learnCard(spec, lv.lang, it.len) : lv.news ? { html: newsLearn(lv.news), bind: bindNewsQuiz } : lv.person ? { html: personLearn(lv.person), bind: bindNewsQuiz } : null;
   const why = s === 0 ? (out.flagged ? "這次的打字節奏不太像人打的，不算過關。" : "正確率要 85% 以上才算打倒怪物，再試一次！")
     : s === 1 ? "正確率 95% 以上就有第 2 顆星。" : s === 2 ? `速度到 ${lv.target} ${unitTxt(lv)} 就有第 3 顆星。` : "三顆星全拿！";
   $("#res").innerHTML = `<div class="res questres">
@@ -494,7 +509,7 @@ async function showNewsLearn(key) {
   $("#nlClose").focus({ preventScroll: true });
 }
 function bindNewsQuiz(root) {
-  root.querySelectorAll(".say").forEach((b) => b.addEventListener("click", () => say(b.dataset.say, b)));
+  root.querySelectorAll(".say").forEach((b) => b.addEventListener("click", () => say(b.dataset.say, b, b.dataset.lang || "en-US")));
   root.querySelectorAll(".nq").forEach((fs) => fs.addEventListener("change", (e) => {
     const k = Number(e.target.value), a = Number(fs.dataset.a);
     fs.querySelectorAll("label").forEach((l, i) => { l.classList.toggle("right", i === a); l.classList.toggle("wrong", i === k && k !== a); });

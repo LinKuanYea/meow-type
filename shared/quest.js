@@ -1,6 +1,7 @@
 // 冒險模式：島 → 章 → 關。前端顯示與伺服器驗算共用（關卡文字、星星、小魚乾都以這裡為準）。
 // 程式題的關卡一律用題庫裡林老師的 AC 作答（content/code/），用 id 或那一行的文字找，不怕題庫順序改變。
 import { BANK } from "./bank.js";
+import { PEOPLE } from "./people.js";
 
 const code = (lang, id) => {
   for (const l of ["sent", "para"]) { const x = BANK[lang][l].find((y) => y.id === id); if (x) return x; }
@@ -14,7 +15,8 @@ const line = (lang, t) => {
 
 /**
  * 關卡：
- *  parts：要打的段落（打完一段自動接下一段）。{ lines: [...] } ＝ 幾行單獨的程式；{ code: id } ＝ 一整題程式
+ *  parts：要打的段落（打完一段自動接下一段）。{ lines: [...] } ＝ 幾行單獨的程式；{ code: id } ＝ 一整題程式；
+ *         { person: id } ＝ 中文島人物誌的一篇（content/people/，每段一行，約 150 字分一段存檔）
  *  target：三星要的速度（WPM）
  *  boss：這關的怪物（每關都有，最後一關是大 Boss）
  */
@@ -154,7 +156,21 @@ export const ISLANDS = [
     ],
   },
   { id: "en", name: "英文島", lang: "en", open: false, chapters: [] },
-  { id: "zh", name: "中文島", lang: "zh", open: false, chapters: [] },
+  {
+    id: "zh", name: "中文島", lang: "zh", open: true,
+    chapters: [
+      {
+        id: "zh-1", name: "第 1 章　人物誌：先秦與秦", unit: "人物誌", login: false,
+        levels: [
+          { id: "zh-1-1", name: "孟子", parts: [{ person: "zh-1-1" }], target: 18, boss: { name: "仁政考官", glyph: "仁", color: "#7cc576" } },
+          { id: "zh-1-2", name: "莊子", parts: [{ person: "zh-1-2" }], target: 18, boss: { name: "夢中蝴蝶", glyph: "蝶", color: "#5aa9e6" } },
+          { id: "zh-1-3", name: "屈原", parts: [{ person: "zh-1-3" }], target: 18, boss: { name: "汨羅江龍舟", glyph: "舟", color: "#e6a35a" } },
+          { id: "zh-1-4", name: "李斯", parts: [{ person: "zh-1-4" }], target: 18, boss: { name: "逐客令", glyph: "令", color: "#8f7cd6" } },
+          { id: "zh-1-5", name: "Boss：孔子", parts: [{ person: "zh-1-5" }], target: 18, big: true, drop: "hat-scholar", boss: { name: "至聖先師的考驗", glyph: "聖", color: "#d65a5a" } },
+        ],
+      },
+    ],
+  },
 ];
 
 /* ---------- 長關卡分段存檔 ---------- */
@@ -199,7 +215,8 @@ export const etaMin = (chars, wpm, lang) => Math.max(1, Math.round(chars / (lang
 export const LEVELS = new Map();
 for (const is of ISLANDS) for (const ch of is.chapters) ch.levels.forEach((lv, k) => {
   lv.island = is.id; lv.lang = is.lang; lv.chapter = ch.id; lv.login = ch.login; lv.index = k;
-  lv.texts = lv.parts.map((p) => (p.code ? code(is.lang, p.code).t : p.lines.map((t) => line(is.lang, t).t).join("\n")));
+  lv.texts = lv.parts.flatMap((p) => (p.person ? PEOPLE[p.person].paras : p.code ? code(is.lang, p.code).t : p.lines.map((t) => line(is.lang, t).t).join("\n")));
+  if (lv.parts[0].person) { lv.person = PEOPLE[lv.parts[0].person]; lv.segMax = 150; } // 中文打得比較慢：約 150 字存一次
   lv.prev = k > 0 ? ch.levels[k - 1].id : null;
   withSegs(lv);
   LEVELS.set(lv.id, lv);

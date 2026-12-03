@@ -387,3 +387,8 @@ code,pre,.ln code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"ca
 .mbar span{display:block;height:100%;background:var(--gin)}
 td.stars{color:#e0a31a;letter-spacing:1px}
 .isl a,.bh a{color:var(--gin);font-weight:700}
+/* 中文島人物誌 */
+.pcard{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0 0 10px;padding:10px 14px;border-radius:12px;background:var(--soft)}
+.pcard dt{font-weight:700;color:var(--gin)}.pcard dd{margin:0}
+.typos li,.srcs li{margin:4px 0}
+.srcs a{color:var(--gin)}

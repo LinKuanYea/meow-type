@@ -161,6 +161,34 @@ for (const [d, ns] of Object.entries(byDay)) {
 const newsIndex = Object.values(news).sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.key < b.key ? -1 : 1))
   .map(({ key, date, title, topic, paras }) => ({ key, date, title, topic, chars: paras.reduce((x, t) => x + t.length, 0) }));
 
+/* ---------- 中文島人物誌（content/people/zh-章-關.json）→ shared/people.js ---------- */
+const PEOPLE_DIR = "content/people", PEOPLE_OUT = "shared/people.js";
+const people = {};
+for (const f of (existsSync(root + PEOPLE_DIR) ? readdirSync(root + PEOPLE_DIR) : []).filter((f) => f.endsWith(".json")).sort()) {
+  const where = `${PEOPLE_DIR}/${f}`;
+  let x; try { x = JSON.parse(readFileSync(root + where, "utf8")); } catch (e) { err(where, "JSON 格式錯誤：" + e.message); continue; }
+  if (x.id !== f.slice(0, -5) || !/^zh-\d+-\d+$/.test(x.id)) err(where, "id 要跟檔名一樣（zh-章-關）");
+  if (!x.name) err(where, "缺 name（人物）");
+  if (!Array.isArray(x.paras) || !x.paras.length) err(where, "缺 paras");
+  for (const [k, t] of (x.paras || []).entries()) {
+    const w = `${where} paras[${k}]`;
+    if (/\s/.test(t)) err(w, "不能有空白");
+    if (/[A-Za-z0-9０-９]/.test(t)) err(w, "不能有英文字母或阿拉伯數字（數字用國字，打字時不用切輸入法）");
+    if (ZH_HALF_PUNCT.test(t)) err(w, "標點要全形");
+    if (/[○〇（）]/.test(t)) err(w, "避免「○」和括號：不好打");
+    if (!/[。！？」]$/.test(t)) err(w, "段落要用句號等結尾");
+  }
+  const chars = (x.paras || []).join("").length;
+  if (chars < 200 || chars > 500) err(where, `全文 ${chars} 字，要 200～500 字`);
+  if (!Array.isArray(x.card) || !x.card.every((c) => Array.isArray(c) && c.length === 2)) err(where, "card：[[標題, 內容], …]");
+  if (!Array.isArray(x.vocab) || x.vocab.length < 3) err(where, "vocab：至少 3 個");
+  for (const [k, v] of (x.vocab || []).entries()) if (!v.w || !v.d || !v.ex || !(x.paras || []).join("").includes(v.w)) err(`${where} vocab[${k}]`, "要有 w、d（解釋）、ex（例句），而且 w 要出現在文章裡");
+  if (!Array.isArray(x.questions) || x.questions.length < 2) err(where, "questions：至少 2 題");
+  for (const [k, q] of (x.questions || []).entries()) if (!q.q || !Array.isArray(q.options) || q.options.length !== 4 || !(q.answer >= 0 && q.answer < 4) || !q.why) err(`${where} questions[${k}]`, "要有 q、4 個 options、answer（0～3）、why");
+  if (!Array.isArray(x.sources) || !x.sources.length || !x.sources.every((s) => s.name && (!s.url || /^https:\/\//.test(s.url)))) err(where, "sources：至少 1 個，連結要 https");
+  people[x.id] = x;
+}
+
 if (errs.length) {
   console.error("題庫檢查沒過：\n" + errs.map((e) => "  ✗ " + e).join("\n"));
   process.exit(1);
@@ -168,6 +196,7 @@ if (errs.length) {
 const out = `// 由 scripts/build-text-bank.mjs 從 content/en、content/zh 產生，不要手改。\n` +
   `export const TEXT = ${JSON.stringify(bank, null, 0).replace(/\],"/g, '],\n"').replace(/\},\{/g, "},\n{")};\n`;
 const lockOut = JSON.stringify(newLock, null, 1) + "\n";
+const peopleOut = `// 由 scripts/build-text-bank.mjs 從 content/people 產生，不要手改。中文島人物誌：文章、人物小卡、詞彙、選擇題、易錯字、查證來源。\nexport const PEOPLE = ${JSON.stringify(people)};\n`;
 const newsFiles = { "index.json": JSON.stringify(newsIndex) + "\n" };
 for (const n of Object.values(news)) newsFiles[n.key + ".json"] = JSON.stringify(n) + "\n";
 if (process.argv.includes("--check")) {
@@ -175,13 +204,15 @@ if (process.argv.includes("--check")) {
   const curLock = existsSync(root + LOCK) ? readFileSync(root + LOCK, "utf8") : "";
   const have = existsSync(root + NEWS_OUT) ? readdirSync(root + NEWS_OUT).sort() : [];
   const newsOk = JSON.stringify(have) === JSON.stringify(Object.keys(newsFiles).sort()) && Object.entries(newsFiles).every(([f, c]) => readFileSync(`${root}${NEWS_OUT}/${f}`, "utf8") === c);
-  if (cur !== out || curLock !== lockOut || !newsOk) { console.error("content/ 改過了，請執行 node scripts/build-text-bank.mjs 重新產生"); process.exit(1); }
+  const curPeople = existsSync(root + PEOPLE_OUT) ? readFileSync(root + PEOPLE_OUT, "utf8") : "";
+  if (cur !== out || curLock !== lockOut || !newsOk || curPeople !== peopleOut) { console.error("content/ 改過了，請執行 node scripts/build-text-bank.mjs 重新產生"); process.exit(1); }
   console.log("英文、中文題庫、每日新聞：檢查通過");
 } else {
   writeFileSync(root + OUT, out);
   writeFileSync(root + LOCK, lockOut);
+  writeFileSync(root + PEOPLE_OUT, peopleOut);
   rmSync(root + NEWS_OUT, { recursive: true, force: true }); mkdirSync(root + NEWS_OUT, { recursive: true });
   for (const [f, c] of Object.entries(newsFiles)) writeFileSync(`${root}${NEWS_OUT}/${f}`, c);
   const n = (c) => Object.entries(bank[c]).map(([l, a]) => `${l} ${a.length}`).join("、");
-  console.log(`已產生 ${OUT}（英文：${n("en")}；中文：${n("zh")}）、每日新聞 ${newsIndex.length} 篇`);
+  console.log(`已產生 ${OUT}（英文：${n("en")}；中文：${n("zh")}）、每日新聞 ${newsIndex.length} 篇、人物誌 ${Object.keys(people).length} 篇`);
 }

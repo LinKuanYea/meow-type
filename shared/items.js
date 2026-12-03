@@ -24,6 +24,8 @@ export const ITEMS = [
     art: ["..........wwwww.", ".........wwwwwww", "..........ggggg."] },
   { id: "hat-crown", slot: "hat", name: "if 皇冠", from: "cpp-3-4", y: 0, pal: { y: "#f5c542", r: "#d64545", d: "#b8860b" },
     art: ["..........y.y.y.", "..........yyyyy.", "..........dyryd."] },
+  { id: "hat-scholar", slot: "hat", name: "夫子頭巾", from: "zh-1-5", y: 0, pal: { k: "#2b2b33", r: "#8a2e2e" },
+    art: ["...........kkk..", "..........kkkkk.", "..........rrrrr."] },
   { id: "hat-antenna", slot: "hat", name: "指標天線", from: "boss:segfault", y: 0, pal: { r: "#e05a5a", k: "#3b3b48" },
     art: ["..........r...r.", "..........k...k."] },
   // 臉

@@ -762,10 +762,10 @@ try {
   eq((await get("/api/news/2099-01-01")).status, 404, "未來或不存在的日期");
   const nLv = withSegs(newsLevel(nDay)), nEv = human(nLv.segs[0], { seed: 4, gap: [45, 120], errRate: 0 }).evs;
   // 分段的關卡：一段一段打（沒登入時，前面幾段的成績由瀏覽器帶著）
-  const playSegs = async (lv, C, seed = 4) => {
+  const playSegs = async (lv, C, seed = 4, gap = [45, 120]) => {
     const prior = []; let r;
     for (let k = 0; k < lv.segs.length; k++) {
-      r = await (await xAdvpost("/api/quest/clear", { level: lv.id, rule: "back", seg: k, prior, events: human(lv.segs[k], { seed: seed + k, gap: [45, 120], errRate: 0 }).evs }, C)).json();
+      r = await (await xAdvpost("/api/quest/clear", { level: lv.id, rule: "back", seg: k, prior, events: human(lv.segs[k], { seed: seed + k, gap, errRate: 0 }).evs }, C)).json();
       if (r.part) prior.push(r.part);
     }
     return r;
@@ -786,6 +786,12 @@ try {
   ok((await (await fetch(base + "/api/quest", { headers: XAV })).json()).avg.cpp > 0, "平均速度（估計時間用）");
   const nBoard = await (await fetch(base + "/api/news/2026-11-27/board", { headers: XAV })).json();
   ok(nBoard.length === 1 && nBoard[0].me && nBoard[0].stars === 3, "每日新聞排行榜");
+  // 中文島人物誌
+  const zl = LEVELS.get("zh-1-1"), zb = LEVELS.get("zh-1-5");
+  ok(zl && zl.person.name === "孟子" && zl.segs.length >= 2 && zl.segs.every((g) => g.join("").length <= 220) && zl.lang === "zh" && !zl.login, "中文島 1-1 孟子：分段（約 150 字一段）、不用登入（" + zl.segs.map((g) => g.join("").length).join("、") + " 字）");
+  ok(zb.big && ITEM.get(zb.drop)?.from === "zh-1-5" && zb.person.sources.length && zb.person.questions.length === 3, "中文島 Boss 孔子：掉落夫子頭巾、有查證來源和選擇題");
+  const zr = await playSegs(zl, XAV, 61, [250, 600]); // 中文：每分鐘 260 字以上算可疑
+  ok(zr.ok && zr.stars === 3 && zr.fish > 0, "中文島 1-1 打完（分段存檔、伺服器驗算、小魚乾）" + JSON.stringify({ stars: zr.stars, error: zr.error, flagged: zr.flagged }));
   const mq = await (await fetch(base + "/api/me/quest", { headers: XAV })).json();
   ok(mq.islands?.length >= 2 && mq.islands[0].cleared > 0 && mq.islands[0].next && mq.news.done >= 1 && mq.recent.length > 0 && mq.recent.some((r) => r.name.startsWith("📰")) && mq.fish >= 0, "我的紀錄：冒險模式摘要（各島過關、下一關、新聞、最近過關）");
   eq((await get("/api/me/quest")).status, 401, "我的紀錄：冒險模式要登入");
