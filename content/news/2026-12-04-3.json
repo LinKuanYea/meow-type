@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-04",
+  "title": "人類捕鮪魚的歷史，可以追溯到 4 萬 4 千年前",
+  "topic": "考古",
+  "paras": [
+    "Tuna are large, fast fish that usually live in the deep ocean. Many people think catching them needs big boats, but a new study shows that humans have caught tuna for a very long time. Researchers from several countries studied fish bones from hundreds of ancient sites.",
+    "The oldest evidence comes from a cave in East Timor, where people left fishhooks and tuna bones about 44,000 years ago. Most ancient fishers did not sail far. They fished in places where deep underwater canyons brought tuna close to the shore. Today, people catch about 6 million tons of tuna each year. The scientists say old records can help us understand how tuna numbers have changed."
+  ],
+  "vocab": [
+    {
+      "w": "ancient",
+      "pos": "adj.",
+      "zh": "古代的",
+      "lv": 2,
+      "ex": "We saw an ancient bowl from China at the museum on our class trip.",
+      "exZh": "校外教學時，我們在博物館看到一個中國古代的碗。"
+    },
+    {
+      "w": "evidence",
+      "pos": "n.",
+      "zh": "證據",
+      "lv": 2,
+      "ex": "The empty cookie box was evidence that my brother ate all the cookies.",
+      "exZh": "空的餅乾盒就是我弟弟吃光餅乾的證據。"
+    },
+    {
+      "w": "cave",
+      "pos": "n.",
+      "zh": "洞穴",
+      "lv": 1,
+      "ex": "During our hiking trip, we found a small cave and took a short rest inside.",
+      "exZh": "爬山的時候，我們發現一個小洞穴，進去休息了一下。"
+    },
+    {
+      "w": "canyon",
+      "pos": "n.",
+      "zh": "峽谷",
+      "lv": 3,
+      "ex": "My family drove through a deep canyon on our trip to Hualien.",
+      "exZh": "我們全家去花蓮玩時，開車經過一座很深的峽谷。"
+    },
+    {
+      "w": "shore",
+      "pos": "n.",
+      "zh": "岸邊、海岸",
+      "lv": 2,
+      "ex": "We walked along the shore and picked up shells after school.",
+      "exZh": "放學後我們沿著海岸散步、撿貝殼。"
+    },
+    {
+      "w": "record",
+      "pos": "n.",
+      "zh": "紀錄",
+      "lv": 2,
+      "ex": "My mom keeps a record of how much money we spend on food each month.",
+      "exZh": "我媽媽記錄我們每個月花多少錢在吃的上面。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where was the oldest evidence of tuna fishing found?",
+      "options": [
+        "On a big modern boat",
+        "In a cave in East Timor",
+        "In a museum in Europe",
+        "At the bottom of the sea"
+      ],
+      "answer": 1,
+      "why": "第二段第一句：最古老的證據在東帝汶的一個洞穴，有約 4 萬 4 千年前的魚鉤和鮪魚骨頭。"
+    },
+    {
+      "q": "Where did most ancient fishers catch tuna?",
+      "options": [
+        "Far out in the open ocean",
+        "In rivers and lakes",
+        "Near the shore, where canyons brought tuna close",
+        "In fish farms"
+      ],
+      "answer": 2,
+      "why": "第二段：古代漁民大多沒有航行到遠方，而是在海底深谷把鮪魚帶到岸邊附近的地方捕魚。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Florida Museum of Natural History",
+      "url": "https://www.floridamuseum.ufl.edu/science/archaeologists-cast-deep-net-with-global-look-at-tuna-fishing-through-time/"
+    },
+    {
+      "name": "Archaeology Magazine",
+      "url": "https://archaeologymag.com/2026/12/tuna-fishing-history-goes-back-44000-years/"
+    }
+  ]
+}

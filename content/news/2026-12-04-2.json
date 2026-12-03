@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-04",
+  "title": "聯合國報告：全球廢電池越來越多，四成多下落不明",
+  "topic": "環境",
+  "paras": [
+    "Batteries power our phones, laptops and electric cars, and the world uses more of them every year. A new report from UNITAR, a United Nations institute for training and research, says that battery sales may rise by nearly 50 percent by 2030.",
+    "But many old batteries are not handled safely. In 2024, about 43 percent of used batteries, roughly 7 million tonnes, could not be tracked, so no one knows if they were recycled. If batteries are thrown away carelessly, harmful metals and acid can leak into soil and water. The report asks countries to make better laws, build more recycling centers and design devices with batteries that are easy to remove."
+  ],
+  "vocab": [
+    {
+      "w": "report",
+      "pos": "n.",
+      "zh": "報告",
+      "lv": 1,
+      "ex": "I stayed up late to finish my science report about plants.",
+      "exZh": "我熬夜完成關於植物的自然科報告。"
+    },
+    {
+      "w": "track",
+      "pos": "v.",
+      "zh": "追蹤",
+      "lv": 2,
+      "ex": "My running app can track how far I go every morning.",
+      "exZh": "我的跑步 App 可以追蹤我每天早上跑了多遠。"
+    },
+    {
+      "w": "recycle",
+      "pos": "v.",
+      "zh": "回收再利用",
+      "lv": 2,
+      "ex": "Our school asks students to recycle plastic bottles after lunch.",
+      "exZh": "學校要求學生午餐後回收塑膠瓶。"
+    },
+    {
+      "w": "carelessly",
+      "pos": "adv.",
+      "zh": "粗心地、隨便地",
+      "lv": 2,
+      "ex": "He carelessly left his phone on the bus seat and lost it.",
+      "exZh": "他粗心地把手機留在公車座位上，結果弄丟了。"
+    },
+    {
+      "w": "harmful",
+      "pos": "adj.",
+      "zh": "有害的",
+      "lv": 2,
+      "ex": "Staying up too late every night can be harmful to your health.",
+      "exZh": "每天晚上都太晚睡可能對健康有害。"
+    },
+    {
+      "w": "leak",
+      "pos": "v.",
+      "zh": "滲漏、外洩",
+      "lv": 2,
+      "ex": "Water began to leak from my bottle and made my books wet.",
+      "exZh": "水從我的水壺漏出來，把書弄濕了。"
+    },
+    {
+      "w": "remove",
+      "pos": "v.",
+      "zh": "取出、移除",
+      "lv": 2,
+      "ex": "Please remove your shoes before you walk into the classroom.",
+      "exZh": "進教室前請先脫鞋。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does the report say about battery sales?",
+      "options": [
+        "They may stop by 2030",
+        "They may rise by nearly 50 percent by 2030",
+        "They fell by half in 2024",
+        "They will stay the same"
+      ],
+      "answer": 1,
+      "why": "第一段最後一句：報告說到 2030 年電池銷量可能增加將近 50 percent。"
+    },
+    {
+      "q": "What was the problem with about 43 percent of used batteries in 2024?",
+      "options": [
+        "They were sold again",
+        "They were too heavy to move",
+        "They were all burned",
+        "No one could track them"
+      ],
+      "answer": 3,
+      "why": "第二段：2024 年約 43 percent 的廢電池（約 700 萬公噸）無法追蹤，不知道有沒有被回收。"
+    },
+    {
+      "q": "Which idea does the report suggest?",
+      "options": [
+        "Design devices with batteries that are easy to remove",
+        "Stop using electric cars",
+        "Throw old batteries into the sea",
+        "Make batteries more expensive"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：報告建議訂更好的法律、蓋更多回收中心，並讓裝置的電池容易拆下。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Gizmodo",
+      "url": "https://gizmodo.com/the-world-is-fumbling-a-great-pyramids-worth-of-battery-waste-each-year-2000848069"
+    },
+    {
+      "name": "DPA via Yahoo News",
+      "url": "https://www.yahoo.com/news/world/articles/shift-electric-cars-leading-enormous-050326420.html"
+    }
+  ]
+}
