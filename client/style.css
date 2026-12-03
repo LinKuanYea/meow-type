@@ -392,3 +392,7 @@ td.stars{color:#e0a31a;letter-spacing:1px}
 .pcard dt{font-weight:700;color:var(--gin)}.pcard dd{margin:0}
 .typos li,.srcs li{margin:4px 0}
 .srcs a{color:var(--gin)}
+/* 冒險模式結算的打字分析（收合） */
+.anl{margin:14px 0;border:2px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--card)}
+.anl summary{cursor:pointer;font-weight:700;color:var(--gin);padding:4px 0}
+.anl[open] summary{margin-bottom:8px}

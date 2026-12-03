@@ -24,7 +24,7 @@ export const canMakeVideo = () => typeof VideoEncoder !== "undefined" || (typeof
  *   stars（冒險模式的星星）、sub（結尾的說明，例如「C++・整段・打完一題」）、limitMs（1 分鐘模式＝60000）
  * 回傳 { frames, drawFrame(i) }，drawFrame 會把第 i 格畫在 canvas 上
  */
-function renderer(canvas, opts) {
+export function renderer(canvas, opts) {
   const { rule, events, texts, lang } = opts, race = opts.scene === "race";
   const c = canvas.getContext("2d");
   const T = Math.max(1, opts.limitMs ? Math.min(opts.limitMs, events.length ? events[events.length - 1][0] : 1) : events.length ? events[events.length - 1][0] : 1);
@@ -56,33 +56,38 @@ function renderer(canvas, opts) {
     const x0 = 70, w = W - 140, fs = 34, lh = 54, cw = fs * 0.6;
     c.fillStyle = "#fff"; c.strokeStyle = "#ecdcc8"; c.lineWidth = 4;
     c.beginPath(); c.roundRect(x0 - 30, y0, w + 60, h, 28); c.fill(); c.stroke();
-    const text = ty.text, fb = rule === "back" ? ty.firstBad() : -1, n = ty.typed.length, per = Math.floor(w / cw);
+    const text = ty.text, fb = rule === "back" ? ty.firstBad() : -1, n = ty.typed.length;
+    // 中文、全形字佔兩格寬（原本一律當半形，中文會疊在一起）
+    const wd = (ch) => (ch && /[^\x00-\xff]/.test(ch) ? fs : cw);
     // 換行：程式照原本的行，太長再折
-    const lines = []; let cur = [];
+    const lines = []; let cur = [], curW = 0;
     for (let i = 0; i <= text.length; i++) {
       const ch = text[i];
       if (i === text.length) { lines.push(cur); break; }
-      cur.push(i);
-      if (ch === "\n") { lines.push(cur); cur = []; }
-      else if (cur.length >= per) {
+      if (ch !== "\n" && curW + wd(ch) > w && cur.length && !/[，。、；：！？」』）]/.test(ch)) { // 標點不放在行首
         // 英文照單字換行（找這一行最後一個空白）；找不到就硬切
         const sp = lang === "en" ? cur.map((k) => text[k]).lastIndexOf(" ") : -1;
         if (sp > 0) { lines.push(cur.slice(0, sp + 1)); cur = cur.slice(sp + 1); } else { lines.push(cur); cur = []; }
+        curW = cur.reduce((a, k) => a + wd(text[k]), 0);
       }
+      cur.push(i); curW += wd(ch);
+      if (ch === "\n") { lines.push(cur); cur = []; curW = 0; }
     }
     const curLine = Math.max(0, lines.findIndex((l) => l.includes(Math.min(n, text.length - 1))));
     const show = Math.floor((h - 60) / lh), from = Math.max(0, Math.min(curLine - Math.floor(show / 3), lines.length - show));
     c.font = `${fs}px ${MONO}`; c.textBaseline = "middle";
     lines.slice(from, from + show).forEach((l, j) => {
       const y = y0 + 50 + j * lh;
-      l.forEach((i, col) => {
-        const ch = text[i], t = ty.typed[i], x = x0 + col * cw;
-        if (i === n) { c.fillStyle = GIN; c.fillRect(x, y + 20, cw, 5); }
+      let x = x0;
+      l.forEach((i) => {
+        const ch = text[i], t = ty.typed[i], cx = x, ww = wd(ch);
+        x += ww;
+        if (i === n) { c.fillStyle = GIN; c.fillRect(cx, y + 20, ww, 5); }
         if (ch === "\n") return;
         const ok = t !== undefined && t === ch && (fb < 0 || i < fb);
         c.fillStyle = t === undefined ? TODO : ok ? INK : BAD;
-        if (t !== undefined && !ok) { c.fillStyle = "#ffd9d6"; c.fillRect(x, y - 22, cw, 44); c.fillStyle = BAD; }
-        if (ch !== " ") c.fillText(ch, x, y);
+        if (t !== undefined && !ok) { c.fillStyle = "#ffd9d6"; c.fillRect(cx, y - 22, ww, 44); c.fillStyle = BAD; }
+        if (ch !== " ") c.fillText(ch, cx, y);
       });
     });
   }

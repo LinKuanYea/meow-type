@@ -1,4 +1,6 @@
 // 喵打冒險模式：地圖、戰鬥、結算、換裝
+import { analyze } from "/shared/analyze.js";
+import { analysisHTML } from "/report.js";
 import "/online.js";
 import { ISLANDS, LEVELS, starsOf, unlocked, STAR_RULE, FISH, learnItem, withSegs, mergeSums, etaMin, SEG_MAX } from "/shared/quest.js";
 import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
@@ -423,6 +425,12 @@ async function finish() {
 }
 
 /** 分段關卡：打完一段（還沒到最後一段） */
+/** 打字分析（跟一般練習同一套）：看剛剛這一局（分段的關卡只看這一段） */
+function anlHTML(lv, label) {
+  if (!R?.ty?.keys.length) return "";
+  const A = analyze(R.ty, lv.lang, Math.max(1, R.endT));
+  return `<details class="anl"><summary>📊 ${label}</summary>${analysisHTML(A, lv.lang, R.rule)}</details>`;
+}
 function renderSegDone(lv, seg, nSeg, sum, out) {
   $("#res").innerHTML = `<div class="res questres">
     <h2>${out.flagged ? "這一段不算" : `第 ${seg + 1} 段完成！`}</h2>
@@ -431,6 +439,7 @@ function renderSegDone(lv, seg, nSeg, sum, out) {
       <div class="s"><small>正確率</small><strong>${Math.round(sum.acc * 100)}%</strong></div>
       <div class="s"><small>進度</small><strong>${out.flagged ? seg : seg + 1} / ${nSeg} 段</strong></div></div>
     ${!ST.login && !out.flagged ? `<p class="hint">沒登入：進度只存在這台電腦。</p>` : ""}
+    ${anlHTML(lv, "這一段的打字分析")}
     <div class="btns">${out.flagged ? '<button class="main" id="bAgain" type="button">重打這一段</button>' : '<button class="main" id="bNextSeg" type="button">繼續下一段</button>'}<button id="bMap" type="button">回地圖</button></div></div>`;
   $("#bNextSeg")?.addEventListener("click", () => play(lv, seg + 1));
   $("#bAgain")?.addEventListener("click", () => play(lv, seg));
@@ -463,6 +472,7 @@ function renderResult(lv, sum, out, prev) {
     ${canMakeVideo() && !out.flagged && !out.error ? `<div class="vid" id="vid"><button type="button" class="main" id="bVid">🎬 做成縮時影片</button><span class="hint">把剛剛的打怪過程做成幾秒的直式影片，可以分享到 IG 限時動態。</span></div>` : ""}
     ${CH && CH.level === lv.id && !out.error ? vsHTML(sum) : ""}
     ${!out.flagged && !out.error && out.events ? `<div class="chalbox" id="chal"><button type="button" id="bChal">⚔️ 挑戰朋友</button><span class="hint">產生這一關的連結，朋友打開就直接打同一關、跟你比。</span></div>` : ""}
+    ${anlHTML(lv, lv.segs.length > 1 ? "打字分析（最後這一段）" : "打字分析")}
     ${L ? L.html : ""}${lv.custom ? '<div class="board" id="setBoard"><p class="empty">排行榜載入中…</p></div>' : ""}
     <div class="btns">${canNext ? '<button class="main" id="bNext" type="button">下一關</button>' : ""}<button${canNext ? "" : ' class="main"'} id="bAgain" type="button">再打一次</button><button id="bMap" type="button">回地圖</button></div></div>`;
   if (out.drops?.length) { const c = $("#dropCv").getContext("2d"); c.imageSmoothingEnabled = false; drawDressed(c, 8, 0, 9, 0, { ...ST.outfit, [ITEM.get(out.drops[0]).slot]: out.drops[0] }); }
@@ -567,7 +577,7 @@ async function startFromUrl() {
 }
 function videoUI(lv, out) {
   const title = lv.news ? `📰 ${fmtDate(lv.news.date)} ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
-  videoPanel($("#vid"), { scene: "battle", lang: lv.lang, texts: out.segTexts || lv.texts, boss: lv.boss, big: lv.big, rule: out.rule, events: out.events, outfit: ST.outfit, nick: ME.user?.nick || "", stars: out.stars, unit: "WPM", title }, {
+  videoPanel($("#vid"), { scene: "battle", lang: lv.lang, texts: out.segTexts || lv.texts, boss: lv.boss, big: lv.big, rule: out.rule, events: out.events, outfit: ST.outfit, nick: ME.user?.nick || "", stars: out.stars, unit: unitTxt(lv), title }, {
     link: { kind: "quest", level: lv.id, seg: out.seg || 0, stars: out.stars, rule: out.rule, events: out.events }, toast, file: `meow-type-${lv.id}`,
     shareText: `我在喵打打倒了${lv.boss.name}！你打得贏嗎？ ${location.origin}/quest?lv=${encodeURIComponent(lv.id)}`,
   });

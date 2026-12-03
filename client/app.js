@@ -9,6 +9,7 @@ import { videoPanel, canMakeVideo } from "/vidui.js";
 import { shareCard, bindShare, drawResultImage, setText } from "/share.js";
 import { Typist, summarize, speedOf, unitOf } from "/shared/judge.js";
 import { analyze, tips, drillText, baseKey, show, esc, classify } from "/shared/analyze.js";
+import { kbHTML } from "/report.js";
 
 const $ = (s) => document.querySelector(s);
 const VERSION = "__APP_VERSION__";
@@ -155,13 +156,6 @@ function loop() {
 }
 
 /* ---------- 結算 ---------- */
-function kbHTML(A) {
-  const cnt = {}; A.E.forEach((k) => { const b = baseKey(k.exp); cnt[b] = (cnt[b] || 0) + 1; });
-  const mx = Math.max(1, ...Object.values(cnt));
-  const cell = (k, l, cl = "") => { const n = cnt[k] || 0; return `<span class="${cl}" title="${esc(k)}：${n}" style="${n ? `background:color-mix(in srgb,var(--bad) ${20 + (60 * n) / mx}%,var(--soft));color:#fff` : ""}">${esc(l || k.toUpperCase())}</span>`; };
-  const rows = ["`1234567890-=", "qwertyuiop[]\\", "asdfghjkl;'", "zxcvbnm,./"];
-  return `<div class="kb">${rows.map((r, i) => `<div style="padding-left:${i * 10}px">${[...r].map((k) => cell(k)).join("")}${i === 2 ? cell("Enter", "↵") : ""}</div>`).join("")}<div style="padding-left:60px">${cell("空白", "空白鍵", "sp")}</div></div>`;
-}
 function runPayload(finished) {
   ensureCid();
   const ms = R.ended ? R.ms : R.endT;
