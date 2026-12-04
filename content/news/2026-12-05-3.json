@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-05",
+  "title": "聯合國教科文組織新增 60 項非物質文化遺產，中華料理、西班牙霍塔舞都入列",
+  "topic": "文化",
+  "paras": [
+    "This week, a UNESCO committee met in Xiamen, China, to decide which living traditions should join its lists of intangible cultural heritage. Intangible heritage is culture that people practice and pass down, such as songs, dances, crafts and festivals, rather than buildings or objects.",
+    "The committee added 60 new traditions from 48 countries. They include Spain's Jota dance, road tennis from Barbados, the craft of making Basotho hats in Lesotho, and Chinese cuisine. Four African countries had traditions listed for the first time. India also joined 16 other countries that share the tradition of henna, a plant dye used to decorate hands at weddings and festivals. The lists now hold 903 traditions from 161 countries."
+  ],
+  "vocab": [
+    {
+      "w": "committee",
+      "pos": "n.",
+      "zh": "委員會",
+      "lv": 2,
+      "ex": "Our class formed a committee to plan the school sports day.",
+      "exZh": "我們班成立了一個委員會來籌劃運動會。"
+    },
+    {
+      "w": "tradition",
+      "pos": "n.",
+      "zh": "傳統",
+      "lv": 2,
+      "ex": "Eating mooncakes with my family is a Mid-Autumn tradition.",
+      "exZh": "和家人一起吃月餅是中秋節的傳統。"
+    },
+    {
+      "w": "heritage",
+      "pos": "n.",
+      "zh": "遺產、傳承下來的文化",
+      "lv": 3,
+      "ex": "The old temple near my school is an important part of local heritage.",
+      "exZh": "學校附近的老廟是當地重要的文化資產。"
+    },
+    {
+      "w": "pass down",
+      "pos": "ph.",
+      "zh": "傳下去、傳承",
+      "lv": 2,
+      "ex": "My grandma passed down her dumpling recipe to my mom.",
+      "exZh": "奶奶把她包水餃的食譜傳給了我媽媽。"
+    },
+    {
+      "w": "craft",
+      "pos": "n.",
+      "zh": "手藝、工藝",
+      "lv": 2,
+      "ex": "In art class we learned the craft of making paper lanterns.",
+      "exZh": "美術課我們學了做紙燈籠的手藝。"
+    },
+    {
+      "w": "cuisine",
+      "pos": "n.",
+      "zh": "（某地的）料理、菜餚",
+      "lv": 3,
+      "ex": "My friend from Tainan loves to share the sweet flavors of local cuisine.",
+      "exZh": "我那個台南來的朋友很愛分享當地料理的甜味。"
+    },
+    {
+      "w": "decorate",
+      "pos": "v.",
+      "zh": "裝飾",
+      "lv": 2,
+      "ex": "We decorated the classroom with balloons for our teacher's birthday.",
+      "exZh": "我們用氣球布置教室，替老師慶生。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is intangible heritage?",
+      "options": [
+        "Old buildings and objects",
+        "Culture that people practice and pass down",
+        "Money saved by a country",
+        "New sports invented this year"
+      ],
+      "answer": 1,
+      "why": "第一段：非物質文化遺產指人們實踐並傳承的文化，如歌曲、舞蹈、手藝和節慶，而不是建築或物品。"
+    },
+    {
+      "q": "Which of these was added to the lists this time?",
+      "options": [
+        "Road tennis from Barbados",
+        "Japanese sushi",
+        "Basketball from the USA",
+        "The Great Wall"
+      ],
+      "answer": 0,
+      "why": "第二段：新增項目包括西班牙霍塔舞、巴貝多的路上網球、賴索托的巴索托帽手藝和中華料理。"
+    },
+    {
+      "q": "What did India do this time?",
+      "options": [
+        "It left the committee",
+        "It added a new dance",
+        "It joined other countries that share the henna tradition",
+        "It hosted the meeting"
+      ],
+      "answer": 2,
+      "why": "第二段：印度加入另外 16 個國家，共同登錄海娜（henna）彩繪的傳統。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "UNESCO",
+      "url": "https://www.unesco.org/en/articles/henna-now-indias-17th-element-unescos-representative-list-intangible-cultural-heritage-humanity"
+    },
+    {
+      "name": "Travel Tomorrow",
+      "url": "https://traveltomorrow.com/unesco-inscribes-60-new-cultural-practices-as-intangible-cultural-heritage/"
+    }
+  ]
+}
