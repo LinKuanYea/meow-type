@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-06",
+  "title": "北京短池游泳世錦賽紀錄連發：五天就破了 27 項世界紀錄",
+  "topic": "運動",
+  "paras": [
+    "The World Short Course Swimming Championships are taking place in Beijing, China, this week. Short course means the races are held in a 25-meter pool, half the length of an Olympic pool. Because swimmers turn more often in a shorter pool, these world records are kept separately.",
+    "By Saturday, December 5, swimmers had broken 27 world records, close to the 30 set at the last championships in 2024. American swimmer Kate Douglass was one of the stars. She set a new record in the 100-meter freestyle and broke the 50-meter freestyle record twice in two races. France's Leon Marchand also set four individual world records in Beijing."
+  ],
+  "vocab": [
+    {
+      "w": "championship",
+      "pos": "n.",
+      "zh": "錦標賽、冠軍賽",
+      "lv": 2,
+      "ex": "Our school volleyball team practiced every day before the city championship.",
+      "exZh": "學校排球隊在市錦標賽前每天練習。"
+    },
+    {
+      "w": "record",
+      "pos": "n.",
+      "zh": "紀錄",
+      "lv": 2,
+      "ex": "Tom broke the school record for the 100-meter race on sports day.",
+      "exZh": "運動會上，湯姆打破了學校 100 公尺賽跑的紀錄。"
+    },
+    {
+      "w": "length",
+      "pos": "n.",
+      "zh": "長度",
+      "lv": 2,
+      "ex": "The length of the classroom is about nine meters.",
+      "exZh": "教室的長度大約九公尺。"
+    },
+    {
+      "w": "separately",
+      "pos": "adv.",
+      "zh": "分開地、各自地",
+      "lv": 2,
+      "ex": "The teacher graded the speaking test and the writing test separately.",
+      "exZh": "老師把口說測驗和寫作測驗分開評分。"
+    },
+    {
+      "w": "individual",
+      "pos": "adj.",
+      "zh": "個人的、單獨的",
+      "lv": 2,
+      "ex": "Besides the team relay, each runner also joined an individual race.",
+      "exZh": "除了團體接力，每位跑者也參加了一項個人賽。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How long is the pool used in short course races?",
+      "options": [
+        "50 meters",
+        "100 meters",
+        "25 meters",
+        "10 meters"
+      ],
+      "answer": 2,
+      "why": "第一段：短池比賽用 25 公尺的泳池，是奧運泳池的一半長。"
+    },
+    {
+      "q": "How many world records had been broken by December 5?",
+      "options": [
+        "30",
+        "27",
+        "4",
+        "100"
+      ],
+      "answer": 1,
+      "why": "第二段：到 12 月 5 日週六，已經破了 27 項世界紀錄（30 是 2024 年上一屆的數字）。"
+    },
+    {
+      "q": "Who broke the 50-meter freestyle record twice?",
+      "options": [
+        "Kate Douglass",
+        "Leon Marchand",
+        "A swimmer from China",
+        "A team from France"
+      ],
+      "answer": 0,
+      "why": "第二段：美國選手 Kate Douglass 在 50 公尺自由式兩度刷新紀錄。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ESPN",
+      "url": "https://www.espn.co.uk/olympics/swimming/story/_/id/50692255/douglass-dominates-more-records-set-short-course-swimming-worlds"
+    },
+    {
+      "name": "NBC Sports",
+      "url": "https://www.nbcsports.com/olympics/news/kate-douglass-world-record-swimming-world-championships-short-course-2026"
+    }
+  ]
+}
