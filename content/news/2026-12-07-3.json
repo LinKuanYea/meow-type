@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-07",
+  "title": "諾貝爾週燈光節點亮斯德哥爾摩：19 件光藝術作品免費參觀",
+  "topic": "藝術文化",
+  "paras": [
+    "This week, the dark winter evenings in Stockholm, Sweden, are glowing with art. The Nobel Week Lights festival has filled the city with 19 light installations, and anyone can visit them for free. The festival takes place before the Nobel Prize ceremony on December 10, and this year marks 125 years of the prizes.",
+    "Many artworks connect light with science and ideas. One piece shoots green laser beams from the tower of the City Hall. Another glows like sea creatures that make their own light. Some works use old plastic and fishing nets from the ocean, and fifth-grade students designed glowing sea animals for a digital ocean."
+  ],
+  "vocab": [
+    {
+      "w": "glow",
+      "pos": "v.",
+      "zh": "發光、發亮",
+      "lv": 2,
+      "ex": "The stars on my bedroom ceiling glow softly after I turn off the light.",
+      "exZh": "我關燈後，房間天花板上的星星會微微發光。"
+    },
+    {
+      "w": "festival",
+      "pos": "n.",
+      "zh": "節慶、藝術節",
+      "lv": 1,
+      "ex": "Our town holds a lantern festival every year, and the streets get very crowded.",
+      "exZh": "我們鎮上每年都舉辦燈會，街上總是擠滿了人。"
+    },
+    {
+      "w": "installation",
+      "pos": "n.",
+      "zh": "裝置藝術作品",
+      "lv": 3,
+      "ex": "The art club built a large paper installation in the school hall.",
+      "exZh": "美術社在學校禮堂做了一件大型紙藝裝置作品。"
+    },
+    {
+      "w": "ceremony",
+      "pos": "n.",
+      "zh": "典禮、儀式",
+      "lv": 2,
+      "ex": "My parents came to the graduation ceremony to take photos of me.",
+      "exZh": "我爸媽來參加畢業典禮幫我拍照。"
+    },
+    {
+      "w": "creature",
+      "pos": "n.",
+      "zh": "生物、動物",
+      "lv": 2,
+      "ex": "We saw many strange sea creatures at the aquarium on our class trip.",
+      "exZh": "校外教學時，我們在水族館看到很多奇特的海洋生物。"
+    },
+    {
+      "w": "design",
+      "pos": "v.",
+      "zh": "設計",
+      "lv": 2,
+      "ex": "Our team designed a new logo for the basketball club.",
+      "exZh": "我們小組幫籃球社設計了新的標誌。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How much does it cost to visit the light installations?",
+      "options": [
+        "10 dollars",
+        "It depends on the day",
+        "Only students pay",
+        "Nothing, it is free"
+      ],
+      "answer": 3,
+      "why": "第一段：任何人都可以免費參觀。"
+    },
+    {
+      "q": "What did fifth-grade students make for the festival?",
+      "options": [
+        "Green laser beams",
+        "A song about the Nobel Prize",
+        "Glowing sea animals for a digital ocean",
+        "Fishing nets for the City Hall"
+      ],
+      "answer": 2,
+      "why": "第二段最後：五年級學生設計了會發光的海洋動物，放進數位海洋裡。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Nobel Prize Museum (press release)",
+      "url": "https://www.nobelprize.org/press-release/this-years-artworks-in-nobel-week-lights/"
+    },
+    {
+      "name": "Visit Stockholm",
+      "url": "https://www.visitstockholm.com/events/nobel-week-lights-2/2026-12-05/"
+    }
+  ]
+}

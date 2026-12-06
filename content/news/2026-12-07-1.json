@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-07",
+  "title": "四萬兩千年前，人類就帶著活的小袋鼠渡海到印尼小島",
+  "topic": "史前航海",
+  "paras": [
+    "About 42,000 years ago, people sailed across the open sea with living wallabies on their boats. That is the finding of a new study in the journal Science. A wallaby is a small cousin of the kangaroo. Scientists found wallaby bones in a rock shelter on Fordata, an island in eastern Indonesia, where these animals never lived naturally.",
+    "The island is more than 100 kilometers from the old coast of Australia and New Guinea, but wallabies can only swim about 10 kilometers. So the researchers believe people carried them on purpose, probably as a living food supply. This is about 20,000 years earlier than any other known case of humans moving animals across the sea."
+  ],
+  "vocab": [
+    {
+      "w": "cousin",
+      "pos": "n.",
+      "zh": "（比喻）近親、親戚",
+      "lv": 1,
+      "ex": "My cousin lives in Tainan, so I only see him during the New Year holiday.",
+      "exZh": "我的表哥住在台南，所以我只有過年才見得到他。"
+    },
+    {
+      "w": "shelter",
+      "pos": "n.",
+      "zh": "遮蔽處、避難處",
+      "lv": 2,
+      "ex": "When the rain started, we ran to a shelter near the bus stop.",
+      "exZh": "開始下雨時，我們跑到公車站旁的遮雨處。"
+    },
+    {
+      "w": "naturally",
+      "pos": "adv.",
+      "zh": "天然地、自然地",
+      "lv": 2,
+      "ex": "These wild flowers grow naturally on the hills behind our school.",
+      "exZh": "這些野花自然生長在我們學校後面的山坡上。"
+    },
+    {
+      "w": "on purpose",
+      "pos": "ph.",
+      "zh": "故意地、有意地",
+      "lv": 2,
+      "ex": "He did not break the window on purpose; the ball just flew too high.",
+      "exZh": "他不是故意打破窗戶的，只是球飛得太高了。"
+    },
+    {
+      "w": "supply",
+      "pos": "n.",
+      "zh": "供應、存量",
+      "lv": 2,
+      "ex": "Our class keeps a supply of paper and pens for the school fair.",
+      "exZh": "我們班為了園遊會準備了一批紙和筆。"
+    },
+    {
+      "w": "researcher",
+      "pos": "n.",
+      "zh": "研究人員",
+      "lv": 2,
+      "ex": "A researcher from the university visited our science club last Friday.",
+      "exZh": "上週五，一位大學的研究人員來參觀我們的科學社。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where did scientists find the wallaby bones?",
+      "options": [
+        "In a cave in Australia",
+        "In a museum in New Guinea",
+        "On a boat at the bottom of the sea",
+        "In a rock shelter on an Indonesian island"
+      ],
+      "answer": 3,
+      "why": "第一段最後一句：在印尼東部 Fordata 島上的岩棚裡找到小袋鼠的骨頭。"
+    },
+    {
+      "q": "Why do the researchers think people carried the wallabies?",
+      "options": [
+        "The wallabies could not swim that far",
+        "The bones were found inside a boat",
+        "Old paintings show people with wallabies",
+        "The island was very close to Australia"
+      ],
+      "answer": 0,
+      "why": "第二段：小島離舊海岸超過 100 公里，小袋鼠大概只能游 10 公里，所以應該是人帶過去的。"
+    },
+    {
+      "q": "What was probably the reason for bringing the wallabies?",
+      "options": [
+        "To use them in races",
+        "To have a living food supply",
+        "To sell them to other islands",
+        "To help pull boats"
+      ],
+      "answer": 1,
+      "why": "第二段：研究人員認為大概是當成「活的食物來源」。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Scimex (Australian National University)",
+      "url": "https://www.scimex.org/newsfeed/wallabies-the-first-animals-humans-carried-across-the-sea-42-000-years-ago"
+    },
+    {
+      "name": "Live Science",
+      "url": "https://livescience.com/archaeology/42-000-years-ago-humans-brought-wallabies-to-a-remote-indonesian-island-as-a-supply-of-fresh-meat-unearthed-bones-reveal"
+    }
+  ]
+}

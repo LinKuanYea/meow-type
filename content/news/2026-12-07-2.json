@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-07",
+  "title": "北極凍土融化：甲烷變多的關鍵不是微生物，而是土地變濕了",
+  "topic": "極地環境",
+  "paras": [
+    "In the far north of Sweden, a team of scientists from Australia, Sweden and the United States studied a frozen peatland for seven years. Permafrost is ground that stays frozen all year. As the climate warms, it slowly melts, and tiny microbes in the soil break down old plant material. This releases carbon dioxide and methane, two gases that trap heat.",
+    "The team expected the microbes to change as the soil got warmer. Surprisingly, they stayed almost the same. The bigger change was the land itself: dry frozen mounds were turning into wet, swampy areas. Wet ground produces much more methane, so watching these changes could help predict future warming. The study was published in Nature."
+  ],
+  "vocab": [
+    {
+      "w": "release",
+      "pos": "v.",
+      "zh": "釋放、排放",
+      "lv": 2,
+      "ex": "When you open a can of soda, it releases gas with a loud sound.",
+      "exZh": "打開一罐汽水時，它會發出很大的聲音並釋放出氣體。"
+    },
+    {
+      "w": "trap",
+      "pos": "v.",
+      "zh": "困住、留住",
+      "lv": 2,
+      "ex": "A thick blanket traps your body heat on cold winter nights.",
+      "exZh": "在寒冷的冬夜，厚棉被能留住你的體溫。"
+    },
+    {
+      "w": "expect",
+      "pos": "v.",
+      "zh": "預期、預料",
+      "lv": 1,
+      "ex": "I expected the test to be hard, but it was easier than I thought.",
+      "exZh": "我以為考試會很難，結果比我想的簡單。"
+    },
+    {
+      "w": "surprisingly",
+      "pos": "adv.",
+      "zh": "出乎意料地",
+      "lv": 2,
+      "ex": "Surprisingly, our class won the singing contest even though we practiced only twice.",
+      "exZh": "出乎意料地，我們班只練了兩次就贏了歌唱比賽。"
+    },
+    {
+      "w": "predict",
+      "pos": "v.",
+      "zh": "預測",
+      "lv": 2,
+      "ex": "The weather app predicts heavy rain on the day of our sports meet.",
+      "exZh": "天氣 App 預測運動會那天會下大雨。"
+    },
+    {
+      "w": "publish",
+      "pos": "v.",
+      "zh": "發表、出版",
+      "lv": 2,
+      "ex": "Our school newspaper will publish my story about the class trip next week.",
+      "exZh": "校刊下週會刊出我寫的校外教學文章。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What happened to the microbes as the soil got warmer?",
+      "options": [
+        "They all died",
+        "They moved to other places",
+        "They stayed almost the same",
+        "They became much more active"
+      ],
+      "answer": 2,
+      "why": "第二段：研究團隊以為微生物會改變，結果幾乎沒變。"
+    },
+    {
+      "q": "According to the study, what mainly leads to more methane?",
+      "options": [
+        "Dry frozen land turning into wet ground",
+        "More plants growing on the hills",
+        "Colder winters in Sweden",
+        "People visiting the peatland"
+      ],
+      "answer": 0,
+      "why": "第二段：乾的凍土丘變成潮濕的沼澤地，濕地會產生更多甲烷。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Scimex (Queensland University of Technology)",
+      "url": "https://www.scimex.org/newsfeed/stable-microbes-shifting-ground-where-arctic-methane-will-really-come-from"
+    },
+    {
+      "name": "University of New Hampshire",
+      "url": "https://www.unh.edu/node/3977"
+    }
+  ]
+}
