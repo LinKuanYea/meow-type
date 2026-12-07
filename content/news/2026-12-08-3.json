@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-08",
+  "title": "史上最年輕的世界棋王爭霸戰：古克什扳回一城，剩三盤見分曉",
+  "topic": "西洋棋",
+  "paras": [
+    "The World Chess Championship is taking place in Geneva, Switzerland, and it is the youngest title match ever. Both players are about 20 years old. Gukesh Dommaraju of India is the champion, and Javokhir Sindarov of Uzbekistan is the challenger. The match has 14 games. A win is worth one point, a draw gives each player half a point, and the first player to reach 7.5 points takes the title.",
+    "Sindarov started strongly and won two of the early games. On December 7, Gukesh finally fought back. Playing with the black pieces, he won game 11 after 68 moves. Sindarov now leads 6 to 5 with three games left, so the fight for the crown is still open."
+  ],
+  "vocab": [
+    {
+      "w": "champion",
+      "pos": "n.",
+      "zh": "冠軍",
+      "lv": 1,
+      "ex": "Our class became the basketball champion of the whole school.",
+      "exZh": "我們班成為全校籃球賽的冠軍。"
+    },
+    {
+      "w": "challenger",
+      "pos": "n.",
+      "zh": "挑戰者",
+      "lv": 2,
+      "ex": "The young challenger practiced every day before the big tennis match.",
+      "exZh": "那位年輕的挑戰者在網球大賽前每天練習。"
+    },
+    {
+      "w": "draw",
+      "pos": "n.",
+      "zh": "平手、和局",
+      "lv": 2,
+      "ex": "The soccer game ended in a draw, so both teams got one point.",
+      "exZh": "這場足球賽打成平手，所以兩隊各得一分。"
+    },
+    {
+      "w": "lead",
+      "pos": "v.",
+      "zh": "領先",
+      "lv": 1,
+      "ex": "Our team leads by three points at the end of the first half.",
+      "exZh": "上半場結束時，我們隊領先三分。"
+    },
+    {
+      "w": "crown",
+      "pos": "n.",
+      "zh": "（比喻）冠軍頭銜、王座",
+      "lv": 2,
+      "ex": "She hopes to win the crown at the national speech contest.",
+      "exZh": "她希望在全國演講比賽中奪得冠軍。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How many points does each player get for a draw?",
+      "options": [
+        "No points",
+        "One point",
+        "Half a point",
+        "Two points"
+      ],
+      "answer": 2,
+      "why": "第一段：和局時兩人各得半分。"
+    },
+    {
+      "q": "What happened in game 11?",
+      "options": [
+        "Gukesh won with the black pieces",
+        "Sindarov won after 68 moves",
+        "The game ended in a draw",
+        "The game was stopped early"
+      ],
+      "answer": 0,
+      "why": "第二段：12 月 7 日，古克什執黑棋，下了 68 步贏得第 11 盤。"
+    },
+    {
+      "q": "What is the score after game 11?",
+      "options": [
+        "Gukesh leads 6 to 5",
+        "The players are tied 5 to 5",
+        "Sindarov leads 7 to 4",
+        "Sindarov leads 6 to 5"
+      ],
+      "answer": 3,
+      "why": "第二段：辛達羅夫目前以 6 比 5 領先，還剩三盤。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/sports/2026/12/1/uzbekistans-sindarov-leads-gukesh-4-2-in-world-chess-championship"
+    },
+    {
+      "name": "ChessItUp",
+      "url": "https://chessitup.com/live/world-championship/game-11"
+    },
+    {
+      "name": "Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_2026"
+    }
+  ]
+}
