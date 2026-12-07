@@ -53,7 +53,7 @@ export function vocabChapters() {
       }),
     };
   };
-  return [chap("en-1", "第 1 級", 1, false), chap("en-2", "第 2 級", 2, true), chap("en-0", "國中附錄（月份、數字…）", 0, true)].filter((c) => c.levels.length);
+  return [chap("en-1", "第 1 級", 1, false), chap("en-2", "第 2 級", 2, true), chap("en-3", "第 3 級", 3, true), chap("en-4", "第 4 級", 4, true), chap("en-5", "第 5 級", 5, true), chap("en-6", "第 6 級", 6, true), chap("en-0", "國中附錄（月份、數字…）", 0, true)].filter((c) => c.levels.length);
 }
 
 /* ---------- 自選範圍：/quest?lv=vs-級-從-到（第幾個到第幾個，1 起算，最多 50 個） ---------- */

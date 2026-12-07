@@ -358,7 +358,7 @@ async function reviewBook() {
 }
 /* ---------- 英文島：地圖上方的「錯字本」和「自選範圍」 ---------- */
 async function renderVocabTop() {
-  const lvN = [[1, "第 1 級"], [2, "第 2 級"], [0, "國中附錄"]].filter(([l]) => wordsOfLevel(l).length);
+  const lvN = [[1, "第 1 級"], [2, "第 2 級"], [3, "第 3 級"], [4, "第 4 級"], [5, "第 5 級"], [6, "第 6 級"], [0, "國中附錄"]].filter(([l]) => wordsOfLevel(l).length);
   const box = document.createElement("div");
   box.className = "vtop";
   box.innerHTML = `<div class="vbox"><h3>📒 錯字本</h3><p id="vrInfo" class="hint">載入中…</p><button type="button" class="main" id="vrGo" hidden>開始複習</button></div>

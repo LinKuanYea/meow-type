@@ -214,7 +214,7 @@ const vocab = [];
   }
   vocab.sort((a, b) => a.id - b.id);
   // 已經開放的級別每個字都要有中文和例句（單元是照字母順序每 25 個切的，缺字會讓單元的內容跑掉）
-  const OPEN_LV = [1, 2, null];
+  const OPEN_LV = [1, 2, 3, 4, 5, 6, null];
   const missing = words.filter((w) => OPEN_LV.includes(w.lv) && !seen.has(w.id));
   if (missing.length) err("content/vocab/gloss.json", `開放的級別還有 ${missing.length} 個字沒有中文和例句：${missing.slice(0, 10).map((w) => w.w).join("、")}`);
 }
