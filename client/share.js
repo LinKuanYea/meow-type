@@ -1,10 +1,11 @@
 // 炫耀一下：成績圖片＋挑戰連結
 import { CAT_NAME, LEN_NAME } from "/shared/bank.js";
+import { MODE_NAME } from "/shared/modes.js";
 import { unitOf } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { drawCat, drawDressed, PAL } from "/cat.js";
 
-export const setText = (d) => `${CAT_NAME[d.c]}・${LEN_NAME[d.l]}・${d.m === "t60" ? "1 分鐘" : "打完一題"}`;
+export const setText = (d) => `${CAT_NAME[d.c]}・${LEN_NAME[d.l]}・${MODE_NAME[d.m] || MODE_NAME.full}`;
 const dateText = (ts) => { const t = new Date(ts); return `${t.getFullYear()}/${t.getMonth() + 1}/${t.getDate()}`; };
 
 async function fontsReady() {

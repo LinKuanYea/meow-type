@@ -5,6 +5,7 @@
 //      管理員可以停用密碼登入；萬一 Google 登入壞掉，伺服器 .env 設 ADMIN_PASSWORD_RESCUE=1 重新部署就能暫時用密碼登入
 // 防護：密碼錯太多次會擋一陣子；所有 POST 都檢查 Origin 是同一個網站；用戶端密鑰只寫不讀（畫面上只顯示結尾 4 碼）
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { MODE_NAME } from "../shared/modes.js";
 import { renderStatsBody, exportAll, getSetting, setSetting, dbh, FLAG, RULE, HIDDEN_NAME } from "./stats.js";
 import { CAT_NAME, LEN_NAME } from "../shared/bank.js";
 import { newsIndex, setNewsHidden, getNews } from "./quest.js";
@@ -307,7 +308,7 @@ function scoresPage(url) {
   const status = (r) => (!r.flag ? '<span class="ok">上榜</span>'
     : `${r.approved ? '<span class="ok">已放行</span>' : '<span class="no">可疑・沒上榜</span>'}<br><span class="n">${r.flag.split(",").map((x) => FLAG[x] || esc(x)).join("、")}</span>`);
   const apBtn = (r) => (!r.flag ? "" : r.approved ? form("score", r.id, "unapprove", "取消放行", "sec") : form("score", r.id, "approve", "放行"));
-  const what = (r) => `${CAT_NAME[r.cat] || esc(r.cat)}・${LEN_NAME[r.len] || esc(r.len)}・${r.mode === "t60" ? "1 分鐘" : "打完一題"}`;
+  const what = (r) => `${CAT_NAME[r.cat] || esc(r.cat)}・${LEN_NAME[r.len] || esc(r.len)}・${MODE_NAME[r.mode] || esc(r.mode)}${r.daily ? "・📅 " + esc(r.daily) + " 每日挑戰" : ""}`;
   const speed = (r) => `${Math.round(r.speed * 10) / 10} ${r.cat === "zh" ? "字/分" : "WPM"}`;
   const tabs = [["", "全部"], ["flag", `可疑（${cnt.fl || 0}，待處理 ${cnt.wait || 0}）`], ["hidden", `已標記不雅（${cnt.hid || 0}）`], ["approved", `已放行（${cnt.ap || 0}）`]];
   return `<h1>排行榜與分享</h1>

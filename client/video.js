@@ -21,7 +21,7 @@ export const canMakeVideo = () => typeof VideoEncoder !== "undefined" || (typeof
  * 畫影片的每一格。opts：
  *   scene："battle"（冒險模式，要 boss、big）或 "race"（一般練習的跑道）
  *   lang、texts（每一段的文字）、rule、events（按鍵紀錄）、outfit、nick、title、unit（WPM／字/分）
- *   stars（冒險模式的星星）、sub（結尾的說明，例如「C++・整段・打完一題」）、limitMs（1 分鐘模式＝60000）
+ *   stars（冒險模式的星星）、sub（結尾的說明，例如「C++・整段・打完一題」）、limitMs（計時模式的毫秒數：1、3、5 分鐘）
  * 回傳 { frames, drawFrame(i) }，drawFrame 會把第 i 格畫在 canvas 上
  */
 export function renderer(canvas, opts) {
@@ -135,7 +135,7 @@ export function renderer(canvas, opts) {
       c.fillStyle = BG; c.strokeStyle = GIN; c.lineWidth = 8;
       c.beginPath(); c.roundRect(90, 520, W - 180, 860, 40); c.fill(); c.stroke();
       c.textAlign = "center"; c.fillStyle = INK; c.font = `bold 64px ${SANS}`;
-      if (race) { c.fillText(opts.limitMs ? "1 分鐘測驗" : "完成！", W / 2, 640); c.fillStyle = TODO; c.font = `40px ${SANS}`; c.fillText(opts.sub || "", W / 2, 760); }
+      if (race) { c.fillText(opts.limitMs ? `${Math.round(opts.limitMs / 60000)} 分鐘測驗` : "完成！", W / 2, 640); c.fillStyle = TODO; c.font = `40px ${SANS}`; c.fillText(opts.sub || "", W / 2, 760); }
       else {
         c.fillText(opts.stars > 0 ? `打倒${opts.boss.name}！` : `挑戰${opts.boss.name}`, W / 2, 640);
         c.fillStyle = "#e8a000"; c.font = `120px ${SANS}`; c.fillText("★".repeat(opts.stars) + "☆".repeat(3 - opts.stars), W / 2, 790);

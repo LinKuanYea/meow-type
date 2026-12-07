@@ -8,6 +8,7 @@ import { customVocabLevel, reviewLevel, REVIEW_DAYS, VOCAB_BY_ID } from "../shar
 import { CUSTOM_ID, customLevel } from "../shared/custom.js";
 import { NEWS_ID, NEWS_KEY, keyDate, newsLevel, newsFishFor, streakOf, twDate } from "../shared/news.js";
 import { replay } from "../shared/judge.js";
+import { MODES, MODE_NAME, limitOf, MAX_SPECS } from "../shared/modes.js";
 // 打錯時的規則只剩「要倒退修」（林老師 11-27 決定）；judge.js 仍認得三種，給舊資料用
 export const RULE = "back";
 import { ISLANDS, LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
@@ -252,15 +253,15 @@ export function createVlink(user, b, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, u
     if (!r.ok || r.flags.length) return { status: 400, error: "這一局不能做影片" };
     p = { scene: "battle", lang: x.piece.lang, texts: x.piece.texts, boss: x.boss, big: true, title: `🌍 世界 Boss ${x.boss.name}`, stars: 0, unit: "WPM", level: "boss", speed: Math.round(r.sum.speed * 10) / 10, acc: r.sum.acc };
   } else if (b.kind === "practice") {
-    if (!CATS.includes(b.c) || !LENS.includes(b.l) || !["full", "t60"].includes(b.m)) return { status: 400, error: "格式不對" };
-    const specs = Array.isArray(b.specs) ? b.specs.slice(0, 40) : [];
+    if (!CATS.includes(b.c) || !LENS.includes(b.l) || !MODES.includes(b.m)) return { status: 400, error: "格式不對" };
+    const specs = Array.isArray(b.specs) ? b.specs.slice(0, MAX_SPECS) : [];
     if (!specs.length || (b.m === "full" && specs.length !== 1) || specs.some((x) => !x || x.c !== b.c || x.l !== b.l)) return { status: 400, error: "題目對不上" };
     const texts = specs.map(textOf);
     if (texts.some((t) => !t)) return { status: 400, error: "題目對不上" };
-    const limitMs = b.m === "t60" ? 60000 : null;
+    const limitMs = limitOf(b.m);
     const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs });
     if (!r.ok || r.flags.length) return { status: 400, error: "這一局不能做影片" };
-    const sub = `${CAT_NAME[b.c]}・${LEN_NAME[b.l]}・${b.m === "t60" ? "1 分鐘" : "打完一題"}`;
+    const sub = `${CAT_NAME[b.c]}・${LEN_NAME[b.l]}・${MODE_NAME[b.m]}`;
     p = { scene: "race", lang: b.c, texts, title: sub, sub, limitMs, unit: unitOf(b.c) };
   } else return { status: 400, error: "格式不對" };
   const st = user ? advState(user) : null;

@@ -10,6 +10,9 @@ import { CATS, LENS, CAT_NAME, LEN_NAME, textOf, setNewsSource } from "../shared
 import "../shared/bank-vocab.js"; // 一般模式的英文單詞、句子（英文島字表）
 import "../shared/bank-people.js"; // 一般模式的中文句子、整段（中文島人物誌）
 import { replay, unitOf } from "../shared/judge.js";
+import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
+import { tierOf } from "../shared/rank.js";
+import { dailyState, dailyCheck, recordDailyPlay, userStreak as userStreakOf } from "./daily.js";
 import { handleAdmin } from "./admin.js";
 import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview } from "./quest.js";
 import { initDen, denState, denBuy, denSave } from "./den.js";
@@ -17,7 +20,7 @@ import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
 import { shareImage } from "./ogimage.js";
 import { initBoss, bossState, bossHit, bossSeen, bossPiece } from "./boss.js";
-import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores } from "./stats.js";
+import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf } from "./stats.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT_DIR = path.join(ROOT, "client");
@@ -97,6 +100,8 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/quest") return json(res, 200, advState(currentUser(req)));
     if (url.pathname === "/api/news") return json(res, 200, newsOverview(currentUser(req)));
     if (url.pathname === "/api/practice-news") return json(res, 200, practiceNews());
+    if (url.pathname === "/api/daily") return json(res, 200, dailyState(currentUser(req), cleanId(url.searchParams.get("me"))));
+    if (url.pathname === "/api/me/tiers") { const u = currentUser(req); return u ? json(res, 200, userTiers(u.id)) : json(res, 401, { error: "要先登入" }); }
     const vm = /^\/api\/vlink\/([0-9A-Za-z]{8})$/.exec(url.pathname);
     if (vm) { const v = getVlink(vm[1]); return v ? json(res, 200, v) : json(res, 404, { error: "這個影片連結不存在或已經過期（7 天）" }); }
     const setM = /^\/api\/set\/([0-9A-Za-z]{6})(\/board)?$/.exec(url.pathname);
@@ -124,7 +129,7 @@ export const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === "/api/me/history") {
       const u = currentUser(req);
-      return u ? json(res, 200, { user: { nick: u.nick || "", email: u.email || "", nickNext: nickNextChange(u), banned: !!u.banned }, ...history(u.id) }) : json(res, 401, { error: "要先登入" });
+      return u ? json(res, 200, { user: { nick: u.nick || "", email: u.email || "", nickNext: nickNextChange(u), banned: !!u.banned }, ...history(u.id), tiers: userTiers(u.id), streak: userStreakOf(u.id) }) : json(res, 401, { error: "要先登入" });
     }
     const sm = /^\/api\/share\/([0-9A-Za-z]{8})$/.exec(url.pathname);
     if (sm) { const sh = getShare(sm[1], true); return sh ? json(res, 200, sh) : json(res, 404, { error: "找不到這個挑戰，可能連結打錯了" }); }
@@ -191,7 +196,7 @@ function siteUrl(req) {
 function ogTags(shareId, req) {
   const sh = shareId && getShare(shareId, false);
   const title = sh ? `${sh.name} 向你挑戰喵打！` : "喵打：貓咪打字練習";
-  const desc = sh ? `${CAT_NAME[sh.c]}・${LEN_NAME[sh.l]}・${sh.m === "t60" ? "1 分鐘" : "打完一題"}：${Math.round(sh.speed)} ${unitOf(sh.c)}，正確率 ${Math.round(sh.acc * 100)}%。你打得贏嗎？`
+  const desc = sh ? `${CAT_NAME[sh.c]}・${LEN_NAME[sh.l]}・${MODE_NAME[sh.m] || "打完一題"}：${Math.round(sh.speed)} ${unitOf(sh.c)}，正確率 ${Math.round(sh.acc * 100)}%。你打得贏嗎？`
     : "程式、英文、中文打字練習，打完告訴你哪裡可以更好。";
   const e = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const img = sh ? `<meta property="og:image" content="${e(siteUrl(req) + "/c/" + sh.id + ".png")}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : "";
@@ -218,7 +223,7 @@ function readJson(req, limit) {
   });
 }
 async function handleApi(req, res, pathname) {
-  const body = await readJson(req, pathname === "/api/score" || pathname === "/api/share" || pathname === "/api/quest/clear" || pathname === "/api/boss/hit" || pathname === "/api/vlink" ? 512 * 1024 : 4096);
+  const body = await readJson(req, pathname === "/api/score" || pathname === "/api/share" || pathname === "/api/daily/play" || pathname === "/api/quest/clear" || pathname === "/api/boss/hit" || pathname === "/api/vlink" ? 512 * 1024 : 4096);
   if (body === "too-big") { res.writeHead(413, { Connection: "close" }); res.end(); res.on("finish", () => req.socket.destroy()); return; }
   if (!body || typeof body !== "object") return json(res, 400, { error: "格式不對" });
   const user = currentUser(req);
@@ -239,6 +244,7 @@ async function handleApi(req, res, pathname) {
     if (pathname === "/api/run") { recordRun(body, user?.id ?? null); return json(res, 204); }
     if (pathname === "/api/learn") { recordLearn(body, user?.id ?? null); return json(res, 204); }
     if (pathname === "/api/score") return handleScore(res, body, user);
+    if (pathname === "/api/daily/play") return handleDailyPlay(res, body, user);
     if (pathname === "/api/vlink") { const r = createVlink(user, body, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, unitOf, bossPiece }); return r.error ? json(res, r.status, { error: r.error }) : json(res, 200, r); }
     const adv = { "/api/quest/clear": advClear, "/api/quest/buy": advBuy, "/api/quest/wear": advWear, "/api/quest/den/buy": denBuy, "/api/quest/den/save": denSave, "/api/boss/hit": bossHit, "/api/boss/seen": bossSeen }[pathname];
     if (adv) { const r = adv(user, body); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
@@ -267,32 +273,56 @@ export const badName = (s) => { const t = s.toLowerCase().replace(/[\s._\-*]/g, 
  * 驗證一局的成績（排行榜、分享共用）：暱稱、設定、題目、重播按鍵紀錄。
  * 回傳 { error } 或 { cid, name, specs, sum, flags }
  */
-function verifyRun(b, { minAcc, minCorrect, what }) {
+function verifyRun(b, { minAcc, minCorrect, what, needName = true }) {
   const cid = cleanId(b.cid), name = cleanName(b.name);
-  if (!cid) return { error: "格式不對" };
-  if (!name) return { error: "先填一個暱稱" };
-  if (badName(name)) return { error: "暱稱有不適合的字，換一個吧" };
-  if (!CATS.includes(b.c) || !LENS.includes(b.l) || !["full", "t60"].includes(b.m) || b.rule !== RULE) return { error: "格式不對" };
-  const specs = Array.isArray(b.specs) ? b.specs.slice(0, 40) : [];
+  if (!cid && needName) return { error: "格式不對" };
+  if (needName && !name) return { error: "先填一個暱稱" };
+  if (name && badName(name)) return { error: "暱稱有不適合的字，換一個吧" };
+  if (!CATS.includes(b.c) || !LENS.includes(b.l) || !MODES.includes(b.m) || b.rule !== RULE) return { error: "格式不對" };
+  const specs = Array.isArray(b.specs) ? b.specs.slice(0, MAX_SPECS) : [];
   if (!specs.length || (b.m === "full" && specs.length !== 1) || specs.some((x) => !x || x.c !== b.c || x.l !== b.l)) return { error: "題目對不上" };
   const texts = specs.map(textOf);
   if (texts.some((t) => !t)) return { error: "題目對不上" };
-  const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs: b.m === "t60" ? 60000 : null });
+  const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs: limitOf(b.m) });
   if (!r.ok) return { error: "成績驗算沒過：" + r.reason };
-  if (r.sum.acc < minAcc || r.sum.correct < minCorrect) return { error: `正確率 ${Math.round(minAcc * 100)}% 以上、打對 ${minCorrect} 個字以上才能${what}` };
+  const need = minCorrectOf(b.m, minCorrect); // 3、5 分鐘要打對的字數依時間放大
+  if (r.sum.acc < minAcc || r.sum.correct < need) return { error: `正確率 ${Math.round(minAcc * 100)}% 以上、打對 ${need} 個字以上才能${what}` };
   const flags = r.flags.slice();
   if (typeof b.speed !== "number" || Math.abs(b.speed - r.sum.speed) > 1) flags.push("mismatch");
   return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), sum: r.sum, flags };
 }
 
 function handleScore(res, b, user) {
+  // 每日挑戰：先確認是當天的題目（打完一題模式）
+  let daily = null;
+  if (b.daily != null) {
+    if (b.m !== "full") return json(res, 400, { error: "每日挑戰是打完一題模式" });
+    const d = dailyCheck(b.daily, b.specs);
+    if (d.error) return json(res, 400, { error: d.error });
+    daily = d.day;
+  }
   const v = verifyRun(b, { minAcc: 0.9, minCorrect: 20, what: "上排行榜" });
   if (v.error) return json(res, 400, { error: v.error });
   const nu = accountName(user, v); if (nu) return json(res, 403, { error: nu });
   const s = v.sum, flags = v.flags;
-  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(",") });
+  const before = user ? bestOf(b.c, user.id, null) : null;
+  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(","), daily });
   if (flags.length) console.warn(`[排行榜] 可疑成績（${flags.join(",")}）：${b.c}/${b.l}/${b.m} ${s.speed.toFixed(1)}`);
-  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, speed: s.speed, acc: s.acc });
+  // 段位（登入的人以伺服器為準）：送出前後的段位，前端用來顯示升段
+  const tier = user ? { before: tierOf(b.c, before), after: tierOf(b.c, bestOf(b.c, user.id, null)) } : null;
+  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, dailyRank: out.dailyRank, daily, speed: s.speed, acc: s.acc, tier });
+}
+
+/** 打完每日挑戰（不管有沒有上榜）：驗算後記一筆參加，回傳連續天數（登入的人） */
+function handleDailyPlay(res, b, user) {
+  if (!user && !cleanId(b.cid)) return json(res, 400, { error: "格式不對" });
+  if (b.m !== "full") return json(res, 400, { error: "每日挑戰是打完一題模式" });
+  const d = dailyCheck(b.day, b.specs);
+  if (d.error) return json(res, 400, { error: d.error });
+  const v = verifyRun({ ...b, name: "" }, { minAcc: 0, minCorrect: 0, what: "記錄", needName: false });
+  if (v.error) return json(res, 400, { error: v.error });
+  const r = recordDailyPlay({ day: d.day, cid: cleanId(b.cid), userId: user?.id ?? null, c: b.c, sum: v.sum, flags: v.flags });
+  json(res, 200, { ok: true, day: d.day, streak: r.streak, flagged: v.flags.length > 0 });
 }
 
 /**
@@ -321,7 +351,7 @@ const SHARE_ID = /^[0-9A-Za-z]{8}$/;
 
 function handleBoard(req, res, q) {
   const c = q.get("c"), l = q.get("l"), m = q.get("m"), p = ["day", "week", "all"].includes(q.get("p")) ? q.get("p") : "day";
-  if (!CATS.includes(c) || !LENS.includes(l) || !["full", "t60"].includes(m)) return json(res, 400, { error: "格式不對" });
+  if (!CATS.includes(c) || !LENS.includes(l) || !MODES.includes(m)) return json(res, 400, { error: "格式不對" });
   json(res, 200, board(c, l, m, p, cleanId(q.get("me")), 20, currentUser(req)?.id ?? null).map(({ id, ...r }) => r));
 }
 
