@@ -132,6 +132,7 @@ table.lb{width:100%;border-collapse:collapse;font-size:15px}
 /* ---------- 學一下 ---------- */
 .learn{margin-top:22px;border:2px dashed var(--gin);border-radius:14px;padding:clamp(12px,2.5vw,20px)}
 .learn h3{font-size:18px;margin:0 0 10px}
+.learn h4{font-size:15px;margin:14px 0 6px}
 .learn h3 small{font-size:13px;font-weight:400;color:var(--todo)}
 .learn .q{margin:0 0 8px}
 .learn .inl{margin:6px 0 2px;font-size:13px;color:var(--todo)}
