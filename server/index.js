@@ -130,6 +130,7 @@ export const server = http.createServer(async (req, res) => {
     const shareId = /^\/c\/([0-9A-Za-z]{8})$/.exec(p)?.[1] || "";
     if (p === "/" || shareId) p = "/index.html";
     if (p === "/me") p = "/me.html";
+    if (p === "/keys") p = "/keys.html"; // 指法入門
     if (p === "/quest" || /^\/t\/[0-9A-Za-z]{6}$/.test(p)) p = "/quest.html"; // /t/編號：老師自訂題組
     if (/^\/v\/[0-9A-Za-z]{8}$/.test(p)) p = "/v.html";
     if (p === "/adv") { res.writeHead(301, { Location: "/quest" }); res.end(); return; } // v0.9 的舊網址（"adv" 會被廣告阻擋外掛擋掉）

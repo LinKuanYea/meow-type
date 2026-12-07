@@ -1,0 +1,40 @@
+/* 指法入門（/keys）：鍵盤圖與手指顏色；其他沿用 style.css */
+:root{
+--f-lp:light-dark(#e9b8e6,#7a3f78);--f-lr:light-dark(#b9c8f5,#3c4f8c);--f-lm:light-dark(#a9e0c8,#2f6b52);--f-li:light-dark(#ffd98a,#80601c);
+--f-ri:light-dark(#ffc0a0,#8a4a2c);--f-rm:light-dark(#c4e89a,#4d6e27);--f-rr:light-dark(#a6dcef,#2a6478);--f-rp:light-dark(#f5b3bd,#86394a);
+--f-th:light-dark(#e2d6c8,#5b4c3e)}
+.f-lp{--fc:var(--f-lp)}.f-lr{--fc:var(--f-lr)}.f-lm{--fc:var(--f-lm)}.f-li{--fc:var(--f-li)}.f-ri{--fc:var(--f-ri)}
+.f-rm{--fc:var(--f-rm)}.f-rr{--fc:var(--f-rr)}.f-rp{--fc:var(--f-rp)}.f-th{--fc:var(--f-th)}
+.mobilenote{background:var(--badbg);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-weight:700}
+.mobilenote[hidden]{display:none}
+.kprog{margin:0 0 12px;color:var(--todo);font-size:14px}
+.lvl .rec{font-size:13px;color:var(--todo)}
+.lvl .tick{color:var(--grass);font-weight:700}
+.lvl.next{border-color:var(--gin);box-shadow:0 0 0 2px color-mix(in srgb,var(--gin) 35%,transparent)}
+.nexttag{display:inline-block;background:var(--gin);color:#fff;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.ktip{margin:0 0 10px;background:var(--soft);border-radius:12px;padding:8px 14px;font-size:15px}
+.nextkey{margin:12px 0 8px;font-size:17px;min-height:1.6em}
+.nextkey b{font:600 20px "JetBrains Mono",monospace;background:var(--card);border:2px solid var(--gin);border-radius:6px;padding:0 8px;margin-right:6px}
+/* 鍵盤 */
+.kbd{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:5px;user-select:none;-webkit-user-select:none}
+.krow{display:flex;gap:5px}
+.key{flex:var(--w,1) 1 0;min-width:0;height:46px;border-radius:7px;background:var(--fc,var(--soft));color:var(--ink);display:grid;place-items:center;position:relative;
+  font:15px/1 "JetBrains Mono",monospace;border:2px solid color-mix(in srgb,var(--fc,var(--soft)) 70%,#0003);transition:transform .08s}
+.key small{position:absolute;top:3px;left:5px;font-size:10px;opacity:.75}
+.key.sp{font:13px "Noto Sans TC",sans-serif}
+.key.dim{opacity:.38}
+.key.home::after{content:"";position:absolute;bottom:6px;left:50%;width:10px;height:2px;margin-left:-5px;background:currentColor;opacity:.6;border-radius:2px}
+.key.next{outline:4px solid var(--ink);outline-offset:1px;opacity:1;transform:translateY(-2px);z-index:1;font-weight:700}
+.key.miss{background:var(--bad);color:#fff;opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 2px 0;padding:0;list-style:none;font-size:14px}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--fc);border:1px solid #0002}
+.legend li.on{font-weight:700;text-decoration:underline;text-decoration-color:var(--gin);text-decoration-thickness:3px}
+.missed{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.missed li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:10px;padding:6px 12px}
+.missed .kc{display:inline-grid;place-items:center;min-width:38px;height:34px;padding:0 6px;border-radius:7px;background:var(--fc);font:600 17px "JetBrains Mono",monospace}
+.passmark{color:var(--grass);font-weight:700}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#resTitle:focus{outline:none}
+@media(max-width:700px){.key{height:34px;font-size:12px;overflow:hidden}.key.sp{font-size:10px}.key small{display:none}.kbd{padding:6px;gap:3px}.krow{gap:3px}}
+@media(prefers-reduced-motion:reduce){.key{transition:none}.key.next{transform:none}}

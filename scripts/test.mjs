@@ -884,8 +884,64 @@ try {
   eq((await get("/api/vlink/AAAAAAAA")).status, 404, "不存在的影片連結");
   ok(!JSON.stringify(ex).includes(text.slice(0, 20)), "資料庫不存打字內容");
   ok(!JSON.stringify(ex).includes("cat@example.com") && !JSON.stringify(ex).includes("g-123"), "匯出資料不含 email 與 Google 編號");
+  // 指法入門頁（課程內容的測試在檔案尾端「指法入門」區塊）
+  { const kr = await get("/keys"), kh = await kr.text(); ok(kr.status === 200 && kh.includes("keys.js") && !kh.includes("__APP_VERSION") && /script-src 'self'/.test(kr.headers.get("content-security-policy") || ""), "/keys 指法入門頁（版本號、CSP）"); eq([(await get("/keys.js")).status, (await get("/keys.css")).status, (await get("/shared/keys.js")).status], [200, 200, 200], "指法入門的程式與樣式"); ok((await (await get("/")).text()).includes('href="/keys"'), "首頁有指法入門的入口"); }
 } catch (e) { fail++; console.log("✗ 伺服器測試出錯：" + e.stack + "\n" + log.slice(-600)); }
 finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
+
+/* ---------- 指法入門（/keys）：課程、手指對照表 ---------- */
+{
+  const K = await import("../shared/keys.js");
+  const { finger: fingerName, baseKey } = await import("../shared/analyze.js");
+  ok(K.LESSONS.length >= 12 && K.LESSONS.length <= 16, `指法入門 12～16 課（現在 ${K.LESSONS.length} 課）`);
+  eq(new Set(K.LESSONS.map((l) => l.id)).size, K.LESSONS.length, "指法入門：課程 id 不重複（存在 localStorage）");
+  // 每課的練習文字只用到這課（含之前）學過的鍵；多種亂數都試
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  K.LESSONS.forEach((l, n) => {
+    const set = K.allowedChars(n);
+    for (let k = 0; k < 40; k++) {
+      const t = K.lessonText(n, rnd), bad = [...new Set([...t].filter((c) => !set.has(c)))];
+      if (bad.length) { ok(false, `指法入門第 ${n + 1} 課（${l.id}）用到還沒學的字：${JSON.stringify(bad.join(""))}，文字：${t.slice(0, 60)}`); break; }
+      const news = [...l.keys].filter((c) => c !== "\t" && c !== " "), miss = n === 8 ? [] : news.filter((c) => !t.includes(c));
+      if (miss.length) { ok(false, `指法入門第 ${n + 1} 課要練到新學的鍵（沒出現：${miss.join(" ")}）`); break; }
+      if (k === 0) {
+        ok(t.length >= 60 && t.length <= 260, `指法入門第 ${n + 1} 課長度合理（${t.length} 字）`);
+        ok(!/\t| +\n| +$|^ /.test(t) && !/  /.test(t.replace(/^ +/gm, "")), `指法入門第 ${n + 1} 課沒有 Tab、行尾空白、連續空白`);
+        ok(t.split("\n").every((line) => line.match(/^ */)[0].length % 4 === 0), `指法入門第 ${n + 1} 課縮排是 4 的倍數`);
+      }
+    }
+    // 字母課以真實單字為主：去掉暖身後，每個詞都在單字表或補充字裡
+    if (n <= 7) {
+      const words = new Set(K.wordsFor(n)), toks = K.lessonText(n, rnd).split(" ").map((w) => w.replace(/[;,.]$/, "")).flatMap((w) => w.split("/"));
+      const real = toks.filter((w) => words.has(w)).length;
+      ok(real / toks.length >= 0.6, `指法入門第 ${n + 1} 課大部分是真的英文單字（${real}/${toks.length}）`);
+    }
+  });
+  // 手指對照表涵蓋所有用到的鍵，Shift 用另一隻手
+  const used = new Set([" "]);
+  K.LESSONS.forEach((l, n) => { for (const c of K.allowedChars(n)) used.add(c); for (let k = 0; k < 10; k++) for (const c of K.lessonText(n, rnd)) used.add(c); });
+  for (const c of used) {
+    const k = K.keyFor(c);
+    ok(k && K.FINGERS[k.finger], `指法入門：${JSON.stringify(c)} 要有對應的手指`);
+    if (k?.shift) ok(K.handOf(k.shiftFinger) !== K.handOf(k.finger), `指法入門：${c} 的 Shift 要用另一隻手`);
+  }
+  const onBoard = new Set(K.KEYBOARD.flat().map((k) => k.id));
+  for (const c of used) { const k = K.keyFor(c); ok(k && onBoard.has(k.key) && (!k.shift || onBoard.has(k.shift)), `指法入門：鍵盤圖上有 ${JSON.stringify(c)} 的鍵`); }
+  ok(K.KEYBOARD.flat().every((k) => K.FINGERS[k.f]), "指法入門：鍵盤圖每個鍵都有手指顏色");
+  // 和結算分析（shared/analyze.js）用同一套指法
+  for (const c of "`1234567890-=qwertyuiop[]\\asdfghjkl;'zxcvbnm,./") eq(K.FINGERS[K.fingerOf(c)], fingerName(baseKey(c)), `指法入門：${c} 的手指和分析頁一致`);
+  eq([K.keyFor("A").shift, K.keyFor("P").shift, K.keyFor("(").finger, K.keyFor("(").shift, K.keyFor("{").finger], ["ShiftR", "ShiftL", "rr", "ShiftL", "rp"], "指法入門：大寫與符號的 Shift、手指");
+  ok(K.howTo("A").includes("右手小指按住 Shift") && K.howTo("A").includes("左手小指"), "指法入門：念出怎麼打大寫");
+  // 最常錯的鍵（用判定引擎實際打一次）
+  const ty = new Typist("block"); ty.setText("Fa;");
+  [["i", "f"], ["i", "F"], ["i", "s"], ["i", "a"], ["i", "l"], ["i", "l"], ["i", ";"]].forEach((e, i) => ty.apply([i * 100, ...e]));
+  const mk = K.missedKeys(ty.keys);
+  eq(mk.map((m) => [m.ch, m.n, m.finger]), [[";", 2, "rp"], ["F", 1, "li"], ["a", 1, "lp"]], "指法入門：最常錯的鍵與手指");
+  ok(ty.chunkDone() && summarize(ty, "en", 700).acc < K.PASS_ACC, "指法入門：正確率不到 90% 不打勾");
+  eq([K.nextLesson({}), K.nextLesson({ home: { pass: true } }), K.nextLesson(Object.fromEntries(K.LESSONS.map((l) => [l.id, { pass: true }])))], [0, 1, -1], "指法入門：建議的下一課");
+  ok(!/\b(adv|ad-|banner|sponsor)/.test(readFileSync(path.join(ROOT, "client/keys.html"), "utf8") + readFileSync(path.join(ROOT, "client/keys.css"), "utf8")), "指法入門：class 名稱不會被廣告阻擋外掛擋掉");
+}
 
 console.log(`測試：${pass} 項通過，${fail} 項失敗`);
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW" data-v="__APP_VERSION__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指法入門・喵打</title>
+<meta name="description" content="從基本列開始，一課加幾個鍵，練到數字和程式常用符號。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css?v=__APP_VERSION__">
+<link rel="stylesheet" href="/keys.css?v=__APP_VERSION__">
+<script src="/boot.js?v=__APP_VERSION__"></script>
+<script type="module" src="/keys.js?v=__APP_VERSION__"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>指法入門</h1><p class="sub">還在用兩隻手指打字嗎？從基本列開始，一課加幾個鍵，最後練到數字和程式符號。</p></div>
+    <div class="topbtns"><a class="acctbtn" href="/">← 一般練習</a></div>
+  </div>
+  <p class="mobilenote" id="mobile" hidden>指法練習要用實體鍵盤。請用電腦，或在平板接上鍵盤再練。</p>
+
+  <section id="list" aria-labelledby="listTitle">
+    <h2 id="listTitle" class="sr">課程列表</h2>
+    <p class="kprog" id="kprog"></p>
+    <ol class="lvls" id="lessons"></ol>
+    <p class="hint">課程沒有鎖，可以跳著練；建議照順序。正確率 90% 以上就打勾，進度存在這台電腦的瀏覽器。</p>
+  </section>
+
+  <section id="play" hidden>
+    <div class="playhead"><button type="button" class="link" id="back">← 課程列表</button><h2 id="lname"></h2></div>
+    <p class="ktip" id="ltip"></p>
+    <div class="live">
+      <div><small>速度（WPM）</small><strong id="ls">0</strong></div>
+      <div><small>正確率</small><strong id="la">100%</strong></div>
+      <div><small>時間（秒）</small><strong id="lt">0.0</strong></div>
+      <div><small>進度</small><strong id="lp">0%</strong></div>
+    </div>
+    <div class="box" id="box">
+      <div id="txt"></div>
+      <textarea id="ta" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="打字輸入" aria-describedby="nextkey"></textarea>
+      <div id="comp"></div>
+      <div class="cover">點這裡開始打字</div>
+    </div>
+    <p class="nextkey" id="nextkey" aria-live="polite" aria-atomic="true"></p>
+    <div class="kbd" id="kbd" aria-hidden="true"></div>
+    <ul class="legend" id="legend" aria-label="手指顏色圖例"></ul>
+    <p class="hint" id="hint">打錯的字不會出現，要打對才會往下（鍵盤上會閃紅色）・眼睛看螢幕，不要看鍵盤・Esc 回課程列表</p>
+    <section id="res" hidden></section>
+  </section>
+
+  <div class="ver"><span>__APP_VERSION_LABEL__</span><a href="/privacy">隱私權政策</a><a href="/terms">服務條款</a></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>
