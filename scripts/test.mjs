@@ -11,7 +11,8 @@ import { analyze, tips, classify, drillText } from "../shared/analyze.js";
 import { ISLANDS, LEVELS, starsOf, fishFor, FISH, withSegs, segmentsOf, mergeSums, etaMin, SEG_MAX } from "../shared/quest.js";
 import { ITEMS, ITEM, cleanOutfit } from "../shared/items.js";
 import { customLevel, cleanCustom } from "../shared/custom.js";
-import { hiddenAt, customVocabLevel, reviewLevel } from "../shared/vocabq.js";
+import { hiddenAt, customVocabLevel, reviewLevel, wordsOfLevel, dictUrl } from "../shared/vocabq.js";
+import { VOCAB } from "../shared/vocab.js";
 import { DEN_ITEM as DEN_ITEM0 } from "../shared/den.js";
 import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars, autoMultOf } from "../shared/boss.js";
 import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH } from "../shared/news.js";
@@ -806,6 +807,8 @@ try {
       ok(t.keys.filter((k) => k.hint).length === 1, "提示：有打錯的字還沒刪掉時不能看提示");
     }
     eq([hiddenAt("apple", 0), hiddenAt("apple", 2), hiddenAt("apple", 4), hiddenAt("ice cream", 3)], [false, true, false, false], "只給首尾字母、空白不藏");
+    ok(["cock", "ass", "nude", "sexy"].every((t) => VOCAB.some((v) => v.t === t && v.retired)) && [0, 1, 2, 3, 4, 5, 6].every((l) => wordsOfLevel(l).every((v) => !v.retired)), "不出題的字：留著編號、不放進單元");
+    ok(dictUrl("ice cream").endsWith("/ice-cream") && dictUrl("Meow").endsWith("/meow"), "劍橋辭典網址");
     const vs = customVocabLevel("vs-1-1-10");
     ok(vs && vs.vocab.ids.length === 10 && !customVocabLevel("vs-1-1-51") && !customVocabLevel("vs-1-5-3") && !customVocabLevel("vs-1-0-3"), "自選範圍：1～50 個、範圍要對");
     // 打第 1 段（照打）、第 2 段故意把第一個字打錯一次再倒退、第 3 段照打

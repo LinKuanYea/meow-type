@@ -7,7 +7,7 @@ import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
 import { newsLevel, NEWS_FISH, NEWS_TARGET } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
-import { STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
+import { dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
 import { Typist, summarize } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { ME, loadMe, onLogin, login, askLogin } from "/account.js";
@@ -189,7 +189,7 @@ function newsLearn(n) {
     <div class="fulltext">${full.map((p) => `<p>${p}</p>`).join("")}</div>
     <h3>單字</h3><table class="lb vocab"><tbody>${n.vocab.map((v) => {
       const inText = sents.find((x) => wordRe(v.w).test(x));
-      return `<tr><td><b>${esc(v.w)}</b> ${sayBtn(v.w, "念 " + v.w)}</td><td>${esc(v.pos)}</td><td>${esc(v.zh)}</td><td class="n"><span class="lv">${LV(v.lv)}</span></td></tr>
+      return `<tr><td><b>${esc(v.w)}</b> ${sayBtn(v.w, "念 " + v.w)} ${dictA(v.w)}</td><td>${esc(v.pos)}</td><td>${esc(v.zh)}</td><td class="n"><span class="lv">${LV(v.lv)}</span></td></tr>
         <tr class="ex"><td colspan="4">${inText ? `<div><small>文中</small>${esc(inText).replace(new RegExp(wordRe(v.w).source, "i"), "<mark>$1</mark>")} ${sayBtn(inText, "念這句")}</div>` : ""}${v.ex ? `<div><small>例句</small>${esc(v.ex)} ${sayBtn(v.ex, "念例句")}${v.exZh ? `<span class="zh">${esc(v.exZh)}</span>` : ""}</div>` : ""}</td></tr>`;
     }).join("")}</tbody></table>${TTS ? "" : '<p class="hint">這個瀏覽器不支援朗讀。</p>'}
     <h3>讀懂了嗎？</h3>${n.questions.map((q, i) => `<fieldset class="nq" data-a="${q.answer}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, k) => `<label><input type="radio" name="nq${i}" value="${k}"> ${esc(o)}</label>`).join("")}<p class="why" hidden>${esc(q.why)}</p></fieldset>`).join("")}
@@ -570,10 +570,12 @@ function renderResult(lv, sum, out, prev) {
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 /** 英文島結算：這個單元的單字表（這次拼錯的標出來） */
+/** 查劍橋辭典（另開分頁） */
+const dictA = (t) => `<a class="dict" href="${dictUrl(t)}" target="_blank" rel="noopener noreferrer" title="在劍橋辭典查 ${esc(t)}（另開分頁）">📖 劍橋</a>`;
 function vocabResult(lv) {
   const miss = new Set(R?.vMiss || []), items = lv.vocab.items[0];
   return `<div class="learn"><h3>這個單元的字${miss.size ? `（拼錯 ${miss.size} 個，已收進錯字本）` : "（全部拼對！）"}</h3>
-    <table class="lb vocab"><tbody>${items.map((v) => `<tr class="${miss.has(v.id) ? "miss" : ""}"><td><b>${esc(v.t)}</b> ${TTS ? `<button type="button" class="say" data-say="${esc(v.t)}" aria-label="念 ${esc(v.t)}">🔊</button>` : ""}</td><td>${esc(v.pos)}</td><td>${esc(v.zh)}</td><td class="n">${miss.has(v.id) ? "✗" : "✓"}</td></tr>
+    <table class="lb vocab"><tbody>${items.map((v) => `<tr class="${miss.has(v.id) ? "miss" : ""}"><td><b>${esc(v.t)}</b> ${TTS ? `<button type="button" class="say" data-say="${esc(v.t)}" aria-label="念 ${esc(v.t)}">🔊</button>` : ""} ${dictA(v.t)}</td><td>${esc(v.pos)}</td><td>${esc(v.zh)}</td><td class="n">${miss.has(v.id) ? "✗" : "✓"}</td></tr>
       <tr class="ex"><td colspan="4"><div><small>例句</small>${esc(v.ex)}<span class="zh">${esc(v.exZh)}</span></div></td></tr>`).join("")}</tbody></table>
     <p class="hint"><small>${VOCAB_SOURCE}</small></p></div>`;
 }

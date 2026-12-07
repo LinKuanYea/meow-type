@@ -210,7 +210,7 @@ const vocab = [];
     if (wc < 5 || wc > 16) err(where, `ex ${wc} 個字，要 5～16`);
     if (!new RegExp(`(^|[^A-Za-z'])${g.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z])`, "i").test(g.ex || "")) err(where, `ex 要原封不動用到「${g.t}」`);
     if (!/[\u4e00-\u9fff]/.test(g.exZh || "")) err(where, "exZh 要中文");
-    vocab.push({ id: g.id, t: g.t, w: w.w, pos: w.pos, lv: w.lv, jh: w.jh, zh: g.zh, ex: g.ex, exZh: g.exZh });
+    vocab.push({ id: g.id, t: g.t, w: w.w, pos: w.pos, lv: w.lv, jh: w.jh, zh: g.zh, ex: g.ex, exZh: g.exZh, ...(g.retired ? { retired: true } : {}) });
   }
   vocab.sort((a, b) => a.id - b.id);
   // 已經開放的級別每個字都要有中文和例句（單元是照字母順序每 25 個切的，缺字會讓單元的內容跑掉）

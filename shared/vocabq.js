@@ -37,7 +37,10 @@ export function vocabStars(sum) {
 export const VOCAB_STAR_RULE = "★ 正確率 80% 以上・★★ 90% 以上・★★★ 97% 以上（看拼得對不對，速度不算）";
 
 /** 各級的字（照字母順序）；lv＝0 是國中附錄（月份、數字…） */
-export function wordsOfLevel(lv) { return VOCAB.filter((v) => (lv ? v.lv === lv : v.lv == null)); }
+/** 某一級的字（retired：林老師決定不出題的字，留著編號、錯字本還認得，但不放進單元和自選範圍） */
+export function wordsOfLevel(lv) { return VOCAB.filter((v) => !v.retired && (lv ? v.lv === lv : v.lv == null)); }
+/** 劍橋線上辭典（英漢繁體）的網址；片語的空白換成 - */
+export const dictUrl = (t) => `https://dictionary.cambridge.org/zht/%E8%A9%9E%E5%85%B8/%E8%8B%B1%E8%AA%9E-%E6%BC%A2%E8%AA%9E-%E7%B9%81%E9%AB%94/${encodeURIComponent(t.toLowerCase().trim().replace(/\s+/g, "-"))}`;
 /** 章節：每 UNIT_SIZE 個字一個單元，最後一個單元當 Boss */
 export function vocabChapters() {
   const BOSS = [["拼字小怪", "A"], ["單字蟲", "B"], ["字母蝙蝠", "C"], ["拼錯精靈", "D"]];
