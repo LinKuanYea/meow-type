@@ -396,3 +396,20 @@ td.stars{color:#e0a31a;letter-spacing:1px}
 .anl{margin:14px 0;border:2px solid var(--line);border-radius:12px;padding:8px 14px;background:var(--card)}
 .anl summary{cursor:pointer;font-weight:700;color:var(--gin);padding:4px 0}
 .anl[open] summary{margin-bottom:8px}
+#txt .hid{color:var(--todo,#b9a58f);letter-spacing:.05em}#txt .hid.ok{color:inherit}
+/* 英文島：單字提示 */
+.vprompt{margin:8px 0;padding:10px 16px;border-radius:12px;background:var(--soft)}
+.vstage{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;margin-bottom:6px}
+.vstage span{padding:1px 10px;border-radius:999px;border:2px solid var(--line);opacity:.7}
+.vstage .on{border-color:var(--gin);color:var(--gin);font-weight:700;opacity:1}.vstage .done{opacity:.45;text-decoration:line-through}
+.vstage .vcount{margin-left:auto;border:0}
+.vword{font-size:22px;margin:4px 0}.vword b{font-size:26px}.vpos{font-size:14px;opacity:.7;margin:0 4px}.vzh{color:var(--gin)}
+.vex{font-family:Georgia,"Times New Roman",serif;font-size:19px;margin:4px 0}
+.vex .blank{color:var(--gin);letter-spacing:.08em;border-bottom:2px solid var(--gin)}
+.vtop{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 16px}
+.vbox{background:var(--soft);border-radius:12px;padding:10px 16px}.vbox h3{margin:0 0 6px}
+.vbox input[type=number]{width:72px;font:inherit;padding:4px 6px;border:2px solid var(--line);border-radius:8px}
+.vbox select{font:inherit;padding:4px 6px;border:2px solid var(--line);border-radius:8px}
+details.chap>summary{cursor:pointer;list-style:none}details.chap>summary h3{display:inline}
+details.chap>summary::before{content:"▸ ";color:var(--gin)}details.chap[open]>summary::before{content:"▾ "}
+.vocab tr.miss td{color:var(--bad)}

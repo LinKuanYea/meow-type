@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dbh, getSetting, setSetting } from "./stats.js";
 import { getSet } from "./custom.js";
+import { customVocabLevel, reviewLevel, REVIEW_DAYS, VOCAB_BY_ID } from "../shared/vocabq.js";
 import { CUSTOM_ID, customLevel } from "../shared/custom.js";
 import { NEWS_ID, NEWS_KEY, keyDate, newsLevel, newsFishFor, streakOf, twDate } from "../shared/news.js";
 import { replay } from "../shared/judge.js";
@@ -72,6 +73,7 @@ export function newsBoard(key, user) {
     .map((r) => ({ name: r.name, speed: r.speed, acc: r.acc, stars: r.stars, me: user?.id === r.id }));
 }
 const levelOf = (id) => {
+  const vs = customVocabLevel(id) || reviewLevel(id); if (vs) return vs; // 英文島：自選範圍、錯字本
   const c = CUSTOM_ID.exec(id || "");
   if (c) { const s = getSet(c[1]); return s ? withSegs(customLevel(s)) : null; }
   const m = NEWS_ID.exec(id || ""); if (!m) return LEVELS.get(id); const n = getNews(m[1]); return n ? withSegs(newsLevel(n)) : null;
@@ -132,6 +134,13 @@ export function advClear(user, b) {
   const r = replay({ texts: lv.segs[seg], rule: b.rule, cat: lv.lang, events: b.events, limitMs: null });
   if (!r.ok) return { status: 400, error: "成績驗算沒過：" + r.reason };
   let sum = r.sum, flag = r.flags.join(",");
+  // 英文島：第 2、3 段（看中文拼、例句填空）有打錯的字收進錯字本，拼對的往後排（間隔複習）
+  let vocabMiss = [];
+  if (lv.vocab && seg > 0 && !flag) {
+    const bad = new Set(r.typist.keys.filter((k) => !k.ok && !k.after).map((k) => k.chunk));
+    vocabMiss = [...bad].map((c) => lv.vocab.items[seg][c]?.id).filter(Boolean);
+    if (user) reviewUpdate(user.id, lv.vocab.items[seg].map((v) => v.id), new Set(vocabMiss));
+  }
   if (nSeg > 1) {
     if (flag) { console.warn(`[冒險] 可疑（${flag}）：${lv.id} 第 ${seg + 1} 段`); return { ok: true, level: lv.id, seg, segs: nSeg, flagged: true, stars: 0, fish: 0, drops: [] }; }
     const part = { correct: sum.correct, keys: sum.keys, errs: sum.errs, ms: Math.round(sum.ms) };
@@ -146,14 +155,14 @@ export function advClear(user, b) {
       const prior = Array.isArray(b.prior) ? b.prior.slice(0, nSeg - 1) : [];
       parts = [...prior.map((p, i) => ({ seg: i, correct: +p.correct || 0, keys: +p.keys || 0, errs: +p.errs || 0, ms: +p.ms || 0 })), { seg, ...part }];
     }
-    if (seg < nSeg - 1) return { ok: true, level: lv.id, seg, segs: nSeg, saved: !!user, part: { ...part, speed: sum.speed, acc: sum.acc } };
+    if (seg < nSeg - 1) return { ok: true, level: lv.id, seg, segs: nSeg, saved: !!user, part: { ...part, speed: sum.speed, acc: sum.acc }, vocabMiss };
     const have = new Set(parts.map((p) => p.seg));
     if (![...Array(nSeg).keys()].every((i) => have.has(i))) return { status: 400, error: "前面的段落還沒打完（或已經超過 " + SEG_DAYS + " 天），請從第 1 段開始" };
     sum = mergeSums(lv.lang, parts);
     if (user) db.prepare("DELETE FROM adv_seg WHERE user_id=? AND level=?").run(user.id, lv.id);
   }
   const stars = flag ? 0 : starsOf(lv, sum);
-  const out = { ok: true, level: lv.id, seg, segs: nSeg, stars, speed: sum.speed, acc: sum.acc, ms: Math.round(sum.ms), flagged: !!flag, fish: 0, drops: [] };
+  const out = { ok: true, level: lv.id, seg, segs: nSeg, stars, speed: sum.speed, acc: sum.acc, ms: Math.round(sum.ms), flagged: !!flag, fish: 0, drops: [], vocabMiss };
   if (!user) return out;
   const now = Date.now(), prev = stars0[lv.id] || 0;
   if (!flag) {
@@ -309,4 +318,33 @@ export function myQuest(user) {
     islands, news: { done: newsDone, streak: streakOf(onTimeDates(uid), twDate()), days: new Set(onTimeDates(uid)).size },
     boss, sets, recent, runs: db.prepare("SELECT COUNT(*) n FROM adv_runs WHERE user_id=? AND flag=''").get(uid).n,
   };
+}
+
+/* ---------- 英文島：錯字本（間隔複習） ---------- */
+// vocab_rev：box＝第幾格（0 起），due＝哪一天要複習（台灣日期 YYYY-MM-DD）；答對升一格、超過最後一格就畢業（刪掉）；答錯回第 0 格、明天複習
+export function initVocab() {
+  dbh().exec(`CREATE TABLE IF NOT EXISTS vocab_rev (user_id INTEGER NOT NULL, word INTEGER NOT NULL, box INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, misses INTEGER NOT NULL DEFAULT 0, ts INTEGER NOT NULL,
+    PRIMARY KEY (user_id, word))`);
+}
+const dayPlus = (n) => twDate(Date.now() + n * 86400000);
+function reviewUpdate(uid, ids, miss) {
+  const db = dbh(), now = Date.now();
+  const cur = new Map(db.prepare(`SELECT word, box FROM vocab_rev WHERE user_id=? AND word IN (${ids.map(() => "?").join(",") || "NULL"})`).all(uid, ...ids).map((r) => [r.word, r.box]));
+  for (const id of ids) {
+    if (miss.has(id)) {
+      db.prepare(`INSERT INTO vocab_rev (user_id, word, box, due, misses, ts) VALUES (?,?,0,?,1,?)
+        ON CONFLICT(user_id, word) DO UPDATE SET box=0, due=excluded.due, misses=misses+1, ts=excluded.ts`).run(uid, id, dayPlus(REVIEW_DAYS[0]), now);
+    } else if (cur.has(id)) {
+      const box = cur.get(id) + 1;
+      if (box >= REVIEW_DAYS.length) db.prepare("DELETE FROM vocab_rev WHERE user_id=? AND word=?").run(uid, id);
+      else db.prepare("UPDATE vocab_rev SET box=?, due=?, ts=? WHERE user_id=? AND word=?").run(box, dayPlus(REVIEW_DAYS[box]), now, uid, id);
+    }
+  }
+}
+/** 錯字本：今天到期的字（最多 50 個）和全部 */
+export function vocabReview(user) {
+  const db = dbh(), today = twDate();
+  const all = db.prepare("SELECT word, box, due, misses FROM vocab_rev WHERE user_id=? ORDER BY due, misses DESC").all(user.id).filter((r) => VOCAB_BY_ID.has(r.word));
+  const due = all.filter((r) => r.due <= today).slice(0, 50).map((r) => r.word);
+  return { due, total: all.length, list: all.slice(0, 200).map((r) => ({ id: r.word, box: r.box, due: r.due, misses: r.misses })) };
 }

@@ -189,6 +189,36 @@ for (const f of (existsSync(root + PEOPLE_DIR) ? readdirSync(root + PEOPLE_DIR) 
   people[x.id] = x;
 }
 
+/* ---------- 英文島單字（content/vocab/words.json＋gloss.json）→ shared/vocab.js ---------- */
+const VOCAB_OUT = "shared/vocab.js";
+const vocab = [];
+{
+  const words = JSON.parse(readFileSync(root + "content/vocab/words.json", "utf8"));
+  const gl = existsSync(root + "content/vocab/gloss.json") ? JSON.parse(readFileSync(root + "content/vocab/gloss.json", "utf8")) : [];
+  const byId = new Map(words.map((w) => [w.id, w]));
+  words.forEach((w, i) => { if (w.id !== i + 1) err("content/vocab/words.json", `第 ${i + 1} 個的 id 是 ${w.id}：編號不能改、不能刪，新字加在最後`); });
+  const seen = new Set();
+  for (const g of gl) {
+    const where = `content/vocab/gloss.json id ${g.id}`, w = byId.get(g.id);
+    if (!w) { err(where, "words.json 沒有這個編號"); continue; }
+    if (seen.has(g.id)) err(where, "重複"); seen.add(g.id);
+    const vars = w.w.replace(/\(.*?\)/g, "").split("/").map((x) => x.trim()).filter(Boolean);
+    if (!vars.includes(g.t)) err(where, `t 要是 ${vars.join("、")} 其中一個`);
+    if (!g.zh || g.zh.length > 14 || /[A-Za-z]/.test(g.zh)) err(where, "zh：1～14 字、不要英文");
+    if (!/^[\x20-\x7e]+$/.test(g.ex || "")) err(where, "ex 只能半形字元");
+    const wc = (g.ex || "").split(/\s+/).filter(Boolean).length;
+    if (wc < 5 || wc > 16) err(where, `ex ${wc} 個字，要 5～16`);
+    if (!new RegExp(`(^|[^A-Za-z'])${g.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z])`, "i").test(g.ex || "")) err(where, `ex 要原封不動用到「${g.t}」`);
+    if (!/[\u4e00-\u9fff]/.test(g.exZh || "")) err(where, "exZh 要中文");
+    vocab.push({ id: g.id, t: g.t, w: w.w, pos: w.pos, lv: w.lv, jh: w.jh, zh: g.zh, ex: g.ex, exZh: g.exZh });
+  }
+  vocab.sort((a, b) => a.id - b.id);
+  // 已經開放的級別每個字都要有中文和例句（單元是照字母順序每 25 個切的，缺字會讓單元的內容跑掉）
+  const OPEN_LV = [1, 2, null];
+  const missing = words.filter((w) => OPEN_LV.includes(w.lv) && !seen.has(w.id));
+  if (missing.length) err("content/vocab/gloss.json", `開放的級別還有 ${missing.length} 個字沒有中文和例句：${missing.slice(0, 10).map((w) => w.w).join("、")}`);
+}
+
 if (errs.length) {
   console.error("題庫檢查沒過：\n" + errs.map((e) => "  ✗ " + e).join("\n"));
   process.exit(1);
@@ -196,6 +226,7 @@ if (errs.length) {
 const out = `// 由 scripts/build-text-bank.mjs 從 content/en、content/zh 產生，不要手改。\n` +
   `export const TEXT = ${JSON.stringify(bank, null, 0).replace(/\],"/g, '],\n"').replace(/\},\{/g, "},\n{")};\n`;
 const lockOut = JSON.stringify(newLock, null, 1) + "\n";
+const vocabOut = `// 由 scripts/build-text-bank.mjs 從 content/vocab 產生，不要手改。英文島單字：級別來自大考中心《高中英文參考詞彙表》，中文意思與例句由 Claude 撰寫。\nexport const VOCAB = [\n${vocab.map((v) => JSON.stringify(v)).join(",\n")}\n];\n`;
 const peopleOut = `// 由 scripts/build-text-bank.mjs 從 content/people 產生，不要手改。中文島人物誌：文章、人物小卡、詞彙、選擇題、易錯字、查證來源。\nexport const PEOPLE = ${JSON.stringify(people)};\n`;
 const newsFiles = { "index.json": JSON.stringify(newsIndex) + "\n" };
 for (const n of Object.values(news)) newsFiles[n.key + ".json"] = JSON.stringify(n) + "\n";
@@ -205,14 +236,16 @@ if (process.argv.includes("--check")) {
   const have = existsSync(root + NEWS_OUT) ? readdirSync(root + NEWS_OUT).sort() : [];
   const newsOk = JSON.stringify(have) === JSON.stringify(Object.keys(newsFiles).sort()) && Object.entries(newsFiles).every(([f, c]) => readFileSync(`${root}${NEWS_OUT}/${f}`, "utf8") === c);
   const curPeople = existsSync(root + PEOPLE_OUT) ? readFileSync(root + PEOPLE_OUT, "utf8") : "";
-  if (cur !== out || curLock !== lockOut || !newsOk || curPeople !== peopleOut) { console.error("content/ 改過了，請執行 node scripts/build-text-bank.mjs 重新產生"); process.exit(1); }
+  const curVocab = existsSync(root + VOCAB_OUT) ? readFileSync(root + VOCAB_OUT, "utf8") : "";
+  if (cur !== out || curLock !== lockOut || !newsOk || curPeople !== peopleOut || curVocab !== vocabOut) { console.error("content/ 改過了，請執行 node scripts/build-text-bank.mjs 重新產生"); process.exit(1); }
   console.log("英文、中文題庫、每日新聞：檢查通過");
 } else {
   writeFileSync(root + OUT, out);
   writeFileSync(root + LOCK, lockOut);
   writeFileSync(root + PEOPLE_OUT, peopleOut);
+  writeFileSync(root + VOCAB_OUT, vocabOut);
   rmSync(root + NEWS_OUT, { recursive: true, force: true }); mkdirSync(root + NEWS_OUT, { recursive: true });
   for (const [f, c] of Object.entries(newsFiles)) writeFileSync(`${root}${NEWS_OUT}/${f}`, c);
   const n = (c) => Object.entries(bank[c]).map(([l, a]) => `${l} ${a.length}`).join("、");
-  console.log(`已產生 ${OUT}（英文：${n("en")}；中文：${n("zh")}）、每日新聞 ${newsIndex.length} 篇、人物誌 ${Object.keys(people).length} 篇`);
+  console.log(`已產生 ${OUT}（英文：${n("en")}；中文：${n("zh")}）、每日新聞 ${newsIndex.length} 篇、人物誌 ${Object.keys(people).length} 篇、英文單字 ${vocab.length} 個`);
 }

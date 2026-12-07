@@ -7,6 +7,7 @@ import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
 import { newsLevel, NEWS_FISH, NEWS_TARGET } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
+import { STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
 import { Typist, summarize } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { ME, loadMe, onLogin, login, askLogin } from "/account.js";
@@ -75,9 +76,15 @@ function renderMap() {
   const is = ISLANDS.find((x) => x.id === island) || ISLANDS[0];
   $("#mapHint").innerHTML = !is.open ? "這座島還在蓋，先到 C++ 島冒險吧！"
     : `${STAR_RULE}。${ST.login ? "" : `<b>沒登入只能玩第 1 章，也拿不到小魚乾和裝扮。</b><button type="button" class="link" id="mapLogin">用 Google 登入</button>`}`;
+  if (is.id === "en") $("#mapHint").innerHTML = `${VOCAB_STAR_RULE}。每個單元 ${UNIT_SIZE} 個字，分三段：${STAGES.map((s, i) => `${i + 1}. ${s}`).join("、")}。單元不用照順序打。${ST.login ? "" : `<b>沒登入：第 2 級要登入，也拿不到小魚乾。</b><button type="button" class="link" id="mapLogin">用 Google 登入</button>`}<br><small>${VOCAB_SOURCE}</small>`;
   $("#mapLogin")?.addEventListener("click", login);
-  $("#chapters").innerHTML = is.chapters.map((ch) => {
+  $("#chapters").innerHTML = is.chapters.map((ch, ci) => {
     const need = ch.login && !ST.login;
+    const doneN = ch.levels.filter((lv) => ST.stars[lv.id]).length;
+    if (ch.vocabLevel != null) return `<details class="chap"${ci === 0 ? " open" : ""}><summary><h3>${esc(ch.name)}（${ch.levels.length} 個單元，打過 ${doneN} 個）${need ? '<span class="lock">要登入</span>' : ""}</h3></summary><ol class="lvls">${ch.levels.map((lv) => {
+      const s = ST.stars[lv.id] || 0, open = !need;
+      return `<li><button type="button" class="lvl${lv.big ? " big" : ""}${s ? " done" : ""}" data-lv="${lv.id}"${open ? "" : " disabled"}><span class="lvn">Unit ${lv.index + 1}</span><span class="lvt">${esc(lv.name)}</span><span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}</button></li>`;
+    }).join("")}</ol></details>`;
     return `<div class="chap"><h3>${esc(ch.name)}${need ? '<span class="lock">要登入</span>' : ""}</h3><ol class="lvls">${ch.levels.map((lv) => {
       const s = ST.stars[lv.id] || 0, open = !need && unlocked(lv, ST.stars);
       return `<li><button type="button" class="lvl${lv.big ? " big" : ""}${s ? " done" : ""}" data-lv="${lv.id}"${open ? "" : " disabled"}>
@@ -85,6 +92,7 @@ function renderMap() {
         <span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}${lv.drop ? `<span class="lvd">掉落：${esc(ITEM.get(lv.drop).name)}</span>` : ""}</button></li>`;
     }).join("")}</ol></div>`;
   }).join("");
+  if (is.id === "en") renderVocabTop();
 }
 $("#islands").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
@@ -317,7 +325,64 @@ const TB = TypeBox({ box: $("#box"), txt: $("#txt"), ta: $("#ta"), comp: $("#com
   event, pasted: () => toast("這裡不能貼上，要自己打喔"),
   escape: () => play(R.lv, R.seg),
   ime: () => { if (!R.ime) toast("輸入法在中文模式，請切到英數"); R.ime = (R.ime || 0) + 1; },
+  mask: (i) => !!R?.lv.vocab && R.seg > 0 && hiddenAt(R.ty.text, i), // 英文島第 2、3 段：只給首尾字母
 });
+/* ---------- 英文島：錯字本（沒登入存在這台電腦；登入的存在伺服器） ---------- */
+const RVKEY = "mt-vocab-review";
+const twToday = (d = 0) => new Date(Date.now() + 8 * 3600000 + d * 86400000).toISOString().slice(0, 10);
+const REV_DAYS = [1, 3, 7, 14, 30];
+function localReview(ids, miss) {
+  const b = store.get(RVKEY, {});
+  for (const id of ids) {
+    if (miss.has(id)) b[id] = { box: 0, due: twToday(REV_DAYS[0]), misses: (b[id]?.misses || 0) + 1 };
+    else if (b[id]) { const box = b[id].box + 1; if (box >= REV_DAYS.length) delete b[id]; else b[id] = { ...b[id], box, due: twToday(REV_DAYS[box]) }; }
+  }
+  store.set(RVKEY, b);
+}
+/** 離線時自己算這一段打錯的字 */
+function localMiss() { return [...new Set(R.ty.keys.filter((k) => !k.ok && !k.after).map((k) => R.lv.vocab.items[R.seg][k.chunk]?.id).filter(Boolean))]; }
+async function reviewBook() {
+  if (ST.login && online) { const r = await api("/api/vocab/review"); if (!r.error) return r; }
+  const b = store.get(RVKEY, {}), today = twToday(), all = Object.entries(b).map(([id, x]) => ({ id: +id, ...x })).sort((a, c) => (a.due < c.due ? -1 : 1));
+  return { due: all.filter((x) => x.due <= today).slice(0, 50).map((x) => x.id), total: all.length, list: all };
+}
+/* ---------- 英文島：地圖上方的「錯字本」和「自選範圍」 ---------- */
+async function renderVocabTop() {
+  const lvN = [[1, "第 1 級"], [2, "第 2 級"], [0, "國中附錄"]].filter(([l]) => wordsOfLevel(l).length);
+  const box = document.createElement("div");
+  box.className = "vtop";
+  box.innerHTML = `<div class="vbox"><h3>📒 錯字本</h3><p id="vrInfo" class="hint">載入中…</p><button type="button" class="main" id="vrGo" hidden>開始複習</button></div>
+    <div class="vbox"><h3>🎯 自選範圍（考試範圍）</h3><p class="hint">照單字書的順序（字母順序），選第幾個到第幾個，一次最多 ${CUSTOM_MAX_WORDS} 個。不給小魚乾。</p>
+    <p class="row"><select id="vsL" aria-label="級別">${lvN.map(([l, t]) => `<option value="${l}">${t}（${wordsOfLevel(l).length} 個）</option>`).join("")}</select>
+    第 <input type="number" id="vsA" min="1" value="1" aria-label="從第幾個"> ～ <input type="number" id="vsB" min="1" value="${UNIT_SIZE}" aria-label="到第幾個"> 個
+    <button type="button" id="vsGo">開始</button></p><p class="hint" id="vsInfo"></p></div>`;
+  $("#chapters").prepend(box);
+  const info = () => { const l = +$("#vsL").value, w = wordsOfLevel(l), a = +$("#vsA").value, b = +$("#vsB").value; $("#vsInfo").textContent = a >= 1 && b >= a && b <= w.length ? `${w[a - 1].t} ～ ${w[b - 1].t}（${b - a + 1} 個）` : `範圍是 1～${w.length}`; };
+  ["vsL", "vsA", "vsB"].forEach((k) => $("#" + k).addEventListener("input", info)); info();
+  $("#vsGo").onclick = () => {
+    const l = +$("#vsL").value, a = +$("#vsA").value, b = +$("#vsB").value, lv = customVocabLevel(`vs-${l}-${a}-${b}`);
+    if (!lv) return toast(`範圍不對：第 1～${wordsOfLevel(l).length} 個之間，一次最多 ${CUSTOM_MAX_WORDS} 個`);
+    play(lv);
+  };
+  const r = await reviewBook();
+  if (!$("#vrInfo")) return;
+  $("#vrInfo").innerHTML = r.total ? `錯字本裡有 <b>${r.total}</b> 個字，今天要複習 <b>${r.due.length}</b> 個。${ST.login ? "" : "（沒登入：只存在這台電腦）"}` : "還沒有錯字。在「看中文拼英文」「例句填空」拼錯的字會自動收進來，隔 1、3、7、14、30 天再考一次。";
+  if (r.due.length) { $("#vrGo").hidden = false; $("#vrGo").onclick = () => play(reviewLevel("vr-" + r.due.join("."))); }
+}
+/* ---------- 英文島：每個字上面的提示（第 1 段看字打、第 2 段看中文、第 3 段例句填空） ---------- */
+function vocabPrompt() {
+  const el = $("#vprompt");
+  if (!R?.lv.vocab) { el.hidden = true; return; }
+  const v = R.lv.vocab.items[R.seg][R.part], n = R.lv.vocab.items[R.seg].length;
+  const blank = (s) => esc(s).replace(new RegExp(`(^|[^A-Za-z'])(${v.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z])`, "i"), (m, a, w) => `${a}<b class="blank">${w[0]}${"＿".repeat(Math.max(1, w.length - 2))}${w.length > 1 ? w[w.length - 1] : ""}</b>`);
+  const sayB = (t) => (TTS ? `<button type="button" class="say" data-say="${esc(t)}" aria-label="念 ${esc(t)}">🔊</button>` : "");
+  el.innerHTML = `<div class="vstage">${STAGES.map((s, i) => `<span class="${i === R.seg ? "on" : i < R.seg ? "done" : ""}">${i + 1} ${s}</span>`).join("")}<span class="vcount">${R.part + 1} / ${n}</span></div>` +
+    (R.seg === 0 ? `<p class="vword"><b>${esc(v.t)}</b> ${sayB(v.t)} <span class="vpos">${esc(v.pos)}</span> ${esc(v.zh)}</p><p class="vex">${esc(v.ex)}</p>`
+      : R.seg === 1 ? `<p class="vword"><span class="vpos">${esc(v.pos)}</span> <b class="vzh">${esc(v.zh)}</b></p><p class="hint">拼出這個字（已經給你第一個和最後一個字母）</p>`
+        : `<p class="vex">${blank(v.ex)}</p><p class="hint">${esc(v.exZh)}</p>`);
+  el.hidden = false;
+  el.querySelectorAll(".say").forEach((b) => b.addEventListener("mousedown", (e) => { e.preventDefault(); say(b.dataset.say, b); }));
+}
 
 function play(lv, seg = segDone(lv)) {
   $("#ls").previousElementSibling.textContent = `速度（${unitTxt(lv)}）`;
@@ -331,7 +396,7 @@ function play(lv, seg = segDone(lv)) {
   const texts = lv.segs[seg], nSeg = lv.segs.length;
   R = { lv, seg, texts, rule: rule(), ty: null, part: 0, start: 0, ended: false, endT: 0, lastC: 0, pend: 0, combo: 0 };
   R.ty = new Typist(R.rule, (ty) => {
-    if (R.part + 1 < texts.length) { R.part++; ty.setText(texts[R.part]); TB.build(); return; }
+    if (R.part + 1 < texts.length) { R.part++; ty.setText(texts[R.part]); TB.build(); vocabPrompt(); return; }
     queueMicrotask(finish);
   });
   R.ty.setText(texts[0]);
@@ -345,7 +410,7 @@ function play(lv, seg = segDone(lv)) {
   battle.left = battle.shown = lv.chars - lv.segs.slice(0, seg).flat().reduce((a, t) => a + t.length, 0); // 前面幾段已經打掉的血
   if (lv.world) { battle.hp = Math.max(1, lv.world.hp); battle.left = battle.shown = lv.world.left; } // 世界 Boss：畫面上的血條是全部人共用的血
   $("#res").hidden = true; $("#box").classList.remove("end");
-  TB.build(); TB.paint(); live();
+  TB.build(); TB.paint(); live(); vocabPrompt();
   frame();
   TB.focus();
   scrollTo({ top: 0 });
@@ -407,6 +472,11 @@ async function finish() {
     const r = await api("/api/quest/clear", { level: lv.id, rule: R.rule, seg, prior, events: R.ty.events.slice() });
     if (r.error) out.error = r.error; else out = r;
     run.waiting = false;
+  }
+  if (lv.vocab && seg > 0 && !out.error && !out.flagged) {
+    // 錯字本：伺服器有回傳就用伺服器的判定；沒登入的存在這台電腦
+    R.vMiss = [...new Set([...(R.vMiss || []), ...(out.vocabMiss || [])])];
+    if (!ST.login) localReview(lv.vocab.items[seg].map((v) => v.id), new Set(out.vocabMiss || localMiss()));
   }
   if (!out.error && !out.flagged) rememberSpeed(lv.lang, out.part ? out.part.speed : out.speed ?? sum.speed);
   if (nSeg > 1 && !last && !out.error) {
@@ -473,18 +543,27 @@ function renderResult(lv, sum, out, prev) {
     ${CH && CH.level === lv.id && !out.error ? vsHTML(sum) : ""}
     ${!out.flagged && !out.error && out.events ? `<div class="chalbox" id="chal"><button type="button" id="bChal">⚔️ 挑戰朋友</button><span class="hint">產生這一關的連結，朋友打開就直接打同一關、跟你比。</span></div>` : ""}
     ${anlHTML(lv, lv.segs.length > 1 ? "打字分析（最後這一段）" : "打字分析")}
-    ${L ? L.html : ""}${lv.custom ? '<div class="board" id="setBoard"><p class="empty">排行榜載入中…</p></div>' : ""}
+    ${L ? L.html : ""}${lv.vocab ? vocabResult(lv) : ""}${lv.custom && !lv.vocab ? '<div class="board" id="setBoard"><p class="empty">排行榜載入中…</p></div>' : ""}
     <div class="btns">${canNext ? '<button class="main" id="bNext" type="button">下一關</button>' : ""}<button${canNext ? "" : ' class="main"'} id="bAgain" type="button">再打一次</button><button id="bMap" type="button">回地圖</button></div></div>`;
   if (out.drops?.length) { const c = $("#dropCv").getContext("2d"); c.imageSmoothingEnabled = false; drawDressed(c, 8, 0, 9, 0, { ...ST.outfit, [ITEM.get(out.drops[0]).slot]: out.drops[0] }); }
+  if (lv.vocab) $("#res").querySelectorAll(".say").forEach((b) => b.addEventListener("click", () => say(b.dataset.say, b)));
   if (L) L.bind($("#res"), { answered: 0, correct: 0, skipped: 0, opened: 0, onAnswer: (ok) => ok && toast("答對了！") });
   if ($("#bVid")) $("#bVid").onclick = () => videoUI(lv, out);
   if ($("#bChal")) $("#bChal").onclick = () => challengeUI(lv, out, sum);
   $("#bAgain").onclick = () => play(lv);
   $("#bMap").onclick = renderMap;
   if (lv.news) $("#bMap").textContent = "回新聞列表";
-  if (lv.custom) { $("#bMap").textContent = "去冒險地圖"; showSetBoard(lv.custom.id); }
+  if (lv.custom && !lv.vocab) { $("#bMap").textContent = "去冒險地圖"; showSetBoard(lv.custom.id); }
   if (canNext) $("#bNext").onclick = () => play(nx);
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+/** 英文島結算：這個單元的單字表（這次拼錯的標出來） */
+function vocabResult(lv) {
+  const miss = new Set(R?.vMiss || []), items = lv.vocab.items[0];
+  return `<div class="learn"><h3>這個單元的字${miss.size ? `（拼錯 ${miss.size} 個，已收進錯字本）` : "（全部拼對！）"}</h3>
+    <table class="lb vocab"><tbody>${items.map((v) => `<tr class="${miss.has(v.id) ? "miss" : ""}"><td><b>${esc(v.t)}</b> ${TTS ? `<button type="button" class="say" data-say="${esc(v.t)}" aria-label="念 ${esc(v.t)}">🔊</button>` : ""}</td><td>${esc(v.pos)}</td><td>${esc(v.zh)}</td><td class="n">${miss.has(v.id) ? "✗" : "✓"}</td></tr>
+      <tr class="ex"><td colspan="4"><div><small>例句</small>${esc(v.ex)}<span class="zh">${esc(v.exZh)}</span></div></td></tr>`).join("")}</tbody></table>
+    <p class="hint"><small>${VOCAB_SOURCE}</small></p></div>`;
 }
 const unitTxt = (lv) => (lv.lang === "zh" ? "字/分" : "WPM");
 /* ---------- 老師自訂題組（/t/編號） ---------- */
@@ -555,6 +634,7 @@ async function openLevel(id) {
   if (id === "boss") { island = "boss"; return renderMap(); }
   const nm = /^news-(.+)$/.exec(id); if (nm) { island = "news"; return playNews(nm[1]); } // 打完「回新聞列表」回到新聞
   const sm = /^set-(.+)$/.exec(id); if (sm) return playSet(sm[1]);
+  const vl = customVocabLevel(id) || reviewLevel(id); if (vl) { island = "en"; return play(vl); }
   const lv = LEVELS.get(id);
   if (!lv) { renderMap(); return toast("找不到這一關"); }
   island = lv.island;

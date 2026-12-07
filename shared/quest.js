@@ -2,6 +2,7 @@
 // 程式題的關卡一律用題庫裡林老師的 AC 作答（content/code/），用 id 或那一行的文字找，不怕題庫順序改變。
 import { BANK } from "./bank.js";
 import { PEOPLE } from "./people.js";
+import { vocabChapters, vocabLevel, vocabStars } from "./vocabq.js";
 
 const code = (lang, id) => {
   for (const l of ["sent", "para"]) { const x = BANK[lang][l].find((y) => y.id === id); if (x) return x; }
@@ -155,7 +156,7 @@ export const ISLANDS = [
       },
     ],
   },
-  { id: "en", name: "英文島", lang: "en", open: false, chapters: [] },
+  { id: "en", name: "英文島", lang: "en", open: true, chapters: vocabChapters() },
   {
     id: "zh", name: "中文島", lang: "zh", open: true,
     chapters: [
@@ -215,6 +216,7 @@ export const etaMin = (chars, wpm, lang) => Math.max(1, Math.round(chars / (lang
 export const LEVELS = new Map();
 for (const is of ISLANDS) for (const ch of is.chapters) ch.levels.forEach((lv, k) => {
   lv.island = is.id; lv.lang = is.lang; lv.chapter = ch.id; lv.login = ch.login; lv.index = k;
+  if (lv.parts[0].vocab) { vocabLevel(lv, lv.parts[0].vocab); lv.prev = null; LEVELS.set(lv.id, lv); return; } // 單字單元：不用照順序解鎖
   lv.texts = lv.parts.flatMap((p) => (p.person ? PEOPLE[p.person].paras : p.code ? code(is.lang, p.code).t : p.lines.map((t) => line(is.lang, t).t).join("\n")));
   if (lv.parts[0].person) { lv.person = PEOPLE[lv.parts[0].person]; lv.segMax = 150; } // 中文打得比較慢：約 150 字存一次
   lv.prev = k > 0 ? ch.levels[k - 1].id : null;
@@ -222,12 +224,13 @@ for (const is of ISLANDS) for (const ch of is.chapters) ch.levels.forEach((lv, k
   LEVELS.set(lv.id, lv);
 });
 // 每章第一關：上一章的最後一關要過
-for (const is of ISLANDS) is.chapters.forEach((ch, k) => { if (k > 0) ch.levels[0].prev = is.chapters[k - 1].levels[is.chapters[k - 1].levels.length - 1].id; });
+for (const is of ISLANDS) is.chapters.forEach((ch, k) => { if (k > 0 && !ch.levels[0].free) ch.levels[0].prev = is.chapters[k - 1].levels[is.chapters[k - 1].levels.length - 1].id; });
 
 export const learnItem = (lv) => (lv.learn ? code(lv.lang, lv.learn) : null);
 
 /** 星星：★ 打完且正確率 85% 以上；★★ 正確率 95% 以上；★★★ 再加上速度達標 */
 export function starsOf(lv, sum) {
+  if (lv.vocab) return vocabStars(sum);
   if (!sum || sum.acc < 0.85) return 0;
   if (sum.acc < 0.95) return 1;
   return sum.speed >= lv.target ? 3 : 2;

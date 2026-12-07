@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { CATS, LENS, CAT_NAME, LEN_NAME, textOf } from "../shared/bank.js";
 import { replay, unitOf } from "../shared/judge.js";
 import { handleAdmin } from "./admin.js";
-import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest } from "./quest.js";
+import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview } from "./quest.js";
 import { initDen, denState, denBuy, denSave } from "./den.js";
 import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
@@ -36,6 +36,7 @@ dropOtherRuleScores();
 initAdventure();
 initDen();
 initCustom();
+initVocab();
 initBoss();
 initVlinks();
 
@@ -101,6 +102,10 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/me") {
       const u = currentUser(req);
       return json(res, 200, { login: loginEnabled(), user: u ? { nick: u.nick || "", email: u.email || "", nickNext: nickNextChange(u), banned: !!u.banned } : null });
+    }
+    if (url.pathname === "/api/vocab/review") {
+      const u = currentUser(req);
+      return u ? json(res, 200, vocabReview(u)) : json(res, 401, { error: "要先登入" });
     }
     if (url.pathname === "/api/me/quest") {
       const u = currentUser(req);
