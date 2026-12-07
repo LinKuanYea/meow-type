@@ -19,6 +19,9 @@ import { VOCAB } from "../shared/vocab.js";
 import { DEN_ITEM as DEN_ITEM0 } from "../shared/den.js";
 import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars, autoMultOf } from "../shared/boss.js";
 import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH } from "../shared/news.js";
+import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
+import { TIERS, TIER_MIN, tierOf, tierInfo, rankEligible } from "../shared/rank.js";
+import { dailyOf, dailyKind, sameSpec, DAILY_PLAN, DAILY_GRACE } from "../shared/daily.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0, fail = 0;
@@ -361,6 +364,118 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
     autoMultOf({ auto: 1, start: S, defeatedTs: S + 6 * D, hp: 100, dealt: 100 }).mult, autoMultOf({ auto: 1, start: S, defeatedTs: null, hp: 100, dealt: 30 }).mult,
     autoMultOf({ auto: 1, start: S, defeatedTs: null, hp: 100, dealt: 0 }).mult, autoMultOf({ auto: 4, start: S, defeatedTs: S, hp: 100, dealt: 100 }).mult, autoMultOf({ auto: 0.35, start: S, defeatedTs: null, hp: 100, dealt: 1 }).mult],
     [1, 1.5, 2.5, 1, 0.7, 1, 5, 0.3], "自動倍率：很快打倒變多、剛好不動、逃走變少、沒人打不動、上下限");
+}
+
+
+/* ---------- 3、5 分鐘模式、打字段位、每日挑戰（v0.34） ---------- */
+/** 計時模式的一局：題目照順序一直接下去，回傳實際用到的題目規格和按鍵紀錄 */
+function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
+  const keys = l === "word" ? null : poolOf(c, l, "orig"), r = rnd(seed + 100);
+  const specs = Array.from({ length: MAX_SPECS }, (_, k) => (l === "word" ? randomSpec(c, l, null, r) : { c, l, i: [keys[k % keys.length]] }));
+  const texts = specs.map(textOf);
+  const { evs } = human(texts, { seed, gap, errRate, limitMs: limitOf(m) });
+  let n = 0; const ty = new Typist("back", (t) => { n++; t.setText(texts[n]); }); ty.setText(texts[0]);
+  for (const e of evs) ty.apply(e);
+  return { specs: specs.slice(0, n + 1), texts: texts.slice(0, n + 1), evs, correct: ty.totalCorrect() };
+}
+{
+  eq(MODES, ["full", "t60", "t180", "t300"], "模式：打完一題、1、3、5 分鐘");
+  eq([limitOf("full"), limitOf("t60"), limitOf("t180"), limitOf("t300"), limitOf("x")], [null, 60000, 180000, 300000, null], "模式：時間上限");
+  eq([minCorrectOf("full", 20), minCorrectOf("t60", 20), minCorrectOf("t180", 20), minCorrectOf("t300", 20), minCorrectOf("t300", 10)], [20, 20, 60, 100, 50], "模式：上榜最少打對字數依時間放大");
+  ok(MODES.every((m) => MODE_NAME[m]), "模式：每個模式都有名稱");
+  for (const [m, lim] of [["t180", 180000], ["t300", 300000]]) {
+    const R3 = timedRun("en", "sent", m, { seed: 7 });
+    const r = replay({ texts: R3.texts, rule: "back", cat: "en", events: R3.evs, limitMs: lim });
+    ok(r.ok && r.flags.length === 0 && r.sum.ms === lim && r.sum.correct === R3.correct, `${MODE_NAME[m]}多段：驗算通過、時間算滿、字數和前端一樣（${r.reason || r.flags}）`);
+    ok(R3.specs.length > 5 && R3.specs.length < MAX_SPECS, `${MODE_NAME[m]}：接了 ${R3.specs.length} 段`);
+    const late = R3.evs.concat([[lim + 5000, "i", "x", 0]]);
+    eq(replay({ texts: R3.texts, rule: "back", cat: "en", events: late, limitMs: lim }).sum.correct, r.sum.correct, `${MODE_NAME[m]}：時間到之後的按鍵不算`);
+    ok(!replay({ texts: R3.texts.concat(["extra text"]), rule: "back", cat: "en", events: R3.evs, limitMs: lim }).ok, `${MODE_NAME[m]}：題目段數比紀錄多不收`);
+    const bot = timedRun("en", "sent", m, { seed: 8, gap: [3, 6], errRate: 0 });
+    ok(replay({ texts: bot.texts, rule: "back", cat: "en", events: bot.evs, limitMs: lim }).flags.length > 0, `${MODE_NAME[m]}：機器人節奏一樣標成可疑`);
+  }
+  // 段位：門檻邊界
+  eq(TIERS.length, TIER_MIN.wpm.length, "段位：名稱和門檻數量一樣");
+  eq(TIERS.map((t) => t.name), ["小貓", "銅貓", "銀貓", "金貓", "白金貓", "鑽石貓"], "段位名稱");
+  eq([0, 14.99, 15, 24.9, 25, 35, 49.9, 50, 69.99, 70, 300].map((v) => tierOf("en", v)), [-1, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5], "段位：英文 WPM 邊界");
+  eq([10, 15, 70].map((v) => [tierOf("cpp", v), tierOf("py", v)]), [[0, 0], [1, 1], [5, 5]], "段位：程式跟英文同一套 WPM 門檻");
+  eq([19.9, 20, 34.9, 35, 50, 70, 89.9, 90].map((v) => tierOf("zh", v)), [0, 1, 1, 2, 3, 4, 4, 5], "段位：中文字/分邊界");
+  eq([tierOf("en", null), tierOf("en", NaN), tierOf("zh", undefined)], [-1, -1, -1], "段位：沒有成績＝未定段");
+  eq([tierInfo("en", 20).next.need, tierInfo("en", 24.2).next.need, tierInfo("en", 80).next, tierInfo("zh", 36).next.name], [5, 1, null, "金貓"], "段位：還差多少升下一段");
+  const base = { mode: "full", drill: false, acc: 0.95, correct: 50, flags: [] };
+  eq([rankEligible(base), rankEligible({ ...base, mode: "t300" }), rankEligible({ ...base, mode: "t180" }), rankEligible({ ...base, acc: 0.9 }), rankEligible({ ...base, acc: 0.899 }),
+    rankEligible({ ...base, correct: 19 }), rankEligible({ ...base, drill: true }), rankEligible({ ...base, flags: ["too-regular"] }), rankEligible({ ...base, mode: "drill" })],
+    [true, true, true, true, false, false, false, false, false], "段位：哪些成績能算（可疑、弱點練習、正確率不到 90% 不算）");
+  // 每日挑戰：題目由日期決定
+  const days = Array.from({ length: 70 }, (_, k) => addDays("2026-12-01", k));
+  const A = days.map(dailyOf), B = days.map(dailyOf);
+  ok(A.every((x, k) => sameSpec(x.spec, B[k].spec)), "每日挑戰：同一天一定算出同一題");
+  ok(A.every((x) => typeof textOf(x.spec) === "string" && textOf(x.spec).length >= 30), "每日挑戰：每天都出得了題，而且不會太短");
+  ok(A.every((x) => x.spec.c === x.c && x.spec.l === x.l && (x.l === "word" || x.spec.i.length === 1)), "每日挑戰：題目規格對得上題庫和長度");
+  eq(days.slice(6, 13).map((d) => { const k = dailyKind(d); return k.c + "/" + k.l; }), ["cpp/para", "py/para", "en/sent", "zh/sent", "py/sent", "en/word", "zh/para"], "每日挑戰：12/7（一）～12/13（日）輪替題庫");
+  eq([dailyKind("2026-12-11").c, dailyKind("2026-12-18").c, dailyKind("2026-12-25").c], ["py", "cpp", "py"], "每日挑戰：週五程式句子單雙週輪流");
+  ok(new Set(A.map((x) => JSON.stringify(x.spec))).size >= 65, "每日挑戰：不同天大多是不同題");
+  const mons = Array.from({ length: poolOf("cpp", "para", "all").length }, (_, k) => dailyOf(addDays("2026-12-07", 7 * k)).spec.i[0]);
+  eq(new Set(mons).size, mons.length, "每日挑戰：題目少的（週一 C++ 整段）每週輪流，全部出過才重複");
+  eq([dailyOf("2026-13-01"), dailyOf("abc")], [null, null], "每日挑戰：日期格式不對回 null");
+  ok(DAILY_PLAN.length === 7, "每日挑戰：一週七天都有安排");
+}
+
+/* ---------- 每日挑戰、段位：伺服器函式（用假的時間） ---------- */
+{
+  const ddir = mkdtempSync(path.join(tmpdir(), "meow-daily-unit-"));
+  const st = await import("../server/stats.js");
+  st.initStats(path.join(ddir, "d.db"));
+  const dy = await import("../server/daily.js");
+  const db = st.dbh();
+  db.prepare("INSERT INTO users (id, sub, created, last_login, nick) VALUES (1, 'd1', 0, 0, '每日貓'), (2, 'd2', 0, 0, '對手貓')").run();
+  const T0 = Date.parse("2026-12-08T10:00:00+08:00"), H = 3600000, D = 24 * H, day0 = "2026-12-08";
+  const p0 = dy.dailyPick(day0, T0);
+  ok(sameSpec(p0.spec, dailyOf(day0).spec) && db.prepare("SELECT COUNT(*) n FROM daily_picks").get().n === 1, "每日挑戰：第一次用到就把題目存起來");
+  db.prepare("UPDATE daily_picks SET spec=? WHERE day=?").run(JSON.stringify({ c: "cpp", l: "para", i: [0] }), day0);
+  ok(sameSpec(dy.dailyPick(day0, T0).spec, { c: "cpp", l: "para", i: [0] }), "每日挑戰：存起來之後以資料庫為準（題庫改版當天也不換題）");
+  db.prepare("DELETE FROM daily_picks").run();
+  const pk = dy.dailyPick(day0, T0).spec;
+  ok(!dy.dailyCheck(day0, [pk], T0).error, "每日挑戰：今天的題目收");
+  eq(dy.dailyCheck(day0, [{ ...pk, i: pk.l === "word" ? pk.i.slice().reverse() : [pk.i[0] === 0 ? 1 : 0] }], T0).error, "這不是今天的挑戰題", "每日挑戰：不是今天的題目不收");
+  eq(dy.dailyCheck(day0, [pk, pk], T0).error, "這不是今天的挑戰題", "每日挑戰：只能有一題");
+  const tomorrow = addDays(day0, 1), pT = dailyOf(tomorrow).spec;
+  ok(dy.dailyCheck(tomorrow, [pT], T0).error && dy.dailyCheck("2026-12-05", [dailyOf("2026-12-05").spec], T0).error, "每日挑戰：明天和前幾天的題目不收");
+  const midnight = Date.parse("2026-12-09T00:00:00+08:00");
+  ok(!dy.dailyCheck(day0, [pk], midnight + 10 * 60000).error, "每日挑戰：剛過午夜 10 分鐘，昨天的挑戰還收");
+  ok(dy.dailyCheck(day0, [pk], midnight + DAILY_GRACE + 60000).error, "每日挑戰：午夜 15 分鐘後昨天的挑戰不收");
+  ok(sameSpec(dy.dailyState(null, null, midnight + 60000).spec, dailyOf(tomorrow).spec), "每日挑戰：過了午夜就換題");
+  // 連續天數：12/5、12/6、12/7、12/8 連續，12/3 中斷
+  const U = { id: 1 }, sum = { speed: 30, acc: 0.95 };
+  for (const d of ["2026-12-03", "2026-12-05", "2026-12-06", "2026-12-07"]) dy.recordDailyPlay({ day: d, userId: 1, c: "py", sum }, Date.parse(d + "T12:00:00+08:00"));
+  eq(dy.userStreak(1, T0), 3, "連續天數：今天還沒打，從昨天往回數");
+  eq(dy.recordDailyPlay({ day: day0, userId: 1, c: "py", sum }, T0).streak, 4, "連續天數：今天打完接上");
+  eq(dy.recordDailyPlay({ day: day0, userId: 1, c: "py", sum }, T0 + H).streak, 4, "連續天數：同一天打兩次還是算一天");
+  eq(dy.userStreak(1, T0 + 2 * D), 0, "連續天數：中斷一天就歸零");
+  dy.recordDailyPlay({ day: day0, cid: "e".repeat(24), c: "py", sum }, T0);
+  // 當天排行與名次
+  const sc = (o) => st.recordScore({ cid: "f".repeat(24), name: "x", c: pk.c, l: pk.l, m: "full", rule: "back", speed: 30, acc: 0.95, correct: 100, ms: 60000, specs: [pk], daily: day0, ts: T0, ...o });
+  const a1 = sc({ userId: 1, speed: 40 }), a2 = sc({ userId: 2, cid: "g".repeat(24), speed: 50 }), a3 = sc({ userId: 1, speed: 35 }), a4 = sc({ userId: null, cid: "h".repeat(24), name: "路人", speed: 99, flag: "too-regular" });
+  eq([a1.dailyRank, a2.dailyRank, a3.dailyRank, a4.dailyRank], [1, 1, null, null], "當天排行：比較快的排前面、比較慢的不更新名次、可疑的不上榜");
+  const sU = dy.dailyState(U, null, T0 + H);
+  eq([sU.me.rank, sU.me.best, sU.me.played, sU.me.streak, sU.ranked, sU.people, sU.rows.map((r) => r.name)], [2, 40, true, 4, 2, 2, 2, ["對手貓", "每日貓"]].filter((_, k) => k !== 6), "當天排行：我的名次、最好成績、連續天數、參加人數");
+  const sA = dy.dailyState(null, "e".repeat(24), T0 + H);
+  eq([sA.me.rank, sA.me.played, sA.me.streak], [null, true, null], "沒登入：伺服器只回答有沒有參加，連續天數存在瀏覽器");
+  ok(sU.rows.every((r) => !("specs" in r) && !("id" in r) && !("cid" in r)), "當天排行不外流編號");
+  eq(dy.dailyState(U, null, T0 + D).rows.length, 0, "當天排行：隔天是新的排行");
+  const old = st.board(pk.c, pk.l, "full", "all", null, 20, null);
+  ok(old.some((r) => r.name === "對手貓"), "每日挑戰的成績也列入一般排行榜");
+  // 段位：伺服器以排行榜成績算，可疑的不算（管理員放行的算）
+  st.recordScore({ cid: "f".repeat(24), name: "x", c: "en", l: "sent", m: "t300", rule: "back", speed: 36, acc: 0.93, correct: 900, ms: 300000, userId: 1 });
+  st.recordScore({ cid: "f".repeat(24), name: "x", c: "zh", l: "para", m: "full", rule: "back", speed: 95, acc: 0.99, correct: 60, ms: 30000, userId: 1, flag: "too-fast-keys" });
+  const t1 = st.userTiers(1);
+  eq([t1.py.tier, t1.en.tier, t1.en.best, t1.zh.tier, t1.cpp.tier], [3, 3, 36, -1, -1], "段位：每個題庫各自算，可疑成績不算");
+  db.prepare("UPDATE scores SET approved=1 WHERE cat='zh' AND user_id=1").run();
+  eq(st.userTiers(1).zh.tier, 5, "段位：管理員放行的成績算");
+  eq(st.bestOf("py", null, "h".repeat(24)), null, "段位：沒登入的人可疑成績不算");
+  eq(st.dailyBoard(day0, pk.c, null, 20, 1).find((r) => r.name === "每日貓").tier, tierOf(pk.c, 40), "排行榜每一列帶段位徽章");
+  ok(st.renderStatsBody().includes("每日挑戰（最近 14 天）") && st.renderStatsBody().includes(day0), "管理頁統計有每日挑戰的參加人數");
+  rmSync(ddir, { recursive: true, force: true });
 }
 
 /* ---------- 伺服器 API ---------- */
@@ -984,6 +1099,71 @@ try {
   eq((await get("/api/vlink/AAAAAAAA")).status, 404, "不存在的影片連結");
   ok(!JSON.stringify(ex).includes(text.slice(0, 20)), "資料庫不存打字內容");
   ok(!JSON.stringify(ex).includes("cat@example.com") && !JSON.stringify(ex).includes("g-123"), "匯出資料不含 email 與 Google 編號");
+  /* ---------- 3、5 分鐘模式、每日挑戰、段位（v0.34） ---------- */
+  {
+    const mk = (m, seed, o = {}) => { const R3 = timedRun("en", "sent", m, { seed, ...o }), rr = replay({ texts: R3.texts, rule: "back", cat: "en", events: R3.evs, limitMs: limitOf(m) });
+      return { body: { cid: o.cid || "3".repeat(24), name: o.name || "三分貓", c: "en", l: "sent", m, rule: "back", specs: R3.specs, events: R3.evs, ms: limitOf(m), speed: rr.sum.speed }, sum: rr.sum }; };
+    const t3 = mk("t180", 21), t5 = mk("t300", 22, { cid: "5".repeat(24), name: "五分貓" });
+    const r3 = await (await postJ("/api/score", t3.body)).json(), r5 = await (await postJ("/api/score", t5.body)).json();
+    ok(r3.ok && !r3.flagged && r3.rank === 1 && Math.abs(r3.speed - t3.sum.speed) < 0.01, "3 分鐘：成績驗算通過、上榜 " + JSON.stringify(r3).slice(0, 120));
+    ok(r5.ok && !r5.flagged && r5.rank === 1, "5 分鐘：成績驗算通過、上榜 " + JSON.stringify(r5).slice(0, 120));
+    const bd = async (m) => (await (await get(`/api/board?c=en&l=sent&m=${m}&p=day`)).json()).map((r) => r.name);
+    eq([await bd("t180"), await bd("t300"), (await bd("t60")).includes("三分貓")], [["三分貓"], ["五分貓"], false], "3、5 分鐘的排行榜跟 1 分鐘分開");
+    eq((await get("/api/board?c=en&l=sent&m=t90&p=day")).status, 400, "不認得的模式不收");
+    const allB = await (await get("/api/boards?p=day")).json();
+    ok(allB.some((g) => g.m === "t180") && allB.some((g) => g.m === "t300"), "所有排行也有 3、5 分鐘");
+    // 3 分鐘只打 50 個字：1 分鐘夠上榜，3 分鐘不夠（要 60 字）
+    const shortTexts = [textOf(t3.body.specs[0])];
+    const fewEv = human(shortTexts, { seed: 4, gap: [150, 300], errRate: 0 }).evs.slice(0, 50);
+    const sFew = replay({ texts: shortTexts, rule: "back", cat: "en", events: fewEv, limitMs: 180000 }).sum;
+    const rFew = await (await postJ("/api/score", { ...t3.body, specs: [t3.body.specs[0]], events: fewEv, speed: sFew.speed })).json();
+    ok(sFew.correct >= 20 && sFew.correct < 60 && /打對 60 個字以上/.test(rFew.error || ""), "3 分鐘：打對的字數要依時間放大（60 字） " + JSON.stringify(rFew));
+    const sh5 = await (await postJ("/api/share", { ...t5.body, name: "五分分享" })).json(), gsh = await (await get("/api/share/" + sh5.id)).json();
+    ok(sh5.ok && gsh.m === "t300" && gsh.specs.length === t5.body.specs.length, "5 分鐘：可以分享，挑戰連結照原本的題目順序");
+    ok((await (await get("/c/" + sh5.id)).text()).includes("5 分鐘"), "5 分鐘：分享預覽文字寫模式");
+    const v5 = await (await xAdvpost("/api/vlink", { kind: "practice", ...t5.body })).json(), v5d = await (await get("/api/vlink/" + v5.id)).json();
+    ok(v5.ok && v5d.limitMs === 300000 && v5d.sub.includes("5 分鐘") && v5d.texts.length === t5.body.specs.length, "5 分鐘：縮時影片連結");
+    eq((await postJ("/api/run", { cid: "3".repeat(24), sid: "3".repeat(24), device: "desktop", c: "en", l: "sent", m: "t300", rule: "back", ms: 300000, correct: 900, keys: 950, errs: 50, acc: 0.95, speed: 36, finished: true })).status, 204, "5 分鐘：練習紀錄");
+    // 每日挑戰
+    const today = twDate(), d0 = await (await get("/api/daily?me=" + "7".repeat(24))).json();
+    ok(d0.day === today && sameSpec(d0.spec, dailyOf(today).spec) && d0.people === 0 && d0.me.rank === null && d0.next > 0 && d0.next <= 86400000, "每日挑戰：今天的題目由日期決定 " + JSON.stringify(d0).slice(0, 160));
+    const dText = textOf(d0.spec), dEv = d0.c === "zh" ? zhEvents(dText) : human([dText], { seed: 31 }).evs;
+    const dSum = replay({ texts: [dText], rule: "back", cat: d0.c, events: dEv }).sum;
+    const dBody = { cid: "7".repeat(24), name: "每日喵", c: d0.c, l: d0.l, m: "full", rule: "back", specs: [d0.spec], events: dEv, ms: dSum.ms, speed: dSum.speed };
+    const pl = await (await postJ("/api/daily/play", { ...dBody, day: today })).json();
+    ok(pl.ok && pl.day === today && pl.streak === null, "每日挑戰：沒登入打完記一次參加（連續天數存在瀏覽器）" + JSON.stringify(pl));
+    const other = d0.l === "word" ? { ...d0.spec, i: d0.spec.i.slice().reverse() } : { ...d0.spec, i: [poolOf(d0.c, d0.l, "orig").find((k) => k !== d0.spec.i[0])] };
+    eq((await postJ("/api/daily/play", { ...dBody, day: today, specs: [other] })).status, 400, "每日挑戰：伺服器拒收不是今天的題目");
+    const old3 = addDays(today, -3);
+    eq((await (await postJ("/api/daily/play", { ...dBody, day: old3, specs: [dailyOf(old3).spec] })).json()).error, "過了午夜，今日挑戰已經換題了，重新整理看看今天的題目", "每日挑戰：前幾天的挑戰不收");
+    eq((await postJ("/api/daily/play", { ...dBody, day: today, m: "t60" })).status, 400, "每日挑戰：只有打完一題模式");
+    const ds = await (await postJ("/api/score", { ...dBody, daily: today })).json();
+    ok(ds.ok && ds.daily === today && ds.dailyRank === 1 && ds.tier === null, "每日挑戰：沒登入也能上當天排行 " + JSON.stringify(ds));
+    eq((await (await postJ("/api/score", { ...dBody, daily: today, specs: [other], events: dEv })).json()).error, "這不是今天的挑戰題", "每日挑戰：排行榜也拒收不是今天的題目");
+    eq((await postJ("/api/score", { ...dBody, daily: "2026-1-1" })).status, 400, "每日挑戰：日期格式不對");
+    const dBot = d0.c === "zh" ? null : human([dText], { gap: [3, 6], errRate: 0 }).evs;
+    if (dBot) { const rb = await (await postJ("/api/score", { ...dBody, cid: "8".repeat(24), name: "機器喵", events: dBot, speed: replay({ texts: [dText], rule: "back", cat: d0.c, events: dBot }).sum.speed, daily: today })).json(); ok(rb.flagged && rb.dailyRank === null, "每日挑戰：可疑成績不上當天排行"); }
+    const DC = await (async () => ({ Cookie: "mt_sess=" + /mt_sess=([^;]+)/.exec((await fetch(base + "/auth/fake?sub=daily-1", { redirect: "manual" })).headers.get("set-cookie"))[1] }))();
+    const dpl = await (await xAdvpost("/api/daily/play", { ...dBody, cid: null, day: today }, DC)).json();
+    eq(dpl.streak, 1, "每日挑戰：登入的人連續天數存在伺服器");
+    const dsl = await (await xAdvpost("/api/score", { ...dBody, name: "登入喵", daily: today, speed: dSum.speed + 0 }, DC)).json();
+    ok(dsl.ok && dsl.tier && dsl.tier.before === -1 && dsl.tier.after === tierOf(d0.c, dSum.speed), "段位：登入的人送出成績後回傳升段前後 " + JSON.stringify(dsl.tier));
+    const d1 = await (await get("/api/daily", { ...DC })).json();
+    ok(d1.people === 2 && d1.ranked === 2 && d1.me.played && d1.me.streak === 1 && d1.me.rank >= 1 && d1.rows.every((r) => !("cid" in r) && !("specs" in r)), "每日挑戰：參加人數、上榜人數、我的名次 " + JSON.stringify(d1.me));
+    ok(d1.rows.every((r) => r.tier === tierOf(d0.c, r.speed)), "每日挑戰排行榜有段位徽章");
+    const mt = await (await get("/api/me/tiers", DC)).json(), mh = await (await get("/api/me/history", DC)).json();
+    ok(mt[d0.c].tier === tierOf(d0.c, dSum.speed) && mh.tiers[d0.c].tier === mt[d0.c].tier && mh.streak === 1, "我的紀錄：段位與連續天數");
+    eq((await get("/api/me/tiers")).status, 401, "段位 API 沒登入不能用");
+    const ab = await (await get(`/api/board?c=en&l=sent&m=t180&p=day`)).json();
+    eq(ab[0].tier, tierOf("en", t3.sum.speed), "排行榜名字旁邊的段位");
+    const dal = await fetch(base + "/admin/login", { method: "POST", headers: O, body: "password=pw", redirect: "manual" });
+    const st2 = await (await get("/admin", { Cookie: "mt_admin=" + /mt_admin=([^;]+)/.exec(dal.headers.get("set-cookie"))[1] })).text();
+    ok(st2.includes("每日挑戰（最近 14 天）") && st2.includes(today) && st2.includes("3 分鐘") && st2.includes("5 分鐘"), "管理頁：每日挑戰參加人數、新模式");
+    const home = await (await get("/")).text();
+    ok(home.includes('data-v="t180"') && home.includes('data-v="t300"') && home.includes('id="daily"') && !/class="[^"]*\b(adv|ad-|banner|sponsor)/.test(home), "首頁：3、5 分鐘按鈕、今日挑戰卡片");
+    ok((await get("/shared/rank.js")).status === 200 && (await get("/shared/daily.js")).status === 200 && (await get("/shared/modes.js")).status === 200, "前端讀得到段位、每日挑戰、模式設定");
+    ok((await (await get("/privacy")).text()).includes("今日挑戰"), "隱私權政策寫了今日挑戰的紀錄");
+  }
   // 指法入門頁（課程內容的測試在檔案尾端「指法入門」區塊）
   { const kr = await get("/keys"), kh = await kr.text(); ok(kr.status === 200 && kh.includes("keys.js") && !kh.includes("__APP_VERSION") && /script-src 'self'/.test(kr.headers.get("content-security-policy") || ""), "/keys 指法入門頁（版本號、CSP）"); eq([(await get("/keys.js")).status, (await get("/keys.css")).status, (await get("/shared/keys.js")).status], [200, 200, 200], "指法入門的程式與樣式"); ok((await (await get("/")).text()).includes('href="/keys"'), "首頁有指法入門的入口"); }
 } catch (e) { fail++; console.log("✗ 伺服器測試出錯：" + e.stack + "\n" + log.slice(-600)); }

@@ -18,17 +18,20 @@
     <div class="topbtns"><a class="acctbtn" href="/keys">⌨️ 指法入門</a><a class="acctbtn questlink" href="/quest">🗺 冒險模式</a><div class="acct" id="acct" hidden></div></div>
   </div>
 
+  <section class="daily" id="daily" aria-label="今日挑戰" hidden></section>
+
   <div class="opts">
     <div class="grp"><b>題庫</b><div class="seg" data-k="cat">
       <button data-v="cpp">C++</button><button data-v="py">Python</button><button data-v="en">英文</button><button data-v="zh">中文</button></div></div>
     <div class="grp"><b>長度</b><div class="seg" data-k="len">
       <button data-v="word">單詞</button><button data-v="sent">句子</button><button data-v="para">整段</button></div></div>
     <div class="grp"><b>模式</b><div class="seg" data-k="mode">
-      <button data-v="full">打完一題</button><button data-v="t60">1 分鐘</button></div></div>
+      <button data-v="full">打完一題</button><button data-v="t60">1 分鐘</button><button data-v="t180">3 分鐘</button><button data-v="t300">5 分鐘</button></div></div>
     <div class="grp"><label for="unit"><b>單元</b></label><select id="unit"></select></div>
     <div class="grp" hidden><label for="range"><b>範圍</b></label><select id="range"></select></div>
   </div>
 
+  <div class="rival dbar" id="dbar" hidden><span></span><button type="button" class="link" id="dOff">離開挑戰</button></div>
   <div class="rival" id="rival" hidden><span></span><button type="button" class="link" id="rivalOff">不挑戰了</button></div>
   <div class="track" id="track">
     <div class="flag"></div>

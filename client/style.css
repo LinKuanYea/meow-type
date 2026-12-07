@@ -421,3 +421,48 @@ details.chap>summary::before{content:"▸ ";color:var(--gin)}details.chap[open]>
 
 a.dict{font-size:.78em;white-space:nowrap;text-decoration:none;color:var(--muted,#8a7a68);border:1px solid #e3d6c4;border-radius:999px;padding:0 .5em}
 a.dict:hover{color:inherit;border-color:currentColor}
+/* ---------- 📅 今日挑戰（v0.34） ---------- */
+.daily{background:var(--card);border:2px solid var(--gin);border-radius:16px;padding:14px clamp(14px,3vw,22px);margin-bottom:16px}
+.daily[hidden]{display:none}
+.daily .dh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.daily h2{font-size:20px;margin:0;line-height:1.2}
+.daily .dsub{font-weight:700;color:var(--gin)}
+.daily .dleft{margin-left:auto;font-size:13px;color:var(--todo)}
+.daily .dnote{margin:4px 0 10px;font-size:14px;color:var(--todo)}
+.dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dstats div{background:var(--soft);border-radius:12px;padding:6px 12px}
+.dstats small{display:block;font-size:12px;color:var(--todo)}
+.dstats strong{display:block;font-size:20px;line-height:1.3}
+.dstats span{display:block;font-size:12px;color:var(--todo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#dList{margin-top:10px}
+.dbar:not([hidden])~.track{border-top-left-radius:0;border-top-right-radius:0}
+p.dres{margin:0 0 12px;font-weight:700;color:var(--gin)}
+@media(max-width:560px){.dstats{gap:6px}.dstats div{padding:6px 8px}.dstats strong{font-size:16px}.dstats span{display:none}.daily .dleft{margin-left:0}}
+/* ---------- 打字段位徽章 ---------- */
+.tier{display:inline-flex;align-items:center;gap:2px;font-size:12px;font-weight:700;line-height:1;border-radius:999px;padding:3px 7px 3px 5px;vertical-align:1px;white-space:nowrap;border:1px solid transparent}
+.tier i{font-style:normal}
+.tier.t0{background:light-dark(#f3ece3,#3a2f27);color:light-dark(#6b5a4c,#d8c8b8)}
+.tier.t1{background:light-dark(#f6dfc9,#4a3121);color:light-dark(#8a4b1c,#f0b88a)}
+.tier.t2{background:light-dark(#e7ebef,#323a42);color:light-dark(#4a5866,#d0dae4)}
+.tier.t3{background:light-dark(#fff0b8,#4a3f12);color:light-dark(#7a5c00,#ffd95c)}
+.tier.t4{background:light-dark(#dff4f4,#18403f);color:light-dark(#1f6b6a,#8fe3e0)}
+.tier.t5{background:light-dark(#e6e4ff,#2c2a55);color:light-dark(#4a3fb5,#c3bcff);border-color:light-dark(#b9b2ff,#6b62d8)}
+.tier.tnone{background:var(--soft);color:var(--todo)}
+.tierbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--soft);border-radius:12px;padding:8px 12px;margin:0 0 14px;font-size:14px}
+.tierbox .tier{font-size:14px;padding:4px 10px 4px 7px}
+.tierbox small{flex-basis:100%;color:var(--todo)}
+.tierbox .tierup{color:#fff;background:var(--bad);border-radius:8px;padding:2px 10px}
+.tierbox.up{animation:tierup .9s ease-out}
+.tierbox.up .tier{animation:tierpop .9s ease-out}
+@keyframes tierup{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--gin) 70%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes tierpop{0%{transform:scale(.6)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.tierbox.up,.tierbox.up .tier{animation:none}}
+@media(max-width:600px){.lb .tier i{display:none}.lb .tier{padding:3px 4px}}
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tiers>div{background:var(--soft);border-radius:12px;padding:8px 12px}
+.tiers small{display:block;font-size:13px;color:var(--todo)}
+.tiers strong{display:block;margin:4px 0}
+.tiers .tier{font-size:15px;padding:5px 11px 5px 8px}
+.tiers .hint{display:block;margin:0}
+@media(max-width:700px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -1,11 +1,29 @@
 // 個人頁：只有登入的本人看得到自己的練習歷史
-import { CAT_NAME, LEN_NAME } from "/shared/bank.js";
+import { CAT_NAME, LEN_NAME, CATS } from "/shared/bank.js";
+import { MODE_NAME } from "/shared/modes.js";
+import { TIERS, TIER_MIN, tierInfo } from "/shared/rank.js";
+import { streakOf, twDate } from "/shared/news.js";
 import { unitOf } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { login, logout } from "/account.js";
 
 const $ = (s) => document.querySelector(s);
-const setName = (c, l, m) => `${CAT_NAME[c] || c}・${LEN_NAME[l] || l}・${m === "t60" ? "1 分鐘" : "打完一題"}`;
+const setName = (c, l, m) => `${CAT_NAME[c] || c}・${LEN_NAME[l] || l}・${MODE_NAME[m] || m}`;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } } };
+
+/* ---------- 打字段位（門檻在 shared/rank.js）：best＝{ cpp: 最好速度, … }；streak＝今日挑戰連續參加天數 ---------- */
+function tiersHTML(best, streak, note) {
+  const card = (c) => {
+    const b = best[c], t = tierInfo(c, b);
+    if (!t) return `<div><small>${CAT_NAME[c]}</small><strong><span class="tier tnone">未定段</span></strong><span class="hint">打一局正確率 90% 以上的就會定段</span></div>`;
+    return `<div><small>${CAT_NAME[c]}</small><strong><span class="tier t${t.i}">${t.icon}<i>${t.name}</i></span></strong>
+      <span class="hint">最好 ${Math.round(b)} ${unitOf(c)}${t.next ? `・再快 ${t.next.need} 升 ${t.next.icon}${t.next.name}` : "・最高段位"}</span></div>`;
+  };
+  return `<section class="band2 board"><div class="bh"><h2>打字段位</h2><span class="hint">📅 今日挑戰連續參加 <b>${streak} 天</b></span></div>
+    <div class="tiers">${CATS.map(card).join("")}</div>
+    <p class="hint">${note} 門檻：程式、英文 ${TIERS.map((x, i) => `${x.icon}${x.name} ${TIER_MIN.wpm[i]}`).slice(1).join("・")} WPM；中文 ${TIERS.map((x, i) => `${x.icon}${x.name} ${TIER_MIN.zh[i]}`).slice(1).join("・")} 字/分。</p></section>`;
+}
+const localTiers = () => tiersHTML(store.get("mt-tier-best", {}), streakOf(store.get("mt-daily-days", []), twDate()), "這是這個瀏覽器的紀錄（沒登入）。");
 const tw = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtTime = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const pct = (x) => (x == null ? "—" : Math.round(x * 100) + "%");
@@ -64,7 +82,7 @@ async function main() {
     $("#who").textContent = "還沒登入";
     $("#main").innerHTML = `<div class="board"><p>登入之後，在喵打的練習會記在這裡：速度怎麼進步、常錯哪些字、分享的挑戰有沒有人接。</p>
       <p class="hint">只拿 Google 帳號的編號和 email，不存姓名；這一頁只有你自己看得到。之前沒登入時的練習不會併進來。</p>
-      <div class="btns"><button class="main" type="button" id="go">用 Google 登入</button></div></div>`;
+      <div class="btns"><button class="main" type="button" id="go">用 Google 登入</button></div></div>${localTiers()}`;
     $("#go").onclick = login;
     addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "mt-login" && e.data.ok) location.reload(); });
     return;
@@ -91,6 +109,7 @@ async function main() {
       <div class="s"><small>預測輸出答對</small><strong>${d.learn.answered ? `${d.learn.correct}/${d.learn.answered}` : "—"}</strong></div>
     </div>
   </section>
+  ${tiersHTML(Object.fromEntries(Object.entries(d.tiers || {}).map(([c, x]) => [c, x.best])), d.streak || 0, "以上排行榜（含今日挑戰）的成績計算：打完一題或計時模式、正確率 90% 以上、打對 20 個字以上、沒被標成可疑。")}
   ${T.length ? `<section class="band2 board"><h2>給你的建議</h2><p class="hint">把你所有練習（一般模式）加起來看；打完一局的建議只看那一局。</p>
     <ul class="tips">${T.map(([h, b]) => `<li><b>${esc(h)}</b>${esc(b)}</li>`).join("")}</ul></section>` : ""}
   ${questHTML(q)}

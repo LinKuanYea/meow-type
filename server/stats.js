@@ -4,6 +4,8 @@ import { mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { CATS, LENS, CAT_NAME, LEN_NAME, itemOf } from "../shared/bank.js";
+import { MODES, MODE_NAME } from "../shared/modes.js";
+import { tierOf } from "../shared/rank.js";
 import { cleanOutfit } from "../shared/items.js";
 
 let db = null;
@@ -53,6 +55,17 @@ export function initStats(file) {
   // v0.6：管理頁的設定（例如 Google 登入的用戶端），存在資料庫，改了馬上生效，不用重新部署
   db.exec("CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT, updated INTEGER NOT NULL)");
   db.exec("CREATE INDEX IF NOT EXISTS runs_user ON runs(user_id, ts)");
+  // v0.34：每日挑戰。scores.daily＝挑戰的日期（一般成績是 NULL）；daily_plays＝每次打完挑戰（算參加人數、連續天數）；daily_picks＝當天的題目
+  addCol("scores", "daily", "TEXT");
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_plays (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, cid TEXT, user_id INTEGER, cat TEXT, speed REAL, acc REAL, flag TEXT NOT NULL DEFAULT '');
+    CREATE TABLE IF NOT EXISTS daily_picks (day TEXT PRIMARY KEY, spec TEXT NOT NULL, ts INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS daily_plays_day ON daily_plays(day);
+    CREATE INDEX IF NOT EXISTS daily_plays_user ON daily_plays(user_id, day);
+    CREATE INDEX IF NOT EXISTS scores_daily ON scores(daily);
+    CREATE INDEX IF NOT EXISTS scores_user ON scores(user_id, cat);
+    CREATE INDEX IF NOT EXISTS scores_cid ON scores(cid, cat);
+  `);
 }
 
 export function recordVisit(v) {
@@ -68,7 +81,7 @@ export function setSetting(k, v) {
 }
 
 export function recordRun(r, userId = null) {
-  if (!CATS.includes(r.c) || ![...LENS, "drill"].includes(r.l) || !["full", "t60"].includes(r.m) || !["block", "back", "free"].includes(r.rule)) throw new Error("練習紀錄格式不對");
+  if (!CATS.includes(r.c) || ![...LENS, "drill"].includes(r.l) || !MODES.includes(r.m) || !["block", "back", "free"].includes(r.rule)) throw new Error("練習紀錄格式不對");
   db.prepare(`INSERT INTO runs (ts,cid,sid,device,cat,len,mode,rule,ms,correct,keys,errs,acc,speed,width,indent,semi,kase,enter,backs,pastes,bursts,ime,finished,user_id)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     Date.now(), cleanId(r.cid), cleanId(r.sid), cleanDevice(r.device), r.c, r.l, r.m, r.rule,
@@ -129,31 +142,58 @@ export function periodStart(p, now = Date.now()) {
 export const HIDDEN_NAME = "（暱稱不雅，已隱藏）";
 const SHOWN = "(flag='' OR approved=1) AND (user_id IS NULL OR user_id NOT IN (SELECT id FROM users WHERE banned=1))";
 export function board(c, l, m, p, me, limit = 20, meUser = null) {
+  return boardWhere("cat=? AND len=? AND mode=? AND ts>=?", [c, l, m, periodStart(p)], c, me, limit, meUser);
+}
+/** 每日挑戰當天的排行榜（每人只留最好的一次，規則同一般排行榜） */
+export function dailyBoard(day, c, me, limit = 20, meUser = null) {
+  return boardWhere("daily=?", [day], c, me, limit, meUser);
+}
+function boardWhere(where, args, cat, me, limit, meUser) {
   // 登入的人顯示目前的帳號暱稱（改暱稱後排行榜跟著變）；被標記不雅的成績遮住暱稱
   const rows = db.prepare(`SELECT CASE WHEN name_hidden=1 THEN '${HIDDEN_NAME}' ELSE COALESCE((SELECT nick FROM users u WHERE u.id = user_id), name) END AS name,
       speed, acc, rule, cid, ts, id, specs, user_id FROM (
       SELECT *, ROW_NUMBER() OVER (PARTITION BY COALESCE('u' || user_id, cid) ORDER BY speed DESC, ts ASC) rn FROM scores
-      WHERE cat=? AND len=? AND mode=? AND ts>=? AND ${SHOWN})
+      WHERE ${where} AND ${SHOWN})
       WHERE rn=1 ORDER BY speed DESC, ts ASC LIMIT ?`)
-    .all(c, l, m, periodStart(p), limit);
+    .all(...args, limit);
   const parse = (x) => { try { return x ? JSON.parse(x) : null; } catch { return null; } };
   return rows.map((r) => ({ name: r.name, speed: Math.round(r.speed * 10) / 10, acc: Math.round(r.acc * 1000) / 1000, rule: r.rule, login: r.user_id != null,
-    me: (meUser != null && r.user_id === meUser) || (!!me && r.cid === me && (r.user_id == null || r.user_id === meUser)), id: r.id, specs: parse(r.specs) }));
+    me: (meUser != null && r.user_id === meUser) || (!!me && r.cid === me && (r.user_id == null || r.user_id === meUser)), id: r.id, specs: parse(r.specs),
+    tier: limit <= 100 ? tierOf(cat, bestOf(cat, r.user_id, r.cid)) : undefined })); // 段位徽章（算名次用的長名單不用算）
 }
+
+/* ---------- 段位（門檻在 shared/rank.js） ---------- */
+// 算段位的成績＝排行榜上的成績（已經驗算過、正確率 90% 以上、打對 20 字以上），沒被標可疑或管理員放行；每日挑戰也算
+const TIER_OK = "(flag='' OR approved=1) AND acc>=0.9 AND correct>=20";
+/** 一個人（登入的以帳號，沒登入的以瀏覽器編號）在某個題庫的最好速度；沒有回傳 null */
+export function bestOf(cat, userId, cid) {
+  const r = userId != null
+    ? db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id=? AND cat=? AND ${TIER_OK}`).get(userId, cat)
+    : cid ? db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id IS NULL AND cid=? AND cat=? AND ${TIER_OK}`).get(cid, cat) : null;
+  return r?.s ?? null;
+}
+/** 登入的人四個題庫的最好速度與段位：{ cpp: { best, tier }, … } */
+export function userTiers(userId) {
+  return Object.fromEntries(CATS.map((c) => { const best = bestOf(c, userId, null); return [c, { best: best == null ? null : Math.round(best * 10) / 10, tier: tierOf(c, best) }]; }));
+}
+
 /** 所有設定的排行榜：每種「題庫×長度×模式」的前幾名（依題庫、長度、模式排序） */
 export function boards(p, me, limit = 5, meUser = null) {
   const combos = db.prepare(`SELECT DISTINCT cat, len, mode FROM scores WHERE ts>=? AND ${SHOWN}`).all(periodStart(p));
-  const ord = (r) => CATS.indexOf(r.cat) * 100 + LENS.indexOf(r.len) * 10 + (r.mode === "t60" ? 1 : 0);
+  const ord = (r) => CATS.indexOf(r.cat) * 100 + LENS.indexOf(r.len) * 10 + MODES.indexOf(r.mode);
   return combos.sort((a, b) => ord(a) - ord(b)).map((r) => ({ c: r.cat, l: r.len, m: r.mode, rows: board(r.cat, r.len, r.mode, p, me, limit, meUser).map(({ id, ...x }) => x) }));
 }
-/** 存一筆成績；回傳今天的名次（這次比之前好才有名次） */
+/** 存一筆成績；回傳今天的名次（這次比之前好才有名次）。s.daily＝每日挑戰的日期：另外回傳當天挑戰的名次 */
 export function recordScore(s) {
-  const info = db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,specs,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .run(Date.now(), s.cid, s.name, s.c, s.l, s.m, s.rule, s.speed, s.acc, s.correct, s.ms, s.flag || "", s.specs ? JSON.stringify(s.specs) : null, s.userId ?? null);
-  if (s.flag) return { rank: null };
+  const info = db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,specs,user_id,daily) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(s.ts ?? Date.now(), s.cid, s.name, s.c, s.l, s.m, s.rule, s.speed, s.acc, s.correct, s.ms, s.flag || "", s.specs ? JSON.stringify(s.specs) : null, s.userId ?? null, s.daily || null);
+  if (s.flag) return { rank: null, dailyRank: null };
+  const id = Number(info.lastInsertRowid);
   const day = board(s.c, s.l, s.m, "day", s.cid, 1000, s.userId ?? null);
-  const i = day.findIndex((r) => r.id === Number(info.lastInsertRowid));
-  return { rank: i >= 0 ? i + 1 : null };
+  const i = day.findIndex((r) => r.id === id);
+  let dailyRank = null;
+  if (s.daily) { const k = dailyBoard(s.daily, s.c, s.cid, 1000, s.userId ?? null).findIndex((r) => r.id === id); dailyRank = k >= 0 ? k + 1 : null; }
+  return { rank: i >= 0 ? i + 1 : null, dailyRank };
 }
 
 /** 個人頁：只有登入的本人看得到 */
@@ -183,6 +223,8 @@ export function exportAll() {
     scores: db.prepare("SELECT * FROM scores").all(),
     learn: db.prepare("SELECT * FROM learn").all(),
     shares: db.prepare("SELECT id, ts, cid, user_id, name, cat, len, mode, rule, speed, acc, correct, ms, views, accepts, wins, loses FROM shares").all(),
+    daily_plays: db.prepare("SELECT * FROM daily_plays").all(),
+    daily_picks: db.prepare("SELECT * FROM daily_picks").all(),
     users: db.prepare("SELECT id, created, last_login FROM users").all(), // 匯出不含 Google 編號與 email
   };
 }
@@ -221,14 +263,23 @@ export function renderStatsBody() {
   const hard = q(`SELECT cat, len, item, COUNT(*) n, SUM(correct) ok FROM learn WHERE answered=1 GROUP BY cat, len, item HAVING n >= 3 ORDER BY 1.0*ok/n LIMIT 10`);
   const itemName = (c, l, item) => { const k = String(item).split(",")[0], x = itemOf(c, l, /^\d+$/.test(k) ? Number(k) : k); return x && typeof x === "object" ? (x.title || x.t) : esc(item); };
   const tw = (ts) => new Date(ts + TZ).toISOString().slice(5, 16).replace("T", " ");
+  // 每日挑戰：最近 14 天，每天參加人數（打完挑戰的人，登入的以帳號、沒登入的以瀏覽器編號算）、上榜人數
+  const dPlays = q(`SELECT day, COUNT(DISTINCT COALESCE('u' || user_id, cid)) people, COUNT(*) n, SUM(CASE WHEN user_id IS NOT NULL THEN 1 ELSE 0 END) login,
+      AVG(speed) sp, AVG(acc) acc, MAX(cat) cat FROM daily_plays GROUP BY day ORDER BY day DESC LIMIT 14`);
+  const dBoard = Object.fromEntries(q(`SELECT daily d, COUNT(DISTINCT COALESCE('u' || user_id, cid)) n FROM scores WHERE daily IS NOT NULL AND (flag='' OR approved=1) GROUP BY daily`).map((r) => [r.d, r.n]));
+  const dPick = Object.fromEntries(q("SELECT day, spec FROM daily_picks").map((r) => [r.day, r.spec]));
+  const dWhat = (day, cat) => { try { const sp = JSON.parse(dPick[day] || "null"); return sp ? `${CAT_NAME[sp.c] || esc(sp.c)}・${LEN_NAME[sp.l] || esc(sp.l)}` : CAT_NAME[cat] || ""; } catch { return ""; } };
   return `<p class="n">全部匿名。時間是台灣時間。<a href="/admin/export.json">下載全部原始資料（JSON）</a></p>
 <div class="k"><div>登入帳號<b>${one("SELECT COUNT(*) n FROM users").n}</b></div><div>造訪<b>${tot.v}</b></div><div>不同的人<b>${tot.u}</b></div><div>回來第二天以上<b>${ret.back ?? 0}</b></div><div>練完的局數<b>${tot.rf}</b></div><div>中途放棄<b>${tot.ra}</b></div><div>排行榜成績<b>${tot.s}</b></div><div>可疑（沒上榜）<b>${tot.sf}</b></div></div>
 <h2>上課檢查（每天）</h2><p class="n">速度：程式和英文是 WPM，中文是字/分（只算練完的局）。「輸入法沒切」＝打程式或英文時開始選字的局數。</p>
 <div class="wrap">${table(["日期", "局數", "人數", "練完", "C++", "Python", "英文", "中文", "正確率", "擋下貼上", "一次湧進多字", "輸入法沒切", "可疑成績"],
     daily.map((r) => [r.d, r.n, r.u, pct(r.fin), r1(r.cpp), r1(r.py), r1(r.en), r1(r.zh), pct(r.acc), r.pastes, r.bursts, r.ime, flagged[r.d] || 0]))}</div>
+<h2>📅 每日挑戰（最近 14 天）</h2><p class="n">參加＝打完當天的挑戰題（登入的以帳號算，沒登入的以瀏覽器編號算；沒登入又沒同意匿名記錄的不會記到）。上榜＝送出成績、上了當天挑戰排行榜的人數。</p>
+<div class="wrap">${table(["日期", "題目", "參加人數", "打完次數", "登入的次數", "上榜人數", "平均速度", "正確率"],
+    dPlays.map((r) => [r.day, dWhat(r.day, r.cat), r.people, r.n, r.login, dBoard[r.day] || 0, r1(r.sp), pct(r.acc)]))}</div>
 <h2>題庫 × 長度 × 模式</h2><p class="n">每局平均的錯誤次數。</p>
 <div class="wrap">${table(["題庫", "長度", "模式", "局數", "平均速度", "正確率", "平均秒數", "全形半形", "縮排", "分號", "大小寫", "倒退"],
-    byCat.map((r) => [CAT_NAME[r.cat] || esc(r.cat), LEN_NAME[r.len] || esc(r.len), r.mode === "t60" ? "1 分鐘" : "打完一題", r.n, r1(r.sp), pct(r.acc), r1(r.ms / 1000), r1(r.w), r1(r.ind), r1(r.semi), r1(r.k), r1(r.b)]))}</div>
+    byCat.map((r) => [CAT_NAME[r.cat] || esc(r.cat), LEN_NAME[r.len] || esc(r.len), MODE_NAME[r.mode] || esc(r.mode), r.n, r1(r.sp), pct(r.acc), r1(r.ms / 1000), r1(r.w), r1(r.ind), r1(r.semi), r1(r.k), r1(r.b)]))}</div>
 <h2>學一下</h2><p class="n">打完後的教學卡片。「看到」＝結算畫面出現卡片的次數；程式題（句子、整段）有預測輸出，答完或跳過才看得到說明。</p>
 <div class="wrap">${table(["題庫", "長度", "看到", "有預測輸出", "作答", "答對率", "跳過", "有展開說明", "平均展開幾行"],
     learn.map((r) => [CAT_NAME[r.cat] || esc(r.cat), LEN_NAME[r.len] || esc(r.len), r.n, r.quiz, r.ans, r.ans ? pct(r.ok / r.ans) : "—", r.skip, r.anyopen, r1(r.opened)]))}</div>
@@ -240,7 +291,7 @@ export function renderStatsBody() {
 <h2>打錯時的規則</h2><div class="wrap">${table(["規則", "局數", "正確率", "平均速度"], rules.map((r) => [RULE[r.rule] || esc(r.rule), r.n, pct(r.acc), r1(r.sp)]))}</div>
 <h2>裝置</h2><div class="wrap">${table(["裝置", "造訪"], dev.map((r) => [({ desktop: "電腦", tablet: "平板", mobile: "手機" })[r.device] || esc(r.device), r.n]))}</div>
 <h2>最近的排行榜成績</h2><div class="wrap">${table(["時間", "暱稱", "題庫", "長度", "模式", "規則", "速度", "正確率", "狀態"],
-    recent.map((r) => [tw(r.ts), esc(r.name), CAT_NAME[r.cat] || "", LEN_NAME[r.len] || "", r.mode === "t60" ? "1 分鐘" : "打完一題", RULE[r.rule] || "", r1(r.speed), pct(r.acc),
+    recent.map((r) => [tw(r.ts), esc(r.name), CAT_NAME[r.cat] || "", LEN_NAME[r.len] || "", (MODE_NAME[r.mode] || esc(r.mode)) + (r.daily ? "（每日挑戰）" : ""), RULE[r.rule] || "", r1(r.speed), pct(r.acc),
       r.flag ? "可疑：" + r.flag.split(",").map((f) => FLAG[f] || esc(f)).join("、") : "上榜"]))}</div>
 `;
 }
