@@ -1,6 +1,6 @@
 // 喵打：前端
 import "/online.js";
-import { BANK, CAT_NAME, LEN_NAME, CODE_UNITS, randomSpec, textOf } from "/shared/bank.js";
+import { CAT_NAME, LEN_NAME, CODE_UNITS, randomSpec, textOf, RANGES, RANGE_NAME, rangeOf, setNewsSource, newsKeysOf } from "/shared/bank.js";
 import { learnCard } from "/learn.js";
 import { ME, loadMe, onLogin, loginHint, nickField, bannedNote, askLogin } from "/account.js";
 import { catSVG, dressedSVG } from "/cat.js";
@@ -35,7 +35,7 @@ function post(path, body) {
 }
 
 // 打錯時一律「要倒退修」（v0.13 起只剩這一種，林老師 11-27 決定）
-const S = Object.assign({ cat: "cpp", len: "para", mode: "full", unit: "" }, store.get("mt-settings", {}), { rule: "back" });
+const S = Object.assign({ cat: "cpp", len: "para", mode: "full", unit: "", range: "all" }, store.get("mt-settings", {}), { rule: "back" });
 const isCode = () => S.cat === "cpp" || S.cat === "py";
 const timed = () => S.mode === "t60" && !R.drill;
 const txt = $("#txt"), ta = $("#ta"), box = $("#box"), comp = $("#comp");
@@ -61,6 +61,50 @@ setCat(me, 0, 0); setCat(gh, 1, 0);
 function placeCat(el, p) { const w = $("#track").clientWidth - 64 - 36; el.style.left = 6 + Math.max(0, Math.min(1, p)) * w + "px"; }
 function trip() { me.classList.remove("trip"); void me.offsetWidth; me.classList.add("trip"); }
 
+/* ---------- 冒險模式的內容（英文字表、每日新聞、人物誌）：選到才載入 ---------- */
+// 字表 1 MB 多，只有選英文單詞、句子才載入；新聞從伺服器拿（伺服器已經擋掉未來的日期和管理頁下架的）
+const NEWS = new Map(); // 新聞 key → 新聞
+let newsPool = []; // 可以抽的新聞 key（/api/practice-news：最新的幾十篇）
+setNewsSource({ get: (k) => NEWS.get(k) || null, keys: () => newsPool });
+const loading = {};
+const loadOnce = (name, fn) => (loading[name] ||= fn().catch(() => { delete loading[name]; }));
+const loadVocab = () => loadOnce("v", () => import(`/shared/bank-vocab.js?v=${VERSION}`));
+const loadPeople = () => loadOnce("p", () => import(`/shared/bank-people.js?v=${VERSION}`));
+const loadNewsPool = () => (online ? loadOnce("n", async () => {
+  const r = await fetch("/api/practice-news"); if (!r.ok) throw new Error("讀不到新聞");
+  const list = await r.json(); for (const n of list) NEWS.set(n.key, n); newsPool = list.map((n) => n.key);
+}) : Promise.resolve());
+/** 挑戰、分享連結裡比較舊的新聞（不在 newsPool 裡）：一篇一篇拿；下架的拿不到，就當作題目對不上 */
+const loadNews = (keys) => Promise.all(keys.filter((k) => !NEWS.has(k) && online).map(async (k) => {
+  try { const r = await fetch("/api/news/" + k); if (r.ok) NEWS.set(k, await r.json()); } catch {}
+}));
+/** 這個設定（題庫、長度、範圍）要用到的來源 */
+function sourcesFor(c, l, range) {
+  const r = rangeOf(c, l, range), out = [];
+  if (c === "en" && l !== "para" && r !== "orig") out.push(loadVocab());
+  if (c === "en" && l === "para" && r !== "orig") out.push(loadNewsPool());
+  if (c === "zh" && l !== "word") out.push(loadPeople());
+  return Promise.all(out);
+}
+/** 題目規格用到的來源（挑戰、分享連結） */
+function sourcesForSpecs(specs) {
+  const ks = specs.flatMap((x) => (Array.isArray(x?.i) ? x.i : [])).map(String), out = [loadNews(newsKeysOf(specs))];
+  if (ks.some((k) => /^vx?:/.test(k))) out.push(loadVocab());
+  if (ks.some((k) => /^ps?:/.test(k))) out.push(loadPeople());
+  return Promise.all(out);
+}
+/** 載入要用的來源再隨機出一題（載入超過一下子就先顯示「載入題庫中」）；extra：另外要等的（挑戰的題目）。被後來的設定蓋掉就回傳 false */
+let startTok = 0;
+async function start(extra) {
+  const tok = ++startTok;
+  const wait = setTimeout(() => { if (tok !== startTok) return; abandon(); cancelAnimationFrame(raf); R = null; txt.textContent = "載入題庫中…"; }, 120);
+  await Promise.all([sourcesFor(S.cat, S.len, S.range), extra]);
+  clearTimeout(wait);
+  if (tok !== startTok) return false;
+  newRun();
+  return true;
+}
+
 /* ---------- 最佳紀錄（這台電腦） ---------- */
 const pbKey = () => `mt-pb-${S.cat}-${S.len}-${S.mode}`;
 
@@ -80,7 +124,7 @@ function newRun(text, drill, spec) {
   abandon();
   cancelAnimationFrame(raf);
   if (drill) spec = null;
-  else { if (!spec) { spec = randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : ""); lastSpec = spec; } text = textOf(spec); }
+  else { if (!spec) { spec = randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : "", S.range); lastSpec = spec; } text = textOf(spec); }
   R = { ty: null, specs: spec ? [spec] : [], spec0: spec, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(), null), rival: drill ? null : rival };
   // 灰貓：挑戰對手的速度，沒有的話用這台電腦的最佳紀錄。速度換算成每分鐘打對幾個字元（WPM × 5）
   // 從分享連結挑戰：1 分鐘模式照對方的題目順序出
@@ -120,7 +164,7 @@ function event(ev) {
 }
 function chunkDone(ty) {
   if (timed()) {
-    const spec = R.queue.length ? R.queue.shift() : randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : ""); lastSpec = spec; R.specs.push(spec);
+    const spec = R.queue.length ? R.queue.shift() : randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : "", S.range); lastSpec = spec; R.specs.push(spec);
     ty.setText(textOf(spec)); build();
     return;
   }
@@ -299,11 +343,14 @@ $("#blist").addEventListener("click", (e) => {
 
 /* ---------- 挑戰：用跟對方一樣的設定打，跑道上的灰貓換成對方的速度 ---------- */
 let rival = null; // { name, speed, c, l, m, rule }
-function challenge(r) {
+async function challenge(r) {
   Object.assign(S, { cat: r.c, len: r.l, mode: r.m, unit: "" });
   store.set("mt-settings", S); syncSeg(); syncUnit();
-  // 有存題目就打對方那一題（1 分鐘模式照對方的題目順序）；舊成績沒存題目就隨機出
-  const specs = Array.isArray(r.specs) && r.specs.length && r.specs.every((x) => x && x.c === r.c && x.l === r.l && textOf(x)) ? r.specs : null;
+  // 有存題目就打對方那一題（1 分鐘模式照對方的題目順序）；舊成績沒存題目（或那篇新聞下架了）就隨機出
+  const all = Array.isArray(r.specs) ? r.specs : [];
+  rival = null;
+  if (!(await start(sourcesForSpecs(all)))) return;
+  const specs = all.length && all.every((x) => x && x.c === r.c && x.l === r.l && textOf(x)) ? all : null;
   rival = { name: r.name, speed: r.speed, me: r.me, c: r.c, l: r.l, m: r.m, specs };
   if (specs) newRun(null, false, { ...specs[0] }); else newRun();
   loadBoard();
@@ -327,7 +374,7 @@ document.querySelectorAll(".opts .seg").forEach((g) => g.addEventListener("click
   const b = e.target.closest("button"); if (!b || S[g.dataset.k] === b.dataset.v) return;
   S[g.dataset.k] = b.dataset.v; store.set("mt-settings", S); syncSeg(); syncUnit();
   rival = null;
-  newRun(); loadBoard();
+  start(); loadBoard();
 }));
 addEventListener("resize", () => { if (R) { paint(); updLive(); } });
 addEventListener("pagehide", () => { abandon(); flushLearn(); });
@@ -335,6 +382,7 @@ addEventListener("pagehide", () => { abandon(); flushLearn(); });
 /* 單元（程式題才有） */
 const unitSel = $("#unit");
 function syncUnit() {
+  syncRange();
   const show = isCode();
   unitSel.closest(".grp").hidden = !show;
   if (!show) return;
@@ -343,6 +391,17 @@ function syncUnit() {
   unitSel.innerHTML = `<option value="">全部單元</option>` + units.map((u) => `<option${u === S.unit ? " selected" : ""}>${u}</option>`).join("");
 }
 unitSel.addEventListener("change", () => { S.unit = unitSel.value; store.set("mt-settings", S); rival = null; newRun(); });
+
+/* 範圍（英文才有）：只影響抽題，排行榜照樣是「題庫 × 長度 × 模式」 */
+const rangeSel = $("#range");
+function syncRange() {
+  const show = S.cat === "en";
+  rangeSel.closest(".grp").hidden = !show;
+  if (!show) return;
+  const cur = rangeOf(S.cat, S.len, S.range);
+  rangeSel.innerHTML = RANGES[S.len].map((r) => `<option value="${r}"${r === cur ? " selected" : ""}>${RANGE_NAME[r]}</option>`).join("");
+}
+rangeSel.addEventListener("change", () => { S.range = rangeSel.value; store.set("mt-settings", S); rival = null; start(); });
 
 /* ---------- 同意說明 ---------- */
 function showConsent() { $("#consent").hidden = false; $("#cYes").focus(); }
@@ -372,13 +431,19 @@ async function openChallenge() {
   $("#chalBody").innerHTML = `<p>${esc(sh.name)} 在「${setText(sh)}」打出 <b>${Math.round(sh.speed)} ${unitOf(sh.c)}</b>，正確率 ${Math.round(sh.acc * 100)}%。接受挑戰就會打同一題，跑道上的灰貓用 ${esc(sh.name)} 的速度跑。</p><img id="chalImg" alt="${esc(sh.name)} 的成績圖片">`;
   box.hidden = false; $("#chalGo").focus();
   drawResultImage({ ...sh, url: null }).then((b) => { const img = $("#chalImg"); if (img) img.src = URL.createObjectURL(b); });
-  $("#chalGo").onclick = () => {
+  $("#chalGo").onclick = async () => {
     box.hidden = true;
     post(`/api/share/${sh.id}/accept`, {});
     Object.assign(S, { cat: sh.c, len: sh.l, mode: sh.m, unit: "" });
     store.set("mt-settings", S); syncSeg(); syncUnit();
-    rival = { name: sh.name, speed: sh.speed, c: sh.c, l: sh.l, m: sh.m, share: sh.id, specs: sh.specs };
-    newRun(null, false, { ...sh.specs[0] }); loadBoard();
+    rival = null;
+    if (!(await start(sourcesForSpecs(sh.specs)))) return;
+    // 題目找不到（那篇新聞被管理頁下架了）：換一題，照樣跟他比速度
+    const specs = sh.specs.every(textOf) ? sh.specs : null;
+    if (!specs) toast("這個挑戰的題目已經下架，換一題跟他比速度");
+    rival = { name: sh.name, speed: sh.speed, c: sh.c, l: sh.l, m: sh.m, share: sh.id, specs };
+    if (specs) newRun(null, false, { ...specs[0] }); else newRun();
+    loadBoard();
   };
 }
 $("#chalNo").onclick = () => { $("#chal").hidden = true; ta.focus(); };
@@ -401,7 +466,7 @@ $("#newver").onclick = () => location.reload();
 setInterval(checkVersion, 60000);
 
 /* ---------- 開始 ---------- */
-syncSeg(); syncUnit(); newRun(); loadBoard();
+syncSeg(); syncUnit(); start(); loadBoard();
 loadMe().then(() => { loadBoard(); loadOutfit(); if (consent !== null && !shareId) askLogin(); });
 // 登入或登出後：排行榜的「你」要重新判斷，結算畫面的登入提示拿掉、暱稱帶入
 onLogin(() => {

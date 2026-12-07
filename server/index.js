@@ -6,10 +6,12 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATS, LENS, CAT_NAME, LEN_NAME, textOf } from "../shared/bank.js";
+import { CATS, LENS, CAT_NAME, LEN_NAME, textOf, setNewsSource } from "../shared/bank.js";
+import "../shared/bank-vocab.js"; // 一般模式的英文單詞、句子（英文島字表）
+import "../shared/bank-people.js"; // 一般模式的中文句子、整段（中文島人物誌）
 import { replay, unitOf } from "../shared/judge.js";
 import { handleAdmin } from "./admin.js";
-import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview } from "./quest.js";
+import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview } from "./quest.js";
 import { initDen, denState, denBuy, denSave } from "./den.js";
 import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
@@ -39,6 +41,14 @@ initCustom();
 initVocab();
 initBoss();
 initVlinks();
+// 一般模式的英文整段：每日新聞（getNews 已經擋掉未來的日期和管理頁下架的）
+setNewsSource({ get: (k) => getNews(k), keys: () => newsIndex().map((n) => n.key) });
+/** 一般模式要抽的新聞（最新的 PRACTICE_NEWS 篇；更早的新聞編號照樣認得，挑戰、分享連結打得開） */
+const PRACTICE_NEWS = 30;
+function practiceNews() {
+  return newsIndex().slice(0, PRACTICE_NEWS).map((n) => getNews(n.key)).filter(Boolean)
+    .map(({ key, date, title, topic, paras, vocab, sources }) => ({ key, date, title, topic, paras, vocab, sources }));
+}
 
 /* ---------- Node 版本檢查（2026-10-21 資安更新） ---------- */
 const PATCHED = { 22: [22, 23, 4], 24: [24, 22, 1], 26: [26, 12, 1] };
@@ -86,6 +96,7 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/boss") return json(res, 200, bossState(currentUser(req)));
     if (url.pathname === "/api/quest") return json(res, 200, advState(currentUser(req)));
     if (url.pathname === "/api/news") return json(res, 200, newsOverview(currentUser(req)));
+    if (url.pathname === "/api/practice-news") return json(res, 200, practiceNews());
     const vm = /^\/api\/vlink\/([0-9A-Za-z]{8})$/.exec(url.pathname);
     if (vm) { const v = getVlink(vm[1]); return v ? json(res, 200, v) : json(res, 404, { error: "這個影片連結不存在或已經過期（7 天）" }); }
     const setM = /^\/api\/set\/([0-9A-Za-z]{6})(\/board)?$/.exec(url.pathname);

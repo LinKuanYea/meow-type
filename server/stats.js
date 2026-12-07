@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
-import { BANK, CATS, LENS, CAT_NAME, LEN_NAME } from "../shared/bank.js";
+import { CATS, LENS, CAT_NAME, LEN_NAME, itemOf } from "../shared/bank.js";
 import { cleanOutfit } from "../shared/items.js";
 
 let db = null;
@@ -79,7 +79,7 @@ export function recordRun(r, userId = null) {
 /** 「學一下」卡片的使用情形：有沒有作答預測輸出、答對、跳過、展開幾行說明 */
 export function recordLearn(r, userId = null) {
   if (!CATS.includes(r.c) || !LENS.includes(r.l)) throw new Error("學一下紀錄格式不對");
-  const item = typeof r.item === "string" && /^[0-9,]{1,60}$/.test(r.item) ? r.item : null;
+  const item = typeof r.item === "string" && /^[0-9a-z:,-]{1,400}$/.test(r.item) ? r.item : null; // 原本的編號是數字；v0.32 起有 "v:12"、"n:2026-12-07-1:0" 這種
   db.prepare("INSERT INTO learn (ts,cid,sid,cat,len,item,quiz,answered,correct,skipped,opened,user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
     .run(Date.now(), cleanId(r.cid), cleanId(r.sid), r.c, r.l, item, r.quiz ? 1 : 0, r.answered ? 1 : 0, r.correct ? 1 : 0, r.skipped ? 1 : 0, int(r.opened, 500), userId);
 }
@@ -219,7 +219,7 @@ export function renderStatsBody() {
   const learn = q(`SELECT cat, len, COUNT(*) n, SUM(quiz) quiz, SUM(answered) ans, SUM(correct) ok, SUM(skipped) skip,
       AVG(opened) opened, SUM(CASE WHEN opened>0 THEN 1 ELSE 0 END) anyopen FROM learn GROUP BY cat, len ORDER BY cat, len`);
   const hard = q(`SELECT cat, len, item, COUNT(*) n, SUM(correct) ok FROM learn WHERE answered=1 GROUP BY cat, len, item HAVING n >= 3 ORDER BY 1.0*ok/n LIMIT 10`);
-  const itemName = (c, l, item) => { const x = BANK[c]?.[l]?.[Number(String(item).split(",")[0])]; return x && typeof x === "object" ? (x.title || x.t) : esc(item); };
+  const itemName = (c, l, item) => { const k = String(item).split(",")[0], x = itemOf(c, l, /^\d+$/.test(k) ? Number(k) : k); return x && typeof x === "object" ? (x.title || x.t) : esc(item); };
   const tw = (ts) => new Date(ts + TZ).toISOString().slice(5, 16).replace("T", " ");
   return `<p class="n">全部匿名。時間是台灣時間。<a href="/admin/export.json">下載全部原始資料（JSON）</a></p>
 <div class="k"><div>登入帳號<b>${one("SELECT COUNT(*) n FROM users").n}</b></div><div>造訪<b>${tot.v}</b></div><div>不同的人<b>${tot.u}</b></div><div>回來第二天以上<b>${ret.back ?? 0}</b></div><div>練完的局數<b>${tot.rf}</b></div><div>中途放棄<b>${tot.ra}</b></div><div>排行榜成績<b>${tot.s}</b></div><div>可疑（沒上榜）<b>${tot.sf}</b></div></div>

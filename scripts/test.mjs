@@ -4,7 +4,10 @@ import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, copyFileSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BANK, CATS, LENS, textOf, randomSpec, itemText, itemsOf } from "../shared/bank.js";
+import { BANK, CATS, LENS, textOf, randomSpec, itemText, itemsOf, itemOf, poolOf, RANGES, rangeOf, setNewsSource, newsKeysOf } from "../shared/bank.js";
+import { VOCAB_POOL_SIZE } from "../shared/bank-vocab.js";
+import { PEOPLE_POOL_SIZE, zhSentences } from "../shared/bank-people.js";
+import { PEOPLE } from "../shared/people.js";
 import { CODE } from "../shared/bank-code.js";
 import { Typist, replay, summarize, MAX_AHEAD } from "../shared/judge.js";
 import { analyze, tips, classify, drillText } from "../shared/analyze.js";
@@ -206,7 +209,58 @@ if (existsSync(path.join(ROOT, "content/en"))) {
 }
 for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++) {
   const sp = randomSpec(c, l, null);
-  ok(sp.i.every((k) => !BANK[c][l][k].retired), `不出已退休的題目 ${c}/${l}`);
+  ok(sp.i.every((k) => !itemOf(c, l, k).retired), `不出已退休的題目 ${c}/${l}`);
+}
+
+/* ---------- 一般模式接上冒險模式的內容（英文字表、每日新聞、人物誌） ---------- */
+{
+  // 舊的整數編號完全不變（和 content/text-bank.lock.json 一致）
+  const lockF = path.join(ROOT, "content/text-bank.lock.json");
+  if (existsSync(lockF)) {
+    const lock = JSON.parse(readFileSync(lockF, "utf8"));
+    for (const c of ["en", "zh"]) for (const l of LENS) ok(lock[`${c}.${l}`].every((t, k) => itemText(itemOf(c, l, k)) === t), `舊的題目編號不變 ${c}/${l}`);
+  }
+  eq(textOf({ c: "en", l: "sent", i: [0] }), itemText(BANK.en.sent[0]), "舊的整數編號照樣找得到");
+  // 英文單詞、句子：字表，可以選範圍
+  const V = new Map(VOCAB.map((v) => [v.id, v])), retired = VOCAB.filter((v) => v.retired);
+  ok(retired.length > 0, "字表有 retired 的字（測試用）");
+  for (const l of ["word", "sent"]) for (const r of RANGES[l]) for (let n = 0; n < 15; n++) {
+    const sp = randomSpec("en", l, null, Math.random, "", r), t = textOf(sp);
+    ok(typeof t === "string" && /^[\x20-\x7e]+$/.test(t), `英文 ${l} 範圍 ${r} 能出題、只有半形字元`);
+    if (/^lv\d$/.test(r)) ok(sp.i.every((k) => typeof k === "string" && ((V.get(+k.split(":")[1]).lv ?? 0) === +r[2])), `英文 ${l} 選 ${r}：只出那一級的字`);
+    if (r === "orig") ok(sp.i.every(Number.isInteger), `英文 ${l} 選原本的題目：只出原本的`);
+    ok(sp.i.every((k) => Number.isInteger(k) || (l === "word" ? /^v:\d+$/ : /^vx:\d+$/).test(k)), `英文 ${l} 的編號格式`);
+  }
+  ok(VOCAB_POOL_SIZE.word.all.length > 6000 && VOCAB_POOL_SIZE.sent.lv1.length > 900, "字表的單字、例句都接上了");
+  for (const v of retired) {
+    ok(!poolOf("en", "word", "all").includes("v:" + v.id) && !poolOf("en", "sent", "all").includes("vx:" + v.id), `retired 的字不會被抽到：${v.id}`);
+    ok(itemOf("en", "word", "v:" + v.id)?.t === v.t, `retired 的字編號還找得到（舊連結）：${v.id}`);
+  }
+  ok(!poolOf("en", "sent", "all").some((k) => typeof k === "string" && retired.some((v) => new RegExp(`\\b${v.t}\\b`, "i").test(itemOf("en", "sent", k).t))), "例句裡有 retired 的字也不抽");
+  // 編號穩定、可以反查
+  const w1 = VOCAB.find((v) => v.id === 100);
+  eq([itemOf("en", "word", "v:100").t, itemOf("en", "sent", "vx:100").t], [w1.t, w1.ex], "v:、vx: 用字表的 id 反查");
+  eq([itemOf("en", "sent", "v:100"), itemOf("en", "word", "vx:100"), itemOf("en", "word", "v:abc"), itemOf("en", "word", "v:999999"), itemOf("zh", "word", "v:100"), itemOf("en", "word", "x".repeat(80))], Array(6).fill(undefined), "前綴和題庫、長度對不上、亂寫的編號：找不到");
+  ok(textOf({ c: "en", l: "word", i: [0, 1, 2, 3, 4, 5, 6, "v:1", "v:2", "v:3", "v:4", "v:5", "v:6", "v:7", "v:8"] }) !== null, "英文單詞可以混原本的題目和字表");
+  // 中文：人物誌的段落與句子
+  ok(PEOPLE_POOL_SIZE.para >= 10 && PEOPLE_POOL_SIZE.sent >= 30, "人物誌的段落、句子接上了 " + JSON.stringify(PEOPLE_POOL_SIZE));
+  for (const l of ["sent", "para"]) for (let n = 0; n < 30; n++) {
+    const sp = randomSpec("zh", l, null), t = textOf(sp);
+    ok(typeof t === "string" && !/[,.;:!?A-Za-z\s]/.test(t) && /[。！？」]$/.test(t), `中文 ${l} 能出題、標點全形 ${t?.slice(0, 10)}`);
+  }
+  const mz = PEOPLE["zh-1-1"];
+  eq([itemOf("zh", "para", "p:zh-1-1:1").t, itemOf("zh", "sent", "ps:zh-1-1:0:2").t, itemOf("zh", "para", "p:zh-1-1:1").person.name], [mz.paras[1], zhSentences(mz.paras[0])[2], "孟子"], "p:、ps: 用人物 id 和段、句反查");
+  eq([itemOf("zh", "para", "p:zh-9-9:0"), itemOf("zh", "para", "p:zh-1-1:9"), itemOf("zh", "sent", "ps:zh-1-1:0:99")], [undefined, undefined, undefined], "不存在的人物、段、句：找不到");
+  ok(poolOf("zh", "sent").filter((k) => typeof k === "string").every((k) => { const t = itemOf("zh", "sent", k).t; return t.length >= 12 && (t.match(/「/g) || []).length === (t.match(/」/g) || []).length; }), "人物誌的句子：12 字以上、引號成對");
+  // 每日新聞：只出 get 拿得到的（伺服器的 getNews 會擋掉未來的日期和下架的；這裡用假的來源）
+  const FN = { "2026-12-01-1": { key: "2026-12-01-1", paras: ["One two three.", "Four five six."], vocab: [] }, "2099-01-01-1": { key: "2099-01-01-1", paras: ["Future story."], vocab: [] } };
+  setNewsSource({ get: (k) => (k.startsWith("2099") ? null : FN[k] || null), keys: () => Object.keys(FN) });
+  const np = poolOf("en", "para", "news");
+  eq(np, ["n:2026-12-01-1:0", "n:2026-12-01-1:1"], "新聞：只抽拿得到的（未來的、下架的不抽）");
+  eq([textOf({ c: "en", l: "para", i: ["n:2026-12-01-1:1"] }), textOf({ c: "en", l: "para", i: ["n:2099-01-01-1:0"] }), textOf({ c: "en", l: "para", i: ["n:2026-12-01-1:5"] })], ["Four five six.", null, null], "n: 用新聞 key 和段反查");
+  ok(poolOf("en", "para", "all").length === BANK.en.para.length + 2 && poolOf("en", "para", "orig").every(Number.isInteger), "英文整段：全部＝原本＋新聞；選原本的題目只出原本的");
+  eq(newsKeysOf([{ c: "en", l: "para", i: ["n:2026-12-01-1:0"] }, { c: "en", l: "para", i: [1] }]), ["2026-12-01-1"], "找出規格用到的新聞");
+  eq([rangeOf("en", "para", "lv3"), rangeOf("zh", "sent", "lv3"), rangeOf("en", "word", "lv3")], ["all", "all", "lv3"], "範圍只有英文、對應的長度才算數");
 }
 {
   const spec = { c: "cpp", l: "para", i: [BANK.cpp.para.findIndex((x) => x.id === "cpp-bubble")] }, text = textOf(spec);
@@ -325,6 +379,11 @@ for (const f of readdirSync(path.join(ROOT, "shared/news"))) copyFileSync(path.j
       vocab: [{ w: "morning", pos: "n.", zh: "早上", lv: 1 }], questions: [{ q: "Who reads?", options: ["Cats", "Dogs", "Fish", "Birds"], answer: 0, why: "貓" }], sources: [{ name: "Test", url: "https://example.com/" }] }));
     idx.unshift({ key, date: NT, title: "測試新聞 " + k, topic: topics[k - 1], chars: paras.join("").length });
   }
+  // 明天的新聞（還不能出現）
+  const FUT = addDays(NT, 1) + "-1", fp = ["Tomorrow story is not ready yet. Cats wait for the morning paper."];
+  writeFileSync(path.join(newsDir, FUT + ".json"), JSON.stringify({ key: FUT, date: addDays(NT, 1), title: "明天的新聞", topic: "測試", paras: fp,
+    vocab: [{ w: "morning", pos: "n.", zh: "早上", lv: 1 }], questions: [{ q: "Who waits?", options: ["Cats", "Dogs", "Fish", "Birds"], answer: 0, why: "貓" }], sources: [{ name: "Test", url: "https://example.com/" }] }));
+  idx.unshift({ key: FUT, date: addDays(NT, 1), title: "明天的新聞", topic: "測試", chars: fp.join("").length });
   writeFileSync(path.join(newsDir, "index.json"), JSON.stringify(idx));
 }
 const srv = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(ROOT, "server/index.js")], {
@@ -337,6 +396,11 @@ const base = await new Promise((resolve, reject) => {
   srv.stdout.on("data", (d) => { log += d; const m = /http:\/\/127\.0\.0\.1:(\d+)/.exec(log); if (m) { clearTimeout(to); resolve(`http://127.0.0.1:${m[1]}`); } });
 });
 const get = (p, h) => fetch(base + p, { headers: h });
+// 測試這邊也登記測試用的新聞（和伺服器同一個資料夾；未來的日期不算），才算得出題目文字
+setNewsSource({ get: (k) => { const f = path.join(newsDir, k + ".json"); return existsSync(f) && k.slice(0, 10) <= NT ? JSON.parse(readFileSync(f, "utf8")) : null; }, keys: () => [] });
+const textOfSrv = (sp) => textOf(sp);
+/** 中文：每個字先組字再送出（像注音輸入法） */
+function zhEvents(text) { const ev = []; let t = 0; for (const ch of text) { ev.push([(t += 300 + (t % 7) * 40), "c"], [(t += 250 + (t % 5) * 30), "i", ch, 1]); } return ev; }
 const postJ = (p, b) => fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 try {
   const home = await get("/"); const html = await home.text();
@@ -535,6 +599,12 @@ try {
   eq((await get("/api/news/2026-11-27")).status, 200, "恢復後看得到");
   ok((await post("/admin/news", `key=${NT}-3&action=hide`, AC2)).headers.get("location").includes("m=newshid"), "下架其中一篇");
   ok((await get(`/api/news/${NT}-3`)).status === 404 && (await get(`/api/news/${NT}-2`)).status === 200, "下架一篇不影響同一天的其他篇");
+  {
+    const t3 = { c: "en", l: "para", i: [`n:${NT}-3:0`] }, tx = (await (await get(`/api/news/${NT}-2`)).json()).paras[0].replace("story 2", "story 3");
+    const ev3 = human([tx], { seed: 23 }).evs, r3 = replay({ texts: [tx], rule: "back", cat: "en", events: ev3, limitMs: null });
+    eq((await postJ("/api/score", { cid: "e".repeat(24), name: "新題貓", c: "en", l: "para", m: "full", rule: "back", specs: [t3], events: ev3, ms: r3.sum.ms, speed: r3.sum.speed })).status, 400, "下架的新聞：一般模式也不收成績");
+    ok(!(await (await get("/api/practice-news")).json()).some((n) => n.key === NT + "-3"), "下架的新聞：一般模式不會抽到");
+  }
   ok(!(await (await fetch(base + "/api/news")).json()).list.some((n) => n.key === NT + "-3"), "列表也不顯示下架的那篇");
   ok((await post("/admin/news", `key=${NT}-3&action=show`, AC2)).headers.get("location").includes("m=newsshow"), "恢復那一篇");
   // 老師自訂題組
@@ -861,6 +931,36 @@ try {
   const sB = await (await fetch(base + `/api/set/${setId}/board`, { headers: XAV })).json();
   ok(sB.length === 1 && sB[0].me, "題組排行榜");
   eq([(await get("/api/set/zzzzzz")).status, (await get("/api/set/abc")).status], [404, 404], "不存在的題組");
+  // 一般模式的新來源：伺服器用編號找回題目文字驗算
+  {
+    const pn = await (await get("/api/practice-news")).json();
+    ok(Array.isArray(pn) && pn.some((n) => n.key === NT + "-1" && n.paras.length) && !pn.some((n) => n.date > NT), "一般模式的新聞：有今天的、沒有明天的");
+    const sendNew = async (c, l, specs, path = "/api/score", extra = {}) => {
+      const texts = specs.map(textOfSrv);
+      const ev = c === "zh" ? zhEvents(texts[0]) : human(texts, { seed: 21 }).evs;
+      const rr = replay({ texts, rule: "back", cat: c, events: ev, limitMs: null });
+      return postJ(path, { cid: "e".repeat(24), name: "新題貓", c, l, m: "full", rule: "back", specs, events: ev, ms: rr.sum?.ms, speed: rr.sum?.speed, ...extra });
+    };
+    const nSpec = { c: "en", l: "para", i: [`n:${NT}-1:0`] };
+    const ns = await (await sendNew("en", "para", [nSpec])).json();
+    ok(ns.ok && !ns.flagged, "新聞段落的成績：驗算通過 " + JSON.stringify(ns));
+    const nb = await (await get("/api/board?c=en&l=para&m=full&p=all")).json();
+    ok(nb.some((r) => r.name === "新題貓" && JSON.stringify(r.specs) === JSON.stringify([nSpec])), "排行榜存新聞的編號（挑戰他用）");
+    const nsh = await (await sendNew("en", "para", [nSpec], "/api/share", { name: "新聞貓" })).json();
+    ok(nsh.ok && (await (await get("/api/share/" + nsh.id)).json()).specs[0].i[0] === `n:${NT}-1:0`, "分享連結存新聞的編號");
+    const nv = await (await sendNew("en", "para", [nSpec], "/api/vlink", { kind: "practice" })).json();
+    ok(nv.ok && (await (await get("/api/vlink/" + nv.id)).json()).texts[0] === textOfSrv(nSpec), "新聞段落可以做影片連結");
+    eq((await sendNew("en", "para", [{ c: "en", l: "para", i: [`n:${NT}-1:0`] }], "/api/score", { specs: [{ c: "en", l: "para", i: [`n:${addDays(NT, 1)}-1:0`] }] })).status, 400, "明天的新聞：伺服器不收");
+    const wSpec = { c: "en", l: "word", i: [0, "v:100", "v:200", "v:300", "v:400", "v:500", "v:600", "v:700", "v:800", "v:900", "v:1000", "v:1100", "v:1200", "v:1300", "v:1400"] };
+    ok((await (await sendNew("en", "word", [wSpec])).json()).ok, "字表單字的成績：驗算通過");
+    ok((await (await sendNew("en", "sent", [{ c: "en", l: "sent", i: ["vx:1234"] }])).json()).ok, "字表例句的成績：驗算通過");
+    ok((await (await sendNew("en", "word", [{ ...wSpec, i: [...wSpec.i.slice(0, 14), "v:314"] }])).json()).ok, "retired 的字：舊的編號照樣能驗算（只是不再抽到）");
+    const zs = poolOf("zh", "sent").find((k) => typeof k === "string" && itemOf("zh", "sent", k).t.length >= 25);
+    ok((await (await sendNew("zh", "sent", [{ c: "zh", l: "sent", i: [zs] }])).json()).ok, "人物誌句子的成績：驗算通過 " + zs);
+    ok((await (await sendNew("zh", "para", [{ c: "zh", l: "para", i: ["p:zh-1-2:0"] }])).json()).ok, "人物誌段落的成績：驗算通過");
+    eq((await sendNew("en", "para", [nSpec], "/api/score", { specs: [{ c: "en", l: "para", i: ["vx:1234"] }] })).status, 400, "前綴和長度對不上：不收");
+    eq((await postJ("/api/learn", { cid, sid, c: "en", l: "para", item: `n:${NT}-1:0` })).status, 204, "學一下紀錄收新的編號");
+  }
   // 影片連結（電腦打完、手機掃 QR code 做影片）
   ok(["/qr.js", "/vidui.js", "/v.js"].every(Boolean) && (await get("/qr.js")).status === 200 && (await get("/vidui.js")).status === 200 && (await get("/v.js")).status === 200, "影片連結的程式");
   const vq = await (await xAdvpost("/api/vlink", { kind: "quest", level: "cpp-1-1", rule: "back", events: xFast("cpp-1-1") }, XAV)).json();
