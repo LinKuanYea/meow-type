@@ -413,3 +413,7 @@ td.stars{color:#e0a31a;letter-spacing:1px}
 details.chap>summary{cursor:pointer;list-style:none}details.chap>summary h3{display:inline}
 details.chap>summary::before{content:"▸ ";color:var(--gin)}details.chap[open]>summary::before{content:"▾ "}
 .vocab tr.miss td{color:var(--bad)}
+
+#txt .hid.tip{color:var(--accent,#e07b1a);text-decoration:underline dotted}
+.vprompt kbd{border:1px solid #c9b8a3;border-bottom-width:2px;border-radius:4px;padding:0 .3em;font-size:.85em;background:#fff}
+.vprompt .vtip{font-size:.85em;padding:.05em .6em;margin:0 .2em;min-height:0;line-height:1.5}

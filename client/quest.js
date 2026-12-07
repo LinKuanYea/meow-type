@@ -326,7 +326,17 @@ const TB = TypeBox({ box: $("#box"), txt: $("#txt"), ta: $("#ta"), comp: $("#com
   escape: () => play(R.lv, R.seg),
   ime: () => { if (!R.ime) toast("輸入法在中文模式，請切到英數"); R.ime = (R.ime || 0) + 1; },
   mask: (i) => !!R?.lv.vocab && R.seg > 0 && hiddenAt(R.ty.text, i), // 英文島第 2、3 段：只給首尾字母
+  reveal: (i) => !!R && R.ty.keys.some((k) => k.chunk === R.ty.chunk && k.i === i && !k.ok && !k.after), // 這個字母打錯過或按過提示
+  tab: () => vocabHint(),
 });
+/** 英文島提示：亮出下一個字母（算一次錯，這個字會收進錯字本） */
+function vocabHint() {
+  if (!R?.lv.vocab || R.seg === 0 || R.ended) return;
+  const i = R.ty.typed.length;
+  if (R.ty.firstBad() >= 0) { toast("先倒退把打錯的字刪掉"); return; }
+  if (!hiddenAt(R.ty.text, i)) { toast("這個字母已經看得到了"); return; }
+  event([0, "h"]); TB.paint();
+}
 /* ---------- 英文島：錯字本（沒登入存在這台電腦；登入的存在伺服器） ---------- */
 const RVKEY = "mt-vocab-review";
 const twToday = (d = 0) => new Date(Date.now() + 8 * 3600000 + d * 86400000).toISOString().slice(0, 10);
@@ -375,13 +385,15 @@ function vocabPrompt() {
   if (!R?.lv.vocab) { el.hidden = true; return; }
   const v = R.lv.vocab.items[R.seg][R.part], n = R.lv.vocab.items[R.seg].length;
   const blank = (s) => esc(s).replace(new RegExp(`(^|[^A-Za-z'])(${v.t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})(?![A-Za-z])`, "i"), (m, a, w) => `${a}<b class="blank">${w[0]}${"＿".repeat(Math.max(1, w.length - 2))}${w.length > 1 ? w[w.length - 1] : ""}</b>`);
+  const tipTxt = `打錯會亮出正確的字母；想不起來按 <kbd>Tab</kbd> 或 <button type="button" class="vtip">💡 提示</button>（看提示的字會收進錯字本）`;
   const sayB = (t) => (TTS ? `<button type="button" class="say" data-say="${esc(t)}" aria-label="念 ${esc(t)}">🔊</button>` : "");
   el.innerHTML = `<div class="vstage">${STAGES.map((s, i) => `<span class="${i === R.seg ? "on" : i < R.seg ? "done" : ""}">${i + 1} ${s}</span>`).join("")}<span class="vcount">${R.part + 1} / ${n}</span></div>` +
     (R.seg === 0 ? `<p class="vword"><b>${esc(v.t)}</b> ${sayB(v.t)} <span class="vpos">${esc(v.pos)}</span> ${esc(v.zh)}</p><p class="vex">${esc(v.ex)}</p>`
-      : R.seg === 1 ? `<p class="vword"><span class="vpos">${esc(v.pos)}</span> <b class="vzh">${esc(v.zh)}</b></p><p class="hint">拼出這個字（已經給你第一個和最後一個字母）</p>`
-        : `<p class="vex">${blank(v.ex)}</p><p class="hint">${esc(v.exZh)}</p>`);
+      : R.seg === 1 ? `<p class="vword"><span class="vpos">${esc(v.pos)}</span> <b class="vzh">${esc(v.zh)}</b> ${sayB(v.t)}</p><p class="hint">拼出這個字（已經給你第一個和最後一個字母）。${tipTxt}</p>`
+        : `<p class="vex">${blank(v.ex)} ${sayB(v.ex)}</p><p class="hint">${esc(v.exZh)}<br>${tipTxt}</p>`);
   el.hidden = false;
   el.querySelectorAll(".say").forEach((b) => b.addEventListener("mousedown", (e) => { e.preventDefault(); say(b.dataset.say, b); }));
+  el.querySelectorAll(".vtip").forEach((b) => b.addEventListener("mousedown", (e) => { e.preventDefault(); vocabHint(); TB.focus(); }));
 }
 
 function play(lv, seg = segDone(lv)) {

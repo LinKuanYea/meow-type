@@ -29,13 +29,15 @@ export function TypeBox({ box, txt, ta, comp }, h) {
     spans.forEach((s, i) => {
       const t = ty.typed[i], base = s.classList.contains("ind") ? "ind" : s.classList.contains("nl") ? "nl" : s.classList.contains("hid") ? "hid" : "";
       let c = base;
-      if (base === "hid") s.textContent = t === undefined ? "_" : t === ty.text[i] ? ty.text[i] : t; // 藏起來的字：打了才顯示
+      const tip = base === "hid" && t === undefined && h.reveal?.(i); // 打錯過或按了提示：亮出正確的字母
+      if (base === "hid") s.textContent = t === undefined ? (tip ? ty.text[i] : "_") : t === ty.text[i] ? ty.text[i] : t; // 藏起來的字：打了才顯示
       if (t === undefined) { if (i === n) c += " cur"; delete s.dataset.got; }
       else {
         const ok = t === ty.text[i] && (fb < 0 || i < fb);
         c += ok ? " ok" : " bad";
         if (!ok && t !== ty.text[i]) s.dataset.got = show(t); else delete s.dataset.got;
       }
+      if (base === "hid" && t === undefined && h.reveal?.(i)) c += " tip";
       s.className = c.trim();
     });
     const cur = spans[Math.min(n, spans.length - 1)];
@@ -50,7 +52,7 @@ export function TypeBox({ box, txt, ta, comp }, h) {
 
   ta.addEventListener("keydown", (e) => {
     if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Tab") { e.preventDefault(); if (h.isCode()) h.event([0, "t"]); }
+    if (e.key === "Tab") { e.preventDefault(); if (h.isCode()) h.event([0, "t"]); else h.tab?.(); }
     else if (e.key === "Escape") { e.preventDefault(); h.escape(); }
   });
   ta.addEventListener("beforeinput", (e) => {

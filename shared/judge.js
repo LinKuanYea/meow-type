@@ -55,6 +55,7 @@ export class Typist {
     if (k === "i") r = this._insert(t, String(ev[2] ?? ""), !!ev[3]);
     else if (k === "t") r = this._tab(t);
     else if (k === "b" || k === "w") this._back(t, k === "w");
+    else if (k === "h") this._hint(t);
     // "c"（開始選字）：不改變打字內容，只讓計時從這裡開始
     if (this.chunkDone() && this.onChunkDone) this.onChunkDone(this);
     return r;
@@ -70,6 +71,13 @@ export class Typist {
     else this.typed.push(c);
     this.prog.push({ t, c: this.totalCorrect() });
     return { ok, trip: !ok || fb >= 0 };
+  }
+  /** 提示（英文島）：亮出游標所在的字母，不會幫你打；算一次錯（那個字會收進錯字本） */
+  _hint(t) {
+    const i = this.typed.length;
+    if (i >= this.text.length || (this.rule === "back" && this.firstBad() >= 0)) return;
+    if (this.keys.some((k) => k.chunk === this.chunk && k.i === i && !k.ok && !k.after)) return; // 這個字母已經亮出來了
+    this.keys.push({ t, exp: this.text[i], got: "", ok: false, hint: true, gap: 0, i, after: false, ls: false, chunk: this.chunk });
   }
   _insert(t, str, ime) {
     const cs = Array.from(str);
@@ -137,7 +145,7 @@ export function replay({ texts, rule, cat, events, limitMs, endMs }) {
   let prev = -1;
   for (const ev of events) {
     if (!Array.isArray(ev) || typeof ev[0] !== "number" || !Number.isFinite(ev[0]) || ev[0] < prev || ev[0] < 0) return { ok: false, reason: "時間順序不對" };
-    if (!["i", "t", "b", "w", "c"].includes(ev[1])) return { ok: false, reason: "未知的事件" };
+    if (!["i", "t", "b", "w", "c", "h"].includes(ev[1])) return { ok: false, reason: "未知的事件" };
     if (ev[1] === "i" && (typeof ev[2] !== "string" || ev[2].length > 40)) return { ok: false, reason: "輸入太長" };
     if (limitMs && ev[0] > limitMs + 50) break;
     prev = ev[0];

@@ -798,12 +798,20 @@ try {
     const u1 = LEVELS.get("en-1-1");
     ok(u1 && u1.vocab && u1.segs.length === 3 && u1.segs.every((g) => g.length === u1.vocab.ids.length) && !u1.prev && u1.segs[1].join() !== u1.segs[0].join(), "英文島 Unit 1：三段、第 2、3 段順序打亂、不用照順序解鎖");
     ok(u1.vocab.items[0].every((v) => v.zh && v.ex.toLowerCase().includes(v.t.toLowerCase())), "每個字都有中文、例句用到那個字");
+    {
+      const t = new Typist("back"); t.setText("apple");
+      t.apply([0, "i", "a", 0]); t.apply([100, "h"]); t.apply([150, "h"]);
+      ok(t.keys.length === 2 && t.keys[1].hint && !t.keys[1].ok && t.typed.join("") === "a", "提示：亮出字母、不幫你打、同一個字母只算一次");
+      t.apply([300, "i", "x", 0]); t.apply([400, "h"]);
+      ok(t.keys.filter((k) => k.hint).length === 1, "提示：有打錯的字還沒刪掉時不能看提示");
+    }
     eq([hiddenAt("apple", 0), hiddenAt("apple", 2), hiddenAt("apple", 4), hiddenAt("ice cream", 3)], [false, true, false, false], "只給首尾字母、空白不藏");
     const vs = customVocabLevel("vs-1-1-10");
     ok(vs && vs.vocab.ids.length === 10 && !customVocabLevel("vs-1-1-51") && !customVocabLevel("vs-1-5-3") && !customVocabLevel("vs-1-0-3"), "自選範圍：1～50 個、範圍要對");
     // 打第 1 段（照打）、第 2 段故意把第一個字打錯一次再倒退、第 3 段照打
-    const typeSeg = (texts, wrongFirst) => {
+    const typeSeg = (texts, wrongFirst, hintFirst) => {
       const ev = human(texts, { seed: 77 + texts.length, gap: [120, 420], errRate: 0 }).evs;
+      if (hintFirst) return [ev[0], [ev[1][0] - 1, "h"], ...ev.slice(1)]; // 第一個字的第 2 個字母按提示
       if (!wrongFirst) return ev;
       // 第一個字的第 2 個字母前，先打錯一次再倒退
       const t1 = ev[1][0], out = [ev[0], [t1 - 2, "i", "#"], [t1 - 1, "b"], ...ev.slice(1)];
@@ -811,11 +819,13 @@ try {
     };
     const C = { ...O, "Content-Type": "application/json", ...XAV };
     const send = async (seg, ev) => (await fetch(base + "/api/quest/clear", { method: "POST", headers: C, body: JSON.stringify({ level: "vs-1-1-10", rule: "back", seg, events: ev }) })).json();
-    const s0 = await send(0, typeSeg(vs.segs[0])), s1 = await send(1, typeSeg(vs.segs[1], true)), s2 = await send(2, typeSeg(vs.segs[2]));
+    const s0 = await send(0, typeSeg(vs.segs[0])), s1 = await send(1, typeSeg(vs.segs[1], true)), s2 = await send(2, typeSeg(vs.segs[2], false, true));
     ok(s0.ok && s1.ok && s2.ok && s2.stars >= 2 && s2.fish === 0, "自選範圍三段打完：有星星、沒有小魚乾 " + JSON.stringify([s0, s1, s2]).slice(0, 600));
     eq(s1.vocabMiss, [vs.vocab.items[1][0].id], "第 2 段拼錯的字");
+    eq(s2.vocabMiss, [vs.vocab.items[2][0].id], "第 3 段看了提示的字也收進錯字本");
     const rv = await (await fetch(base + "/api/vocab/review", { headers: XAV })).json();
-    ok(rv.total === 1 && rv.list[0].id === vs.vocab.items[1][0].id && rv.due.length === 0, "錯字本：收進去、明天才要複習");
+    const missIds = [...new Set([vs.vocab.items[1][0].id, vs.vocab.items[2][0].id])];
+    ok(rv.total === missIds.length && missIds.includes(rv.list[0].id) && rv.due.length === 0, "錯字本：收進去、明天才要複習 " + JSON.stringify(rv).slice(0, 200));
     ok(reviewLevel("vr-" + rv.list[0].id)?.vocab.ids.length === 1 && !reviewLevel("vr-abc"), "錯字本複習關卡");
     eq((await get("/api/vocab/review")).status, 401, "錯字本要登入（沒登入存在瀏覽器）");
   }

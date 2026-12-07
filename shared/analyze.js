@@ -32,7 +32,7 @@ export function classify(E) {
 }
 
 export function analyze(ty, cat, ms) {
-  const K = ty.keys.filter((k) => !k.after), E = K.filter((k) => !k.ok);
+  const K = ty.keys.filter((k) => !k.after), E = K.filter((k) => !k.ok && !k.hint);
   const cls = classify(E);
   const byKey = {};
   E.forEach((k) => { const b = cat === "zh" ? k.exp : baseKey(k.exp); byKey[b] = (byKey[b] || 0) + 1; });
