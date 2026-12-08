@@ -60,7 +60,7 @@ const leftChars = (lv) => lv.segs.slice(segDone(lv)).flat().reduce((a, t) => a +
 async function loadState() {
   const s = online ? await api("/api/quest") : { login: false };
   if (s.login) Object.assign(ST, s);
-  else Object.assign(ST, { login: false, fish: 0, stars: store.get(LOCAL, {}), best: {}, owned: [], outfit: { ...DEFAULT_OUTFIT } });
+  else Object.assign(ST, { login: false, fish: 0, stars: store.get(LOCAL, {}), best: {}, owned: [], outfit: { ...DEFAULT_OUTFIT }, main: DEFAULT_OUTFIT.fur, cats: {} });
   $("#fish").hidden = !ST.login;
   $("#fish").textContent = `🐟 ${ST.fish}`;
 }
@@ -681,43 +681,87 @@ $("#back").onclick = () => { R = null; cancelAnimationFrame(raf); renderMap(); }
 
 /* ---------- 換裝與圖鑑 ---------- */
 function bossOf(levelId) { if (String(levelId).startsWith("boss:")) return `世界 Boss「${BOSS.get(levelId.slice(5))?.name || ""}」`; const lv = LEVELS.get(levelId); return lv ? `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.boss.name}` : ""; }
+/* 每隻貓各自換裝：先選貓，再選部位。一件配件同時只能穿在一隻貓身上，換給別隻貓穿時會自動從原本那隻脫下 */
+const CL = { cat: null, slot: "hat", filt: "all" };
+const furName = (f) => ITEM.get(f)?.name || "貓";
+const ownSet = () => new Set([...ST.owned, ...ITEMS.filter((x) => x.price === 0).map((x) => x.id)]);
+const myCats = () => { const own = ownSet(); return ITEMS.filter((x) => x.slot === "fur" && own.has(x.id)).map((x) => x.id); };
+/** 某隻貓的整套裝扮 */
+const catOutfit = (f) => ({ fur: f, ...(ST.cats?.[f] || {}) });
+/** 這件配件現在穿在哪隻貓身上 */
+const wornBy = (id) => Object.keys(ST.cats || {}).find((f) => Object.values(ST.cats[f]).includes(id)) || null;
 function renderCloset() {
   show("closet");
-  const own = new Set([...ST.owned, ...ITEMS.filter((x) => x.price === 0).map((x) => x.id)]);
+  const own = ownSet(), cats = myCats(), main = ST.main || ST.outfit?.fur || "fur-orange";
+  if (!ST.login) ST.cats = {};
+  if (!cats.includes(CL.cat)) CL.cat = main;
+  const cat = CL.cat, out = catOutfit(cat);
   const pv = $("#preview").getContext("2d"); pv.imageSmoothingEnabled = false; pv.clearRect(0, 0, 224, 196);
-  drawDressed(pv, 0, 0, 14, 0, ST.outfit);
-  $("#closetHint").innerHTML = ST.login ? `🐟 ${ST.fish} 條小魚乾。打倒 Boss 會掉落特別的裝扮，小魚乾可以買其他的。`
+  drawDressed(pv, 0, 0, 14, 0, ST.login ? out : ST.outfit);
+  const isMain = cat === main;
+  $("#closetHint").innerHTML = ST.login
+    ? `<b class="clname">${esc(furName(cat))}${isMain ? '<span class="mainbadge">⭐ 主貓</span>' : ""}</b>
+      ${isMain ? `<span class="hint">主貓會出現在一般練習的跑道、分享圖片、縮時影片和冒險的戰鬥裡。</span>` : `<button type="button" class="main" data-main="${cat}">⭐ 設為主貓</button><span class="hint">主貓會出現在一般練習、分享圖片和戰鬥裡。</span>`}
+      <span class="hint">🐟 ${ST.fish} 條小魚乾。打倒 Boss 會掉落特別的裝扮，其他用小魚乾買。一件配件同時只能穿在一隻貓身上。</span>`
     : `<button type="button" class="link dologin">用 Google 登入</button>才能收集和換裝。`;
-  $("#slots").innerHTML = SLOTS.map(([slot, name]) => `<h3>${name}</h3><div class="items">${ITEMS.filter((x) => x.slot === slot).map((it) => {
-    const has = own.has(it.id), on = ST.outfit[slot] === it.id;
-    const act = !ST.login ? "" : has ? (on ? (slot === "fur" ? '<span class="on">穿著</span>' : `<button type="button" data-off="${slot}">脫下</button>`) : `<button type="button" class="main" data-wear="${it.id}">穿上</button>`)
-      : it.price ? `<button type="button" data-buy="${it.id}"${ST.fish < it.price ? " disabled" : ""}>🐟 ${it.price} 買</button>` : "";
-    return `<div class="item${has ? "" : " no"}${on ? " worn" : ""}"><canvas width="96" height="84" data-it="${it.id}" data-has="${has ? 1 : 0}"></canvas><b>${esc(it.name)}</b>
-      <small>${has ? "已擁有" : it.from ? `打倒 ${esc(bossOf(it.from))} 取得` : `🐟 ${it.price}`}</small>${act}</div>`;
-  }).join("")}</div>`).join("");
-  document.querySelectorAll("#slots canvas").forEach((cv) => {
+  const tabs = SLOTS.map(([slot, name]) => { const all = ITEMS.filter((x) => x.slot === slot); return [slot, name, all.filter((x) => own.has(x.id)).length, all.length]; });
+  const list = ITEMS.filter((x) => x.slot === CL.slot && (CL.filt === "all" || (CL.filt === "mine" ? own.has(x.id) : !own.has(x.id))));
+  $("#slots").innerHTML = (ST.login ? `<h3>我的貓（${cats.length} 隻）<small class="hint">點一隻貓幫牠換裝</small></h3><div class="catpick" role="group" aria-label="選要換裝的貓">${cats.map((f) => `<button type="button" data-cat="${f}" aria-pressed="${f === cat}"><canvas width="64" height="56" data-pick="${f}" aria-hidden="true"></canvas><span>${esc(furName(f))}${f === main ? " ⭐" : ""}</span></button>`).join("")}</div>` : "")
+    + `<div class="seg cltabs" role="group" aria-label="部位">${tabs.map(([slot, name, h, n]) => `<button type="button" data-slot="${slot}" aria-pressed="${slot === CL.slot}">${slot === "fur" ? "貓（毛色）" : name}<small>（${h}/${n}）</small></button>`).join("")}</div>
+    <div class="seg clfilt" role="group" aria-label="篩選">${[["all", "全部"], ["mine", "已擁有"], ["buy", "還沒有"]].map(([k, t]) => `<button type="button" data-filt="${k}" aria-pressed="${CL.filt === k}">${t}</button>`).join("")}</div>
+    <div class="items">${list.map((it) => itemCard(it, own, cat, out)).join("") || '<p class="empty">沒有符合的東西</p>'}</div>`;
+  document.querySelectorAll("#slots canvas[data-it]").forEach((cv) => {
     const it = ITEM.get(cv.dataset.it), c = cv.getContext("2d"); c.imageSmoothingEnabled = false;
-    const o = it.slot === "fur" ? { fur: it.id } : { fur: ST.outfit.fur, [it.slot]: it.id };
+    const o = it.slot === "fur" ? { fur: it.id } : { fur: cat, [it.slot]: it.id };
     drawDressed(c, 0, 0, 6, 0, o, cv.dataset.has === "1" || it.price ? {} : { tint: "#8a7d70" });
   });
+  document.querySelectorAll("#slots canvas[data-pick]").forEach((cv) => { const c = cv.getContext("2d"); c.imageSmoothingEnabled = false; drawDressed(c, 0, 0, 4, 0, catOutfit(cv.dataset.pick)); });
 }
-$("#slots").addEventListener("click", async (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.buy) {
-    const it = ITEM.get(b.dataset.buy);
+function itemCard(it, own, cat, out) {
+  const has = own.has(it.id), slot = it.slot;
+  const on = slot === "fur" ? it.id === cat : out[slot] === it.id;
+  const by = slot !== "fur" && has ? wornBy(it.id) : null;
+  let act = "", note = "";
+  if (ST.login) {
+    if (slot === "fur") act = has ? (on ? '<span class="on">正在換裝</span>' : `<button type="button" data-cat="${it.id}">幫牠換裝</button>`) : `<button type="button" data-buy="${it.id}"${ST.fish < it.price ? " disabled" : ""}>🐟 ${it.price} 買</button>`;
+    else if (has) act = on ? `<button type="button" data-off="${slot}">脫下</button>` : `<button type="button" class="main" data-wear="${it.id}">${by ? "換給這隻穿" : "穿上"}</button>`;
+    else if (it.price) act = `<button type="button" data-buy="${it.id}"${ST.fish < it.price ? " disabled" : ""}>🐟 ${it.price} 買</button>`;
+    if (by && by !== cat) note = `<small class="by">${esc(furName(by))}穿著</small>`;
+  }
+  const how = slot === "fur" ? (has ? "已擁有（一隻貓）" : `🐟 ${it.price}・買了就多一隻貓`) : has ? "已擁有" : it.from ? `打倒 ${esc(bossOf(it.from))} 取得` : `🐟 ${it.price}`;
+  return `<div class="item${has ? "" : " no"}${on ? " worn" : ""}"><canvas width="96" height="84" data-it="${it.id}" data-has="${has ? 1 : 0}"></canvas><b>${esc(it.name)}</b>
+    <small>${how}</small>${note}${act}</div>`;
+}
+async function wear(body, msg) {
+  const r = await api("/api/quest/wear", body);
+  if (r.error) return toast(r.error);
+  Object.assign(ST, { outfit: r.outfit, main: r.main, cats: r.cats });
+  const mv = r.moved?.[0];
+  toast(mv ? `「${ITEM.get(mv.item).name}」從${furName(mv.from)}身上脫下來，換給${furName(body.cat)}穿了` : msg);
+  renderCloset();
+}
+$("#closet").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.slot) { CL.slot = d.slot; return renderCloset(); }
+  if (d.filt) { CL.filt = d.filt; return renderCloset(); }
+  if (d.cat) { CL.cat = d.cat; return renderCloset(); }
+  if (d.main) return wear({ main: d.main }, `${furName(d.main)}是主貓了！`);
+  if (d.buy) {
+    const it = ITEM.get(d.buy);
     if (!confirm(`用 ${it.price} 條小魚乾買「${it.name}」？`)) return;
     const r = await api("/api/quest/buy", { item: it.id });
     if (r.error) return toast(r.error);
-    Object.assign(ST, r); $("#fish").textContent = `🐟 ${ST.fish}`; toast(`買到了「${it.name}」！`);
+    Object.assign(ST, r); $("#fish").textContent = `🐟 ${ST.fish}`;
+    if (it.slot === "fur") CL.cat = it.id;
+    toast(it.slot === "fur" ? `${it.name}來到你家了！現在可以幫牠換裝` : `買到了「${it.name}」！`);
     return renderCloset();
   }
-  const o = { ...ST.outfit };
-  if (b.dataset.wear) o[ITEM.get(b.dataset.wear).slot] = b.dataset.wear;
-  else if (b.dataset.off) delete o[b.dataset.off];
+  const o = { ...(ST.cats?.[CL.cat] || {}) };
+  if (d.wear) o[ITEM.get(d.wear).slot] = d.wear;
+  else if (d.off) delete o[d.off];
   else return;
-  const r = await api("/api/quest/wear", { outfit: o });
-  if (r.error) return toast(r.error);
-  ST.outfit = r.outfit; renderCloset();
+  wear({ cat: CL.cat, outfit: o }, d.wear ? `${furName(CL.cat)}換上「${ITEM.get(d.wear).name}」` : "脫下來了");
 });
 $("#goCloset").onclick = renderCloset;
 $("#back2").onclick = renderMap;

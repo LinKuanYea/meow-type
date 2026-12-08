@@ -1,13 +1,13 @@
 // 貓窩裡的貓：走動、用家具的小動作、兩隻貓碰鼻子。只在前端畫圖，不影響伺服器。
-// 每一隻貓是一種擁有的毛色（最多 MAX_CATS 隻）；第一隻是「主貓」，穿玩家現在的裝扮，其他的只有毛色。
+// 每一隻貓是一種擁有的毛色（最多幾隻看房間大小，shared/den.js 的 maxCatsOf）；第一隻是「主貓」（玩家點房間時動的那隻）。每隻貓都穿自己的裝扮。
 // 走路：在地板格子上找路（shared/den.js 的 findPath），繞過家具和別隻貓；每隻貓佔一格，踏進下一格前要先預定，所以不會疊在一起。
 // 姿勢圖：16 × 12 格，字母和 cat.js 一樣（k 外框、o 毛、w 肚子、e 眼睛、p 鼻子），畫的時候和換裝貓一樣往下 2 格（上面留給帽子）。全部原創。
-import { ROOM, PX, DEN_ITEM, artH, findPath, floorBlocked } from "/shared/den.js";
+import { ROOM, PX, DEN_ITEM, artH, findPath, floorBlocked, maxCatsOf } from "/shared/den.js";
 import { ITEM } from "/shared/items.js";
+import { furColor } from "/shared/catpix.js";
 import { BODY, LEGS, drawDressed } from "/cat.js";
 
-export const MAX_CATS = 5;
-const AW = ROOM.w * PX;
+let RM = { ...ROOM }; // 現在的房間大小（擴建後比較寬）；只有一個 Cats，放在模組裡讓 center() 也看得到
 const SPEED = 12; // 每秒走幾個像素
 const JUMP_MS = 450;
 
@@ -28,7 +28,7 @@ const POSE = {
   LOOK0: [".....k...k......", "....kok.kok.....", "....kooooook....", "....kooooook....", "....kooooook....", ".....kooook.....", "....koooooook...", "...koooooooook..", "...koooooooook.k", "...koooooooook.k", "...koooooooookk.", "....kkkkkkkkkk.."],
   LOOK1: [".....k...k......", "....kok.kok.....", "....kooooook....", "....kooooook....", "....kooooook....", ".....kooook.....", "....koooooook...", "...koooooooook..", "k..koooooooook..", "k..koooooooook..", ".kkkoooooooook..", "....kkkkkkkkkk.."],
 };
-// 這些姿勢的頭在哪裡（相對站姿的位移），主貓的帽子、臉、脖子裝扮跟著畫；沒列的（翻肚、背影）不畫裝扮
+// 這些姿勢的頭在哪裡（相對站姿的位移），每隻貓的帽子、臉、脖子裝扮跟著畫；沒列的（翻肚、背影）不畫裝扮
 const ACC = { SIT: [0, 0], SIT2: [0, 0], LICK: [0, 0], YAWN: [0, 0], LOAF: [0, 2], SLEEP: [0, 2], SNIFF: [0, 2], STRETCH: [0, 2], UP0: [-2, 0], UP1: [-2, 0] };
 const HEART = [".h.h.", "hhhhh", ".hhh.", "..h.."];
 const ZZ = ["kkkk", "..k.", ".k..", "kkkk"];
@@ -37,7 +37,7 @@ const FREE = [["groom", 3200], ["stretch", 2000], ["swish", 3000], ["yawn", 2200
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const center = (tx, ty) => ({ x: Math.max(8, Math.min(AW - 8, tx * PX + 4)), y: ty * PX + 6 }); // 貓 16 格寬，靠牆的格子往內一點才不會被切掉
+const center = (tx, ty) => ({ x: Math.max(8, Math.min(RM.w * PX - 8, tx * PX + 4)), y: ty * PX + 6 }); // 貓 16 格寬，靠牆的格子往內一點才不會被切掉
 
 export class Cats {
   /** layout()：目前的擺設；front(e, row)：重畫家具某一列以下（紙箱前緣蓋住貓）；say(msg)：給玩家的提示 */
@@ -49,7 +49,7 @@ export class Cats {
   placed(id) { return this.layout().find((e) => e.id === id); }
   refreshFloor() { this.fb = floorBlocked(this.layout()); }
   /** 家具擋住（或不在地板上）的格子 */
-  furn(tx, ty) { return tx < 0 || tx >= ROOM.w || ty < ROOM.wall || ty >= ROOM.h || this.fb.has(tx + "," + ty); }
+  furn(tx, ty) { return tx < 0 || tx >= RM.w || ty < RM.wall || ty >= RM.h || this.fb.has(tx + "," + ty); }
   /** 別隻貓站著、正要踏進去、或預定要去的格子 */
   catAt(tx, ty, self) { return this.list.some((c) => c !== self && [c.tile, c.next, c.dest].some((k) => k && k.tx === tx && k.ty === ty)); }
   /** 站在這一格會不會被前面的高家具擋住（例如書櫃、貓跳台的圖蓋過來） */
@@ -64,13 +64,13 @@ export class Cats {
   roomy(tx, ty, self) { return ![-1, 1].some((d) => this.catAt(tx + d, ty, self)); }
   freeTiles(self, { roomy = true, visible = true } = {}) {
     const out = [];
-    for (let ty = ROOM.wall; ty < ROOM.h; ty++) for (let tx = 0; tx < ROOM.w; tx++)
+    for (let ty = RM.wall; ty < RM.h; ty++) for (let tx = 0; tx < RM.w; tx++)
       if (!this.furn(tx, ty) && !this.catAt(tx, ty, self) && (!roomy || this.roomy(tx, ty, self)) && (!visible || !this.hidden(tx, ty))) out.push({ tx, ty });
     return out;
   }
   /** 從 from 走到 to 的路：先避開家具和別隻貓；被貓擋住時退而求其次只避開家具（走到前面再等貓讓開） */
   route(c, from, to, cats = true) {
-    return (cats && findPath(from, to, (x, y) => this.furn(x, y) || this.catAt(x, y, c))) || findPath(from, to, (x, y) => this.furn(x, y));
+    return (cats && findPath(from, to, (x, y) => this.furn(x, y) || this.catAt(x, y, c), RM)) || findPath(from, to, (x, y) => this.furn(x, y), RM);
   }
   /** 一件家具可以在哪裡用：[{ tile, face, act, perch?, keep? }]（keep＝坐上去還佔著那一格，例如坐墊） */
   spots(e) {
@@ -79,35 +79,35 @@ export class Cats {
     if (it.sit) {
       const perch = { x: e.x * PX + it.sit[0], y: top + it.sit[1] };
       if (it.walk) { for (let i = 0; i < it.w; i++) add(e.x + i, e.y, { act: "nap", face: 1, perch, keep: true }); }
+      else if (it.zone === "wall") { for (let i = 0; i < it.w; i++) add(e.x + i, RM.wall, { act: "nap", face: 1, perch }); } // 牆上的跳板：從正下方的地板跳上去
       else {
         for (let i = 0; i < it.w; i++) add(e.x + i, e.y + it.h, { act: "nap", face: 1, perch });
         add(e.x - 1, e.y, { act: "nap", face: 1, perch }); add(e.x + it.w, e.y, { act: "nap", face: -1, perch });
       }
-    } else if (e.id === "den-scratch" || e.id === "den-plant") {
-      const act = e.id === "den-scratch" ? "scratch" : "plant";
-      add(e.x - 1, e.y, { act, face: 1 }); add(e.x + 1, e.y, { act, face: -1 });
-    } else if (e.id === "den-rug") {
-      for (let i = 0; i < it.w; i++) for (let j = 0; j < it.h; j++) add(e.x + i, e.y + j, { act: "rug", face: (i + j) % 2 ? 1 : -1 });
-    } else if (e.id === "den-window") {
-      for (let i = 0; i < it.w; i++) add(e.x + i, ROOM.wall, { act: "window", face: 1 });
     }
-    return out.filter((s) => s.tile.ty >= ROOM.wall && s.tile.ty < ROOM.h);
+    const u = it.use; // 用家具的動作（shared/den.js）：sides 左右、front 前面、on 上面、below 牆上家具的正下方
+    if (u?.at === "sides") { for (let j = 0; j < it.h; j++) { add(e.x - 1, e.y + j, { act: u.act, face: 1 }); add(e.x + it.w, e.y + j, { act: u.act, face: -1 }); } }
+    else if (u?.at === "front") { for (let i = 0; i < it.w; i++) add(e.x + i, e.y + it.h, { act: u.act, face: i < it.w / 2 ? 1 : -1 }); }
+    else if (u?.at === "on") { for (let i = 0; i < it.w; i++) for (let j = 0; j < it.h; j++) add(e.x + i, e.y + j, { act: u.act, face: (i + j) % 2 ? 1 : -1 }); }
+    else if (u?.at === "below") { for (let i = 0; i < it.w; i++) add(e.x + i, RM.wall, { act: u.act, face: 1 }); }
+    return out.filter((s) => s.tile.ty >= RM.wall && s.tile.ty < RM.h);
   }
   claimed(id, self) { return this.list.some((c) => c !== self && c.goal?.id === id); }
   /** 地板上沒被家具擋住的格子數（拿來判斷房間擠不擠） */
-  floorFree() { let n = 0; for (let ty = ROOM.wall; ty < ROOM.h; ty++) for (let tx = 0; tx < ROOM.w; tx++) if (!this.furn(tx, ty)) n++; return n; }
+  floorFree() { let n = 0; for (let ty = RM.wall; ty < RM.h; ty++) for (let tx = 0; tx < RM.w; tx++) if (!this.furn(tx, ty)) n++; return n; }
   get crowdedRoom() { return this.floorFree() < this.list.length * 6; }
 
   /* ---------- 開始 ---------- */
-  /** furs：擁有的毛色；outfit：主貓的裝扮；still：減少動態（不走動、不動畫） */
-  reset(furs, outfit, still) {
+  /** furs：擁有的毛色；main：主貓的毛色；outfits：{ 毛色: { hat, face, neck, back } }（每隻貓的配件）；room：房間大小；still：減少動態（不走動、不動畫） */
+  reset(furs, main, outfits, room, still) {
+    RM = { ...room };
     this.still = still; this.refreshFloor();
-    const main = outfit?.fur || "fur-orange";
-    const all = [main, ...furs.filter((f) => f !== main && ITEM.get(f)?.fur)].slice(0, MAX_CATS);
+    main = main || "fur-orange";
+    const all = [main, ...furs.filter((f) => f !== main && ITEM.get(f)?.fur)].slice(0, maxCatsOf(RM));
     const t = performance.now();
     this.list = [];
     all.forEach((fur, i) => {
-      const c = { fur, main: i === 0, outfit: i === 0 ? outfit : { fur }, mode: "idle", until: t + 800 + i * 1300, face: i % 2 ? -1 : 1, tile: null, next: null, dest: null, path: [], goal: null, perch: null };
+      const c = { fur, main: i === 0, outfit: { fur, ...(outfits?.[fur] || {}) }, mode: "idle", until: t + 800 + i * 1300, face: i % 2 ? -1 : 1, tile: null, next: null, dest: null, path: [], goal: null, perch: null };
       if (this.placeCat(c, i)) this.list.push(c); // 房間太擠、沒有地方放的貓就先不出來
     });
     if (still) this.stillScene();
@@ -171,7 +171,7 @@ export class Cats {
       if (s.perch) {
         Object.assign(c, { mode: "jump", from: { x: c.x, y: c.y }, to: s.perch, t0: t, perch: e.id, landed: "perch" });
         if (!s.keep) c.tile = null; // 跳上紙箱、貓跳台：地板那一格讓出來
-      } else { c.face = s.face; this.startAct(c, s.act, t, s.act === "window" ? rand(5000, 8000) : s.act === "scratch" ? rand(2500, 4000) : 5000); }
+      } else { c.face = s.face; this.startAct(c, s.act, t, ["window", "fish", "code"].includes(s.act) ? rand(5000, 8000) : ["scratch", "play"].includes(s.act) ? rand(2500, 4000) : 5000); }
     } else if (Math.random() < 0.3) { const [name, ms] = pick(FREE); this.startAct(c, name, t, ms); }
     else this.idle(c, t);
   }
@@ -223,7 +223,7 @@ export class Cats {
     if (!m) return "走不過去";
     if (this.furn(tx, ty)) return "走不過去：那裡有家具";
     const from = m.tile || this.groundOf(m);
-    if (from && !findPath(from, { tx, ty }, (x, y) => this.furn(x, y))) return "走不過去：被家具圍住了";
+    if (from && !findPath(from, { tx, ty }, (x, y) => this.furn(x, y), RM)) return "走不過去：被家具圍住了";
     // 那一格的別隻貓讓開
     for (const c of this.list) if (c !== m && [c.tile, c.dest].some((k) => k && k.tx === tx && k.ty === ty)) {
       if (this.still) this.shooStill(c, { tx, ty }); else if (!this.wander(c)) return "走不過去：那隻貓不想讓開";
@@ -241,12 +241,12 @@ export class Cats {
       const s = this.spots(e).find((k) => !this.catAt(k.tile.tx, k.tile.ty, m)) || this.spots(e)[0];
       for (const c of this.list) if (c !== m && c.tile && c.tile.tx === s.tile.tx && c.tile.ty === s.tile.ty) this.shooStill(c, s.tile);
       Object.assign(m, s.perch || center(s.tile.tx, s.tile.ty), { perch: s.perch ? id : null, tile: s.perch && !s.keep ? null : s.tile, face: s.face, goal: { id, at: { x: e.x, y: e.y }, spot: s } });
-      m.act = { name: "pose", pose: s.perch ? "SIT" : s.act === "window" ? "LOOK0" : s.act === "scratch" ? "UP0" : "SIT", t0: 0, until: Infinity };
+      m.act = { name: "pose", pose: s.perch ? "SIT" : ["window", "fish", "code"].includes(s.act) ? "LOOK0" : ["scratch", "play"].includes(s.act) ? "UP0" : ["eat", "drink", "tunnel"].includes(s.act) ? "SNIFF" : "SIT", t0: 0, until: Infinity };
       return "";
     }
     if (this.goUse(m, e)) return "";
     const from = m.tile || this.groundOf(m);
-    return from && this.spots(e).some((k) => findPath(from, k.tile, (x, y) => this.furn(x, y))) ? "走不過去：別隻貓擋住了" : "走不過去：被家具圍住了";
+    return from && this.spots(e).some((k) => findPath(from, k.tile, (x, y) => this.furn(x, y), RM)) ? "走不過去：別隻貓擋住了" : "走不過去：被家具圍住了";
   }
   /** 減少動態：被擠走的貓換到一個看得到、沒被家具擋住的空格（避開 avoid） */
   shooStill(c, avoid) {
@@ -288,7 +288,7 @@ export class Cats {
       else if (c.mode === "walk") this.walkStep(c, t, dt);
       else if (c.mode === "jump" && t - c.t0 > JUMP_MS) {
         Object.assign(c, c.to);
-        if (c.landed === "perch") this.startAct(c, "nap", t, rand(7000, 13000));
+        if (c.landed === "perch") { const it = DEN_ITEM.get(c.perch); this.startAct(c, it?.sleep ? "deep" : "nap", t, it?.sleep ? rand(12000, 20000) : rand(7000, 13000)); }
         else if (c.after) { const a = c.after; c.after = null; c.mode = "idle"; if (!this.walkTo(c, a.to, a.goal)) { if (c.main) this.say("走不過去：被家具圍住了"); this.idle(c, t, 1000); } }
         else { c.goal = null; this.idle(c, t, 1200); }
       } else if (c.mode === "act" && t > c.act.until) {
@@ -307,7 +307,7 @@ export class Cats {
         c.waitT = c.waitT || t;
         if (t - c.waitT > 1200) {
           c.waitT = 0;
-          const p = findPath(c.tile, c.dest, (x, y) => this.furn(x, y) || this.catAt(x, y, c));
+          const p = findPath(c.tile, c.dest, (x, y) => this.furn(x, y) || this.catAt(x, y, c), RM);
           if (p) c.path = p;
           else { if (c.main) this.say("走不過去：被別隻貓擋住了"); this.idle(c, t, rand(1500, 3000)); }
         }
@@ -355,6 +355,11 @@ export class Cats {
     switch (a.name) {
       case "pose": return a.pose;
       case "nap": case "snooze": return el < 2000 ? "SIT" : el < 4000 ? "LOAF" : "SLEEP";
+      case "deep": return el < 900 ? "LOAF" : "SLEEP"; // 貓床：一躺下就睡著
+      case "play": return alt(160, "UP0", "UP1");
+      case "eat": case "drink": return el < 600 ? "SIT" : "SNIFF";
+      case "tunnel": return el < 1600 ? "SNIFF" : alt(900, "LOAF", "SIT");
+      case "fish": case "code": return alt(el % 3000 < 1500 ? 450 : 900, "LOOK0", "LOOK1");
       case "scratch": return alt(180, "UP0", "UP1");
       case "plant": return el < 1500 ? "SNIFF" : alt(260, "BACK0", "BACK1");
       case "rug": return el < 2600 ? alt(300, "BACK0", "BACK1") : "STRETCH";
@@ -371,8 +376,8 @@ export class Cats {
     if (pose.startsWith("STAND")) drawDressed(ctx, x0 * K, y0 * K, K, pose === "STAND1" ? 1 : 0, c.outfit, { flip });
     else {
       const fur = (ITEM.get(c.fur) || ITEM.get("fur-orange")).fur, X = (i) => x0 + (flip ? 15 - i : i);
-      POSE[pose].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { ctx.fillStyle = fur[ch]; ctx.fillRect(X(i) * K, (y0 + j + 2) * K, K + 0.5, K + 0.5); } }));
-      const acc = c.main && ACC[pose];
+      POSE[pose].forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { ctx.fillStyle = furColor(fur, ch, i, j); ctx.fillRect(X(i) * K, (y0 + j + 2) * K, K + 0.5, K + 0.5); } }));
+      const acc = ACC[pose];
       if (acc) for (const slot of ["neck", "face", "hat"]) {
         const it = ITEM.get(c.outfit?.[slot]);
         if (it?.art) it.art.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") { ctx.fillStyle = it.pal[ch]; ctx.fillRect(X(i + acc[0]) * K, (y0 + it.y + j + acc[1]) * K, K + 0.5, K + 0.5); } }));
@@ -383,7 +388,7 @@ export class Cats {
     if (this.still || c.mode !== "act") return;
     const a = c.act, el = t - a.t0, dot = (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * K, y * K, K, K); };
     const sprite = (S, x, y, col) => S.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== ".") dot(x + i, y + j, col); }));
-    if ((a.name === "nap" || a.name === "snooze") && el > 4000) { // 睡著了 zzz
+    if (((a.name === "nap" || a.name === "snooze") && el > 4000) || (a.name === "deep" && el > 1500)) { // 睡著了 zzz
       const k = Math.floor(el / 700) % 3;
       for (let n = 0; n <= k; n++) sprite(ZZ, Math.round(p.x) + (flip && p.x > 24 ? -10 - n * 8 : 6) + n * 4, Math.round(p.y) - 14 - n * 5, "#6b5a8e");
     }
@@ -394,7 +399,11 @@ export class Cats {
         dot(Math.round(p.x) + (flip ? -dx - 7 : dx + 7), Math.round(p.y) - 12 + dy, n % 2 ? "#fff3e0" : "#d8b77a");
       }
     }
-    if ((a.name === "plant" && el > 1500) || a.heart) { // 開心：愛心往上飄
+    if (a.name === "play") { // 玩毛線：一小段毛線飛來飛去
+      const k = (el % 640) / 640, hx = Math.round(p.x) + (flip ? -9 : 7) + Math.round(Math.sin(k * Math.PI * 2) * 2), hy = Math.round(p.y) - 6 - Math.round(Math.abs(Math.sin(k * Math.PI)) * 6);
+      dot(hx, hy, "#e05a5a"); dot(hx + 1, hy, "#e05a5a"); dot(hx + 1, hy + 1, "#e05a5a"); dot(hx + 2, hy + 2, "#e05a5a");
+    }
+    if ((a.name === "plant" && el > 1500) || ((a.name === "eat" || a.name === "drink") && el > 2500) || a.heart) { // 開心：愛心往上飄
       const k = (el % 1200) / 1200, hx = a.heart ? Math.round(a.heart) - 2 : Math.round(p.x) + (Math.floor(el / 1200) % 2 ? -6 : 2);
       sprite(HEART, hx, Math.round(p.y) - (a.heart ? 13 : 17) - Math.round(k * 5), "#e8506a");
     }

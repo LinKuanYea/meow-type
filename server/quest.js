@@ -12,7 +12,7 @@ import { MODES, MODE_NAME, limitOf, MAX_SPECS } from "../shared/modes.js";
 // 打錯時的規則只剩「要倒退修」（林老師 11-27 決定）；judge.js 仍認得三種，給舊資料用
 export const RULE = "back";
 import { ISLANDS, LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
-import { ITEM, ITEMS, SLOTS, FREE_ITEMS, cleanOutfit } from "../shared/items.js";
+import { ITEM, ITEMS, FREE_ITEMS, ACC_SLOTS, cleanWardrobe, outfitOf, readWardrobe, migrateOutfit } from "../shared/items.js";
 
 export function initAdventure() {
   dbh().exec(`
@@ -27,6 +27,21 @@ export function initAdventure() {
   const has = (c) => dbh().prepare("PRAGMA table_info(users)").all().some((x) => x.name === c);
   if (!has("fish")) dbh().exec("ALTER TABLE users ADD COLUMN fish INTEGER NOT NULL DEFAULT 0");
   if (!has("outfit")) dbh().exec("ALTER TABLE users ADD COLUMN outfit TEXT");
+  // 每隻貓各自的裝扮（shared/items.js 的衣櫃）。舊資料：原本 users.outfit 的配件變成那隻主貓的裝扮
+  if (!has("cat_outfits")) dbh().exec("ALTER TABLE users ADD COLUMN cat_outfits TEXT");
+  const old = dbh().prepare("SELECT id, outfit FROM users WHERE cat_outfits IS NULL AND outfit IS NOT NULL").all();
+  const up = dbh().prepare("UPDATE users SET cat_outfits=? WHERE id=?");
+  for (const r of old) { let o = {}; try { o = JSON.parse(r.outfit) || {}; } catch {} up.run(JSON.stringify(migrateOutfit(o).cats), r.id); }
+  if (old.length) console.log(`[冒險] 舊裝扮搬到每隻貓各自的裝扮：${old.length} 人`);
+}
+/** 這個人的衣櫃：{ main：主貓的毛色, cats：{ 毛色: { hat, face, neck, back } } } */
+export function wardrobe(uid, own = owned(uid)) {
+  const u = dbh().prepare("SELECT outfit, cat_outfits FROM users WHERE id=?").get(uid);
+  return readWardrobe(u?.outfit, u?.cat_outfits, own);
+}
+/** 存衣櫃：cat_outfits 是真實來源；users.outfit 一起寫成主貓的整套（給讀 outfit 的舊程式、退版用） */
+function writeWardrobe(uid, w) {
+  dbh().prepare("UPDATE users SET outfit=?, cat_outfits=? WHERE id=?").run(JSON.stringify(outfitOf(w)), JSON.stringify(w.cats), uid);
 }
 
 /* ---------- 每日新聞 ---------- */
@@ -90,14 +105,13 @@ export function advState(user) {
   if (!user) return { login: false };
   const db = dbh();
   const rows = db.prepare("SELECT level, stars, speed, acc FROM adv WHERE user_id=?").all(user.id);
-  const u = db.prepare("SELECT fish, outfit FROM users WHERE id=?").get(user.id);
-  const own = owned(user.id);
-  let outfit = {}; try { outfit = JSON.parse(u.outfit || "{}"); } catch {}
+  const u = db.prepare("SELECT fish FROM users WHERE id=?").get(user.id);
+  const own = owned(user.id), w = wardrobe(user.id, own);
   return {
     login: true, fish: u.fish,
     stars: Object.fromEntries(rows.map((r) => [r.level, r.stars])),
     best: Object.fromEntries(rows.map((r) => [r.level, { speed: r.speed, acc: r.acc }])),
-    owned: [...own], outfit: cleanOutfit(outfit, own),
+    owned: [...own], outfit: outfitOf(w), main: w.main, cats: w.cats,
     segs: segProgress(user.id), avg: avgSpeed(user.id),
   };
 }
@@ -208,20 +222,45 @@ export function advBuy(user, b) {
   return { ok: true, ...advState(user) };
 }
 
-/** 換裝 */
+/**
+ * 換裝。三種寫法：
+ *   { cat: 毛色, outfit: { hat, face, neck, back } }：幫某一隻貓換整套配件
+ *   { main: 毛色 }：設為主貓（可以和上面一起送）
+ *   { outfit: { fur, hat, … } }（舊的寫法）：fur 那隻（沒給就是主貓）換上這套，並設為主貓
+ * 只能穿擁有的、部位對得上的，貓（毛色）也要擁有。一件配件同時只能穿在一隻貓身上：穿到這隻貓，就從原本那隻脫下（moved 告訴前端）。
+ */
 export function advWear(user, b) {
   if (!user) return { status: 401, error: "要先登入" };
-  const own = owned(user.id), want = {};
-  for (const [slot] of SLOTS) {
-    const id = b.outfit?.[slot];
-    if (id == null || id === "") continue;
-    if (ITEM.get(id)?.slot !== slot) return { status: 400, error: "格式不對" };
-    if (!own.has(id) && ITEM.get(id).price !== 0) return { status: 400, error: "還沒有這件" };
-    want[slot] = id;
+  const own = owned(user.id), w = wardrobe(user.id, own);
+  const has = (id) => own.has(id) || FREE_ITEMS.includes(id);
+  const isCat = (f) => typeof f === "string" && ITEM.get(f)?.slot === "fur";
+  let cat = null;
+  if (b.cat != null) cat = b.cat;
+  else if (b.outfit && typeof b.outfit === "object") cat = b.outfit.fur ?? w.main;
+  if (b.main != null && !isCat(b.main)) return { status: 400, error: "格式不對" };
+  if (b.main != null && !has(b.main)) return { status: 400, error: "還沒有這隻貓" };
+  if (cat == null && b.main == null) return { status: 400, error: "格式不對" };
+  const moved = [];
+  if (cat != null) {
+    if (!isCat(cat)) return { status: 400, error: "格式不對" };
+    if (!has(cat)) return { status: 400, error: "還沒有這隻貓" };
+    const o = b.outfit && typeof b.outfit === "object" ? b.outfit : {}, want = {};
+    for (const s of ACC_SLOTS) {
+      const id = o[s];
+      if (id == null || id === "") continue;
+      if (typeof id !== "string" || ITEM.get(id)?.slot !== s) return { status: 400, error: "格式不對" };
+      if (!has(id)) return { status: 400, error: "還沒有這件" };
+      want[s] = id;
+    }
+    // 別隻貓穿著的，從牠身上脫下來
+    for (const [f, acc] of Object.entries(w.cats)) if (f !== cat) for (const s of ACC_SLOTS) if (acc[s] && acc[s] === want[s]) { delete acc[s]; moved.push({ item: want[s], from: f }); }
+    w.cats[cat] = want;
+    if (b.cat == null) w.main = cat; // 舊的寫法：換的就是主貓
   }
-  const outfit = cleanOutfit(want, own);
-  dbh().prepare("UPDATE users SET outfit=? WHERE id=?").run(JSON.stringify(outfit), user.id);
-  return { ok: true, outfit };
+  if (b.main != null) w.main = b.main;
+  const nw = cleanWardrobe(w.main, w.cats, own);
+  writeWardrobe(user.id, nw);
+  return { ok: true, outfit: outfitOf(nw), main: nw.main, cats: nw.cats, moved };
 }
 
 export const ITEM_COUNT = ITEMS.length;
@@ -289,7 +328,7 @@ export function myQuest(user) {
   const stars = Object.fromEntries(rows.map((r) => [r.level, r.stars]));
   const u = db.prepare("SELECT fish, den FROM users WHERE id=?").get(uid);
   const own = db.prepare("SELECT item FROM items WHERE user_id=?").all(uid).map((r) => r.item);
-  let den = []; try { den = JSON.parse(u.den || "[]"); } catch {}
+  let den = []; try { const d = JSON.parse(u.den || "[]"); den = Array.isArray(d) ? d : Array.isArray(d?.layout) ? d.layout : []; } catch {}
   const islands = ISLANDS.filter((is) => is.open).map((is) => {
     const lvs = is.chapters.flatMap((ch) => ch.levels);
     const next = lvs.find((lv) => !stars[lv.id] && unlocked(lv, stars));

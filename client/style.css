@@ -256,7 +256,20 @@ table.pol{width:100%;border-collapse:collapse;font-size:15px}.pol th,.pol td{bor
 .item button.main{background:var(--gin);color:#fff}
 .item button:disabled{opacity:.5;cursor:not-allowed}
 .item .on{font-size:13px;color:var(--gin);font-weight:700}
-@media (max-width:640px){.closet{grid-template-columns:1fr}.preview{position:static}}
+.preview .clname{display:block;font:400 22px/1.3 "DotGothic16",monospace;color:var(--gin);margin:6px 0}
+.mainbadge{display:inline-block;margin-left:6px;font:700 12px/1 "Noto Sans TC",sans-serif;background:#f5c542;color:#3b2418;border-radius:8px;padding:4px 6px;vertical-align:middle}
+.preview .hint{display:block;margin:6px 0;font-size:13px}
+.preview button.main{font:inherit;font-size:14px;font-weight:700;min-height:38px;padding:0 14px;border-radius:10px;border:2px solid var(--gin);background:var(--gin);color:#fff;cursor:pointer}
+#slots h3 small{font-weight:400;margin-left:8px}
+.catpick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px}
+.catpick button{flex:0 0 auto;display:grid;justify-items:center;gap:2px;font:inherit;font-size:13px;min-width:84px;padding:6px 8px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.catpick button[aria-pressed=true]{border-color:var(--gin);background:var(--soft);font-weight:700}
+.catpick canvas{image-rendering:pixelated;width:64px;height:56px}
+.cltabs,.clfilt{display:flex;flex-wrap:wrap;margin:10px 0 0}
+.cltabs button small{font-size:12px;opacity:.8}
+.clfilt{margin:8px 0 10px}.clfilt button{min-height:34px;font-size:13px}
+.item small.by{color:#b0601a;font-weight:700}
+@media (max-width:640px){.closet{grid-template-columns:1fr}.preview{position:static}.preview canvas{max-width:150px}}
 /* 程式碼不要連字（JetBrains Mono 會把 <= 顯示成 ≤，學生會以為要打 ≤） */
 code,pre,.ln code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 .panel a{color:var(--gin)}
@@ -297,7 +310,15 @@ code,pre,.ln code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"ca
 .qrbox p{flex:1;min-width:200px}
 /* 貓窩 */
 .denwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:16px;align-items:start;margin-top:10px}
-.denstage canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border:3px solid #6b4524;border-radius:12px;background:#f8e8cc;cursor:pointer;touch-action:manipulation}
+.denscroll{overflow-x:auto;overscroll-behavior-x:contain;border-radius:12px}
+.denstage canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border:3px solid #6b4524;border-radius:12px;background:#f8e8cc;cursor:pointer;touch-action:manipulation;box-sizing:border-box}
+.dentabs,.denfilt{display:flex;flex-wrap:wrap;margin:6px 0 10px}
+.dentabs button small{font-size:12px;opacity:.8}
+.denfilt button{min-height:34px;font-size:13px}
+.denitem.wide{grid-column:span 2}
+.denitem.wide canvas{width:200px;height:80px;max-width:100%}
+.denitem .denon{font-size:13px;color:var(--gin);font-weight:700}
+.denlist h4{margin:14px 0 6px}
 .denstat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 2px 0;font-size:13px;color:var(--todo)}
 #denSave{color:var(--grass);font-weight:700}
 .denside{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;max-height:520px;overflow:auto}

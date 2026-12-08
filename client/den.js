@@ -1,25 +1,28 @@
-// 喵打冒險模式：貓窩（像素房間、擺家具、書櫃複習、獎盃、剪報牆）
+// 喵打冒險模式：貓窩（像素房間、擺家具、書櫃複習、獎盃、剪報牆、擴建、牆紙地板）
 // 房間和家具的資料在 /shared/den.js（和伺服器共用）；這裡只負責畫圖和操作。
-import { ROOM, PX, DEN, DEN_ITEM, artH, layoutError } from "/shared/den.js";
+import { ROOM, PX, DEN, DEN_ITEM, artH, layoutError, ROOMS, THEMES, THEME, wallColor, floorColor, DEFAULT_WALL, DEFAULT_FLOOR, maxPlacedOf, maxCatsOf } from "/shared/den.js";
 import { ISLANDS, LEVELS, learnItem } from "/shared/quest.js";
-import { DEFAULT_OUTFIT } from "/shared/items.js";
 import { esc } from "/shared/analyze.js";
 import { Cats } from "/den-cats.js";
 
 const K = 12; // canvas 上每個像素畫成 K × K（CSS 再縮放）
-const AW = ROOM.w * PX, AH = ROOM.h * PX; // 房間的像素大小（96 × 64）
-const FLOOR_Y = ROOM.wall * PX;
+let RM = { ...ROOM }; // 現在的房間大小（擴建後比較寬）
+let AW = RM.w * PX; const AH = RM.h * PX; // 房間的像素大小（沒擴建是 96 × 64）
+const FLOOR_Y = RM.wall * PX;
+const CELL_MIN = 26; // 小螢幕上每一格至少幾個 CSS 像素：房間比螢幕寬就左右捲動，不會擠成一小條
 const $ = (s) => document.querySelector(s);
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let C = null; // quest.js 傳進來的 { show, api, toast, ST }
-const D = { login: false, fish: 0, owned: [], unlocked: [], layout: [], books: [], trophies: [], news: 0 };
+const EMPTY = { login: false, fish: 0, owned: [], unlocked: [], layout: [], books: [], trophies: [], news: 0, cats: ["fur-orange"], main: "fur-orange", catOutfits: {}, level: 0, room: { ...ROOM }, maxPlaced: maxPlacedOf(ROOM), maxCats: maxCatsOf(ROOM), wall: DEFAULT_WALL, floor: DEFAULT_FLOOR };
+const D = { ...EMPTY };
+let tab = "furn", filt = "all"; // 商店的分類、家具的篩選
 let focus = null; // 右邊面板正在看的家具 id
 let hold = null; // 正在移動的家具：{ id, from: { x, y } | null }
 let hover = null; // 滑鼠在房間的哪個像素：{ ax, ay }
 let openChap = null; // 書櫃裡打開的章
 let raf = 0, last = 0, saving = Promise.resolve();
-let sprites = new Map(), bg = null;
+let sprites = new Map(), bg = null, bgKey = "";
 
 /* ---------- 開啟貓窩 ---------- */
 export async function openDen(ctx) {
@@ -28,22 +31,32 @@ export async function openDen(ctx) {
   if (!$("#denCv")) build();
   const r = await C.api("/api/quest/den");
   if (r.error) C.toast(r.error);
-  Object.assign(D, r.login ? r : { login: false, fish: 0, owned: [], unlocked: [], layout: [], books: [], trophies: [], news: 0 });
+  Object.assign(D, r.login ? r : { ...EMPTY, main: C.ST.outfit?.fur || "fur-orange" });
   if (D.login) setFish(D.fish);
   focus = null; hold = null; openChap = null;
+  applyRoom();
   refresh();
-  cats.reset(D.cats || ["fur-orange"], C.ST.outfit || DEFAULT_OUTFIT, reduce());
+  resetCats();
   start();
+}
+const resetCats = () => cats.reset(D.cats || ["fur-orange"], D.main, D.catOutfits, RM, reduce());
+/** 房間大小改了（擴建）：canvas 跟著變寬 */
+function applyRoom() {
+  RM = { ...(D.room || ROOM) }; AW = RM.w * PX;
+  const cv = $("#denCv"); if (!cv) return;
+  if (cv.width !== AW * K) { cv.width = AW * K; cv.height = AH * K; }
+  cv.style.aspectRatio = `${AW} / ${AH}`;
+  cv.style.minWidth = RM.w * CELL_MIN + "px";
 }
 
 function build() {
   $("#denBody").innerHTML = `<p class="hint" id="denHint"></p>
     <div class="denwrap">
-      <div class="denstage"><canvas id="denCv" width="${AW * K}" height="${AH * K}" tabindex="0" role="img" aria-label="你的貓窩：房間裡的家具列在右邊和下面。選到房間時，方向鍵可以讓你的貓走一格"></canvas>
+      <div class="denstage"><div class="denscroll"><canvas id="denCv" width="${AW * K}" height="${AH * K}" tabindex="0" role="img" aria-label="你的貓窩：房間裡的家具列在右邊和下面。選到房間時，方向鍵可以讓你的貓走一格"></canvas></div>
         <p class="denstat"><span id="denTip"></span><span id="denSave" role="status"></span></p></div>
       <div class="denside" id="denSide" aria-live="polite"></div>
     </div>
-    <h3 class="denh">家具</h3><div class="denlist" id="denList"></div>`;
+    <h3 class="denh">貓窩商店與收藏</h3><div class="seg dentabs" id="denTabs" role="group" aria-label="分類"></div><div class="denlist" id="denList"></div>`;
   const cv = $("#denCv");
   cv.addEventListener("pointermove", (e) => { hover = toArt(e); if (hold) draw(); });
   cv.addEventListener("pointerleave", () => { hover = null; if (hold) draw(); });
@@ -56,6 +69,7 @@ function build() {
     if (r) blocked(r); else if (reduce()) draw();
   });
   $("#denList").addEventListener("click", onButton);
+  $("#denTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (!b) return; tab = b.dataset.tab; renderList(); });
   $("#denSide").addEventListener("click", onButton);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && hold && !$("#den").hidden) cancelHold(); });
 }
@@ -66,6 +80,7 @@ function setFish(n) { D.fish = n; C.ST.fish = n; const f = $("#fish"); if (f) f.
 const have = () => new Set([...D.owned, ...D.unlocked]);
 const placed = (id) => D.layout.find((e) => e.id === id);
 const available = (it) => (it.learn ? D.unlocked.includes(it.id) : D.owned.includes(it.id));
+const themeHave = (t) => t.price === 0 || D.owned.includes(t.id);
 /** 狀態改變後：重做圖片快取、重畫清單和面板 */
 function refresh() {
   sprites = new Map();
@@ -73,16 +88,73 @@ function refresh() {
 }
 function renderHint() {
   $("#denHint").innerHTML = D.login
-    ? `🐟 ${D.fish} 條小魚乾。打倒 Boss、完成每日新聞會解鎖學習家具；其他家具用小魚乾買。`
+    ? `🐟 ${D.fish} 條小魚乾。打倒 Boss、完成每日新聞會解鎖學習家具；其他家具、牆紙地板、擴建房間用小魚乾買。房間 ${RM.w} 格寬，擺了 ${D.layout.length} / ${D.maxPlaced} 件家具，最多 ${D.maxCats} 隻貓出來玩。`
     : `<b>登入才能布置貓窩。</b><button type="button" class="link dologin">用 Google 登入</button>`;
-  $("#denTip").textContent = hold ? `點房間裡的位置放下「${DEN_ITEM.get(hold.id).name}」（Esc 取消）` : D.login ? "點家具可以移動或收起來，擺好會自動儲存。" : "";
+  const sc = $(".denscroll"), wide = sc && sc.scrollWidth > sc.clientWidth + 4;
+  $("#denTip").textContent = (wide && !hold ? "↔ 房間比螢幕寬，左右滑動看整個房間。" : "") + (hold ? `點房間裡的位置放下「${DEN_ITEM.get(hold.id).name}」（Esc 取消）` : D.login ? "點家具可以移動或收起來，擺好會自動儲存。" : "");
 }
 
-/* ---------- 家具清單（也是不用滑鼠的操作方式） ---------- */
+/* ---------- 商店與收藏（也是不用滑鼠的操作方式）：分類分頁，不會擠成一團 ---------- */
+const TABS = [["furn", "家具"], ["room", "房間（擴建、牆紙、地板）"], ["learn", "學習家具"], ["boss", "🌍 世界 Boss 限定"]];
+const FILTS = [["all", "全部"], ["floor", "地板"], ["wall", "牆上"], ["mine", "已擁有"], ["buy", "還沒買"]];
 function renderList() {
-  const group = (title, list) => `<h4>${title}</h4><div class="denitems">${list.map(card).join("")}</div>`;
-  $("#denList").innerHTML = group("學習家具（跟著進度解鎖，不能買）", DEN.filter((x) => x.learn)) + group("小魚乾家具", DEN.filter((x) => !x.learn && !x.from)) + group("🌍 世界 Boss 限定（打倒那一週的世界 Boss 才拿得到）", DEN.filter((x) => x.from));
+  const shop = DEN.filter((x) => !x.learn && !x.from);
+  const n = (list) => `${list.filter(available).length}/${list.length}`;
+  $("#denTabs").innerHTML = TABS.map(([k, t]) => {
+    const c = k === "furn" ? n(shop) : k === "learn" ? n(DEN.filter((x) => x.learn)) : k === "boss" ? n(DEN.filter((x) => x.from)) : `${D.level + THEMES.filter((x) => x.price && D.owned.includes(x.id)).length}/${ROOMS.length - 1 + THEMES.filter((x) => x.price).length}`;
+    return `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${t}<small>（${c}）</small></button>`;
+  }).join("");
+  let html = "";
+  if (tab === "furn") {
+    const list = shop.filter((it) => filt === "all" || (filt === "mine" ? available(it) : filt === "buy" ? !available(it) : it.zone === filt));
+    html = `<div class="seg denfilt" role="group" aria-label="篩選">${FILTS.map(([k, t]) => `<button type="button" data-filt="${k}" aria-pressed="${filt === k}">${t}</button>`).join("")}</div>
+      <div class="denitems">${list.map(card).join("") || '<p class="empty">沒有符合的家具</p>'}</div>`;
+  } else if (tab === "learn") html = `<p class="hint">跟著學習進度解鎖，不能買。</p><div class="denitems">${DEN.filter((x) => x.learn).map(card).join("")}</div>`;
+  else if (tab === "boss") html = `<p class="hint">打倒那一週的世界 Boss 才拿得到，不能買。</p><div class="denitems">${DEN.filter((x) => x.from).map(card).join("")}</div>`;
+  else html = roomHTML();
+  $("#denList").innerHTML = html;
   document.querySelectorAll("#denList canvas[data-id]").forEach((cv) => preview(cv, DEN_ITEM.get(cv.dataset.id)));
+  document.querySelectorAll("#denList canvas[data-theme]").forEach((cv) => swatch(cv, THEME.get(cv.dataset.theme)));
+  document.querySelectorAll("#denList canvas[data-room]").forEach((cv) => roomPic(cv, +cv.dataset.room));
+}
+/** 房間分頁：擴建（照順序）、牆紙、地板 */
+function roomHTML() {
+  const ex = ROOMS.map((r, k) => {
+    const done = D.level >= k, next = D.level === k - 1;
+    let act = "";
+    if (D.login && !done && next) act = `<button type="button" class="main" data-buy="${r.id}"${D.fish < r.price ? " disabled" : ""}>🐟 ${r.price} 擴建</button>`;
+    const st = k === 0 ? "一開始的房間" : done ? "已擴建" : next ? `🐟 ${r.price}` : "🔒 要先完成前一次擴建";
+    return `<div class="denitem wide${done ? " on" : next ? "" : " no"}"><canvas width="200" height="80" data-room="${k}" aria-hidden="true"></canvas>
+      <b>${k === 0 ? "12 格寬的房間" : esc(r.name)}</b><small>${st}</small><small class="how">${k === 0 ? `最多擺 ${r.max} 件家具、${r.cats} 隻貓` : esc(r.how)}</small><div class="denact">${act}</div></div>`;
+  }).join("");
+  const th = (kind) => THEMES.filter((t) => t.kind === kind).map((t) => {
+    const ok = themeHave(t), on = D[kind] === t.id;
+    let act = "";
+    if (D.login) act = on ? '<span class="denon">使用中</span>' : ok ? `<button type="button" class="main" data-theme="${t.id}">換上</button>` : `<button type="button" data-buy="${t.id}"${D.fish < t.price ? " disabled" : ""}>🐟 ${t.price} 買</button>`;
+    return `<div class="denitem${ok ? "" : " no"}${on ? " on" : ""}"><canvas width="96" height="64" data-theme="${t.id}" aria-hidden="true"></canvas>
+      <b>${esc(t.name)}</b><small>${on ? "使用中" : ok ? "已擁有" : `🐟 ${t.price}`}</small><small class="how">${esc(t.how)}</small><div class="denact">${act}</div></div>`;
+  }).join("");
+  return `<h4>擴建房間</h4><p class="hint">房間會往右邊加寬，家具和貓都不用搬。要照順序擴建。</p><div class="denitems">${ex}</div>
+    <h4>牆紙</h4><div class="denitems">${th("wall")}</div><h4>地板</h4><div class="denitems">${th("floor")}</div>`;
+}
+/** 牆紙、地板的小圖 */
+function swatch(cv, t) {
+  const c = cv.getContext("2d"), W = 24, H = 16, s = cv.width / W;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    c.fillStyle = t.kind === "wall" ? wallColor(t.id, x, y + 2, 40) : floorColor(t.id, x, y + 1);
+    c.fillRect(x * s, y * s, s + 0.5, s + 0.5);
+  }
+}
+/** 擴建的小圖：灰色是原本的房間，亮的是加寬的部分 */
+function roomPic(cv, k) {
+  const c = cv.getContext("2d"), s = cv.width / 20 / PX * 0.95, w = ROOMS[k].w, prev = k ? ROOMS[k - 1].w : 0, oy = (cv.height - RM.h * PX * s) / 2;
+  c.clearRect(0, 0, cv.width, cv.height);
+  for (let y = 0; y < RM.h * PX; y++) for (let x = 0; x < w * PX; x++) {
+    c.globalAlpha = x < prev * PX ? 0.35 : 1;
+    c.fillStyle = y < FLOOR_Y ? wallColor(D.wall, x, y, FLOOR_Y) : floorColor(D.floor, x, y - FLOOR_Y);
+    c.fillRect(x * s, oy + y * s, s + 0.3, s + 0.3);
+  }
+  c.globalAlpha = 1; c.strokeStyle = "#6b4524"; c.lineWidth = 2; c.strokeRect(1, oy, w * PX * s, RM.h * PX * s);
 }
 function card(it) {
   const ok = available(it), on = placed(it.id);
@@ -96,7 +168,7 @@ function card(it) {
     else if (!it.learn && !it.from) act = `<button type="button" data-buy="${it.id}"${D.fish < it.price ? " disabled" : ""}>🐟 ${it.price} 買</button>`;
   }
   return `<div class="denitem${ok ? "" : " no"}${on ? " on" : ""}"><canvas width="144" height="144" data-id="${it.id}" aria-hidden="true"></canvas>
-    <b>${esc(it.name)}</b><small>${on ? "擺在房間裡" : st}</small>${it.learn ? "" : `<small class="how">${esc(it.how)}</small>`}<div class="denact">${act}</div></div>`;
+    <b>${esc(it.name)}</b><small>${on ? "擺在房間裡" : ok && !it.learn ? "✓ 已擁有" : st}</small><small class="how">${it.learn ? "" : esc(it.how) + "・"}${it.zone === "wall" ? "牆上" : "地板"}・${it.w}×${it.h} 格</small><div class="denact">${act}</div></div>`;
 }
 function preview(cv, it) {
   const c = cv.getContext("2d"), s = sprite(it), w = it.w * PX, h = artH(it) * PX;
@@ -155,6 +227,8 @@ async function onButton(e) {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.buy) return buy(d.buy);
+  if (d.filt) { filt = d.filt; return renderList(); }
+  if (d.theme) { const t = THEME.get(d.theme); D[t.kind] = t.id; bg = null; refresh(); C.toast(`換上「${t.name}」了`); return save(); }
   if (d.put) return put(d.put);
   if (d.off) { D.layout = D.layout.filter((x) => x.id !== d.off); if (focus === d.off) focus = null; refresh(); return save(); }
   if (d.look) { focus = d.look; renderSide(); $("#denSide").scrollIntoView({ block: "nearest", behavior: reduce() ? "auto" : "smooth" }); return; }
@@ -164,24 +238,29 @@ async function onButton(e) {
   if (d.chap) { openChap = openChap === d.chap ? null : d.chap; return renderSide(); }
 }
 async function buy(id) {
-  const it = DEN_ITEM.get(id);
-  if (!confirm(`用 ${it.price} 條小魚乾買「${it.name}」？`)) return;
+  const it = DEN_ITEM.get(id) || THEME.get(id) || ROOMS.find((r) => r.id === id);
+  if (!confirm(`用 ${it.price} 條小魚乾${ROOMS.includes(it) ? "" : "買"}「${it.name}」？`)) return;
   const r = await C.api("/api/quest/den/buy", { item: id });
   if (r.error) return C.toast(r.error);
-  Object.assign(D, r); setFish(r.fish); C.toast(`買到了「${it.name}」！按「擺進房間」放進貓窩`);
+  const grew = r.level !== D.level;
+  Object.assign(D, r); setFish(r.fish);
+  if (grew) { applyRoom(); bg = null; resetCats(); C.toast(`擴建好了！房間變成 ${RM.w} 格寬`); }
+  else if (it.kind) C.toast(`買到了「${it.name}」！按「換上」就會換掉`);
+  else C.toast(`買到了「${it.name}」！按「擺進房間」放進貓窩`);
   refresh();
 }
 /** 擺進房間：自動找第一個空位（鍵盤也能用），之後可以再點它移動 */
 function put(id) {
   const it = DEN_ITEM.get(id), spot = freeSpot(it);
+  if (D.layout.length >= D.maxPlaced) return C.toast(`最多擺 ${D.maxPlaced} 件家具${D.level < ROOMS.length - 1 ? "，擴建房間可以擺更多" : ""}`);
   if (!spot) return C.toast("房間擺不下了，先收起一些家具");
   D.layout.push({ id, ...spot }); focus = id;
   refresh(); save();
 }
 function freeSpot(it) {
-  const h = have(), y0 = it.zone === "wall" ? 0 : ROOM.wall, y1 = it.zone === "wall" ? ROOM.wall - it.h : ROOM.h - it.h;
+  const h = have(), y0 = it.zone === "wall" ? it.minY || 0 : RM.wall, y1 = it.zone === "wall" ? RM.wall - it.h : RM.h - it.h;
   const ok = [];
-  for (let y = y0; y <= y1; y++) for (let x = 0; x + it.w <= ROOM.w; x++) if (!layoutError([...D.layout, { id: it.id, x, y }], h)) ok.push({ x, y });
+  for (let y = y0; y <= y1; y++) for (let x = 0; x + it.w <= RM.w; x++) if (!layoutError([...D.layout, { id: it.id, x, y }], h, RM)) ok.push({ x, y });
   // 先找圖不會被別的家具擋住的位置（例如窗戶不要掛在高書櫃後面）
   return ok.find((s) => !D.layout.some((e) => overlapArt({ id: it.id, ...s }, e))) || ok[0] || null;
 }
@@ -201,7 +280,7 @@ function save() {
   const layout = D.layout.map((e) => ({ ...e }));
   $("#denSave").textContent = "儲存中…";
   saving = saving.then(async () => {
-    const r = await C.api("/api/quest/den/save", { layout });
+    const r = await C.api("/api/quest/den/save", { layout, wall: D.wall, floor: D.floor });
     if (r.error) { C.toast("沒存到：" + r.error); const s = await C.api("/api/quest/den"); if (!s.error && s.login) Object.assign(D, s); $("#denSave").textContent = ""; refresh(); return; }
     $("#denSave").textContent = "✓ 已儲存";
   });
@@ -211,14 +290,14 @@ function save() {
 /** 拿著家具時，滑鼠位置 → 要放的格子（夾在房間和對的區域裡） */
 function spotAt(it, p) {
   const tx = Math.floor(p.ax / PX), ty = Math.floor(p.ay / PX);
-  const x = Math.max(0, Math.min(ROOM.w - it.w, tx));
-  const y = it.zone === "wall" ? Math.max(0, Math.min(ROOM.wall - it.h, ty)) : Math.max(ROOM.wall, Math.min(ROOM.h - it.h, ty));
+  const x = Math.max(0, Math.min(RM.w - it.w, tx));
+  const y = it.zone === "wall" ? Math.max(it.minY || 0, Math.min(RM.wall - it.h, ty)) : Math.max(RM.wall, Math.min(RM.h - it.h, ty));
   return { x, y };
 }
 function clickRoom(p) {
   if (hold) {
     const it = DEN_ITEM.get(hold.id), s = spotAt(it, p), next = [...D.layout, { id: it.id, ...s }];
-    const err = layoutError(next, have());
+    const err = layoutError(next, have(), RM);
     if (err) return C.toast(err);
     D.layout = next; focus = it.id; hold = null;
     refresh(); return save();
@@ -226,7 +305,7 @@ function clickRoom(p) {
   const hit = hitTest(p);
   if (!hit) { // 空的地板：主貓走過去
     const tx = Math.floor(p.ax / PX), ty = Math.floor(p.ay / PX);
-    if (ty >= ROOM.wall) { const r = cats.commandTile(tx, ty); if (r) blocked(r); else if (reduce()) draw(); }
+    if (ty >= RM.wall) { const r = cats.commandTile(tx, ty); if (r) blocked(r); else if (reduce()) draw(); }
   } else { const r = cats.commandUse(hit.id); if (r) blocked(r); else if (r === "" && reduce()) draw(); }
   if (!D.login) return;
   focus = hit ? hit.id : null; openChap = null;
@@ -258,7 +337,7 @@ function sprite(it) {
   const w = it.w * PX, h = it.art.length, cv = document.createElement("canvas");
   cv.width = w * K; cv.height = h * K;
   const c = cv.getContext("2d"), dot = (x, y, col) => { c.fillStyle = col; c.fillRect(x * K, y * K, K, K); };
-  const pal = it.id === "den-window" && night() ? { ...it.pal, s: "#24345e", u: "#f5e27a" } : it.pal;
+  const pal = (it.id === "den-window" || it.id === "den-bigwindow") && night() ? { ...it.pal, s: "#24345e", u: "#f5e27a" } : it.pal;
   it.art.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") dot(x, y, pal[ch]); }));
   if (it.learn === "books") D.books.slice(0, it.slots.length).forEach((id, n) => {
     const [x, y] = it.slots[n], col = BOOK[n % BOOK.length], tall = n % 3 === 1 ? 1 : 0;
@@ -281,33 +360,32 @@ function sprite(it) {
   sprites.set(it.id, cv);
   return cv;
 }
-/** 牆壁和地板（只畫一次） */
+/** 牆壁和地板（換牆紙、地板或擴建時才重畫）：圖案在 shared/den.js 的 wallColor、floorColor */
 function background() {
-  if (bg) return bg;
+  const key = [RM.w, D.wall, D.floor].join("|");
+  if (bg && bgKey === key) return bg;
   const cv = document.createElement("canvas"); cv.width = AW * K; cv.height = AH * K;
   const c = cv.getContext("2d"), dot = (x, y, col) => { c.fillStyle = col; c.fillRect(x * K, y * K, K, K); };
-  let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
-  for (let y = 0; y < FLOOR_Y; y++) for (let x = 0; x < AW; x++) {
-    let col = x % 8 < 2 ? "#f1d9b2" : "#f8e8cc";
-    if (x % 8 === 5 && y % 8 === 4) col = "#ebc995"; // 小點點壁紙
-    if (y < 2) col = y === 0 ? "#8a5428" : "#b77940";
-    if (y >= FLOOR_Y - 3) col = y === FLOOR_Y - 3 ? "#8a5428" : "#b77940";
-    dot(x, y, col);
-  }
-  const wood = ["#c8915a", "#c08850", "#cf9a62", "#bb8249"];
-  for (let y = FLOOR_Y; y < AH; y++) {
-    const r = Math.floor((y - FLOOR_Y) / 4), off = (r * 7) % 16;
-    for (let x = 0; x < AW; x++) {
-      const plank = Math.floor((x + off) / 16);
-      let col = wood[(plank * 3 + r * 5) % wood.length];
-      if ((y - FLOOR_Y) % 4 === 3 || (x + off) % 16 === 0) col = "#9a6638";
-      else if (rnd() < 0.05) col = "#d6a46c";
-      if (y === FLOOR_Y) col = "#9a6638";
-      dot(x, y, col);
-    }
-  }
-  bg = cv;
+  for (let y = 0; y < FLOOR_Y; y++) for (let x = 0; x < AW; x++) dot(x, y, wallColor(D.wall, x, y, FLOOR_Y));
+  for (let y = FLOOR_Y; y < AH; y++) for (let x = 0; x < AW; x++) dot(x, y, floorColor(D.floor, x, y - FLOOR_Y));
+  bg = cv; bgKey = key;
   return cv;
+}
+/** 會動的家具：魚缸的魚、串燈閃爍、晚上的燈光 */
+function drawLive(c, e, t) {
+  const it = DEN_ITEM.get(e.id), ox = e.x * PX, oy = (e.y + it.h - artH(it)) * PX, dot = (x, y, col) => { c.fillStyle = col; c.fillRect((ox + x) * K, (oy + y) * K, K, K); };
+  if (it.fish) for (const [x0, y0, x1, y1] of it.fish) for (let n = 0; n < 2; n++) {
+    const sp = n ? 5200 : 3700, k = ((t / sp) + n * 0.37) % 1, back = k > 0.5, u = back ? 2 - k * 2 : k * 2;
+    const fx = Math.round(x0 + u * (x1 - x0 - 2)), fy = n ? y0 + 1 : y0 + 4, col = n ? "#f5c542" : "#e8892f";
+    dot(fx, fy, col); dot(fx + 1, fy, col); dot(back ? fx + 2 : fx - 1, fy, col); // 魚身、尾巴
+    if (Math.floor(t / 900 + n) % 3 === 0) dot(fx + (back ? -1 : 2), fy - 2 - (Math.floor(t / 300) % 2), "#ffffff"); // 泡泡
+  }
+  if (it.twinkle) it.twinkle.forEach(([x, y], n) => { if ((Math.floor(t / 500) + n) % 3 === 0) { dot(x, y, "#fffbe0"); dot(x, y + 1, "#fffbe0"); } });
+  if (it.glow && night()) {
+    const [gx, gy] = it.glow, cx = (ox + gx) * K, cy = (oy + gy) * K, r = 26 * K;
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, "rgba(255,224,138,.35)"); g.addColorStop(1, "rgba(255,224,138,0)");
+    c.fillStyle = g; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
 }
 
 /* ---------- 貓（client/den-cats.js） ---------- */
@@ -350,17 +428,17 @@ function draw(t = performance.now()) {
     c.fillStyle = "rgba(109,174,79,.12)";
     if (it.zone === "wall") c.fillRect(0, 0, AW * K, FLOOR_Y * K); else c.fillRect(0, FLOOR_Y * K, AW * K, (AH - FLOOR_Y) * K);
     c.strokeStyle = "rgba(59,36,24,.18)"; c.lineWidth = 2;
-    for (let x = 0; x <= ROOM.w; x++) { c.beginPath(); c.moveTo(x * PX * K, 0); c.lineTo(x * PX * K, AH * K); c.stroke(); }
-    for (let y = 0; y <= ROOM.h; y++) { c.beginPath(); c.moveTo(0, y * PX * K); c.lineTo(AW * K, y * PX * K); c.stroke(); }
+    for (let x = 0; x <= RM.w; x++) { c.beginPath(); c.moveTo(x * PX * K, 0); c.lineTo(x * PX * K, AH * K); c.stroke(); }
+    for (let y = 0; y <= RM.h; y++) { c.beginPath(); c.moveTo(0, y * PX * K); c.lineTo(AW * K, y * PX * K); c.stroke(); }
   }
   for (const d of drawOrder()) {
     if (d.cat) d.cat.draw(c, t);
-    else drawItem(c, d.e);
+    else { drawItem(c, d.e); drawLive(c, d.e, t); }
     if (focus && d.e?.id === focus && !hold) outline(c, d.e, "#d9741a");
   }
   if (hold && hover) {
     const it = DEN_ITEM.get(hold.id), s = spotAt(it, hover), e = { id: it.id, ...s };
-    const okk = !layoutError([...D.layout, e], have());
+    const okk = !layoutError([...D.layout, e], have(), RM);
     drawItem(c, e, 0.65);
     c.strokeStyle = okk ? "#3f8f2f" : "#d4302f"; c.lineWidth = 6;
     c.strokeRect(s.x * PX * K + 3, s.y * PX * K + 3, it.w * PX * K - 6, it.h * PX * K - 6);

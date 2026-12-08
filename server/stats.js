@@ -6,7 +6,7 @@ import path from "node:path";
 import { CATS, LENS, CAT_NAME, LEN_NAME, itemOf, DIFFS, DIFF_NAME, isDiff, majorityLevel } from "../shared/bank.js";
 import { MODES, MODE_NAME } from "../shared/modes.js";
 import { tierOf } from "../shared/rank.js";
-import { cleanOutfit } from "../shared/items.js";
+import { outfitOf, readWardrobe } from "../shared/items.js";
 
 let db = null;
 const ID = /^[0-9a-f]{24}$/;
@@ -161,9 +161,9 @@ export function getShare(id, count) {
 /** 登入的人目前的裝扮（分享圖片上的貓穿這套）；只留下真的擁有的 */
 function userOutfit(uid) {
   try {
-    const u = db.prepare("SELECT outfit FROM users WHERE id=?").get(uid);
+    const u = db.prepare("SELECT outfit, cat_outfits FROM users WHERE id=?").get(uid);
     const own = new Set(db.prepare("SELECT item FROM items WHERE user_id=?").all(uid).map((r) => r.item));
-    return cleanOutfit(JSON.parse(u?.outfit || "{}"), own);
+    return outfitOf(readWardrobe(u?.outfit, u?.cat_outfits, own));
   } catch { return null; } // items 表還沒建立（冒險模式沒啟用）時
 }
 export function shareEvent(id, kind) {
