@@ -11,6 +11,8 @@ import { CAT_NAME, LEN_NAME, DIFF_NAME } from "../shared/bank.js";
 import { newsIndex, setNewsHidden, getNews } from "./quest.js";
 import { twDate } from "../shared/news.js";
 import { ISLANDS } from "../shared/quest.js";
+import { ITEMS, SLOTS } from "../shared/items.js";
+import { DEN, ROOMS, THEMES as DEN_THEMES } from "../shared/den.js";
 import { CUSTOM_LANGS, CUSTOM_TARGET, CUSTOM_MAX } from "../shared/custom.js";
 import { createSet, listSets, setSetHidden, getSet } from "./custom.js";
 import { bossAdmin, setHpMult, setManualHp } from "./boss.js";
@@ -377,10 +379,28 @@ function questPage(url) {
   return `<h1>冒險模式</h1>
 <p>只算登入的學生（沒登入的成績存在瀏覽器，伺服器看不到）；可疑的成績不算。<b>過關率</b>＝拿到 1 顆星以上的次數 ÷ 出擊次數；<b>卡關</b>＝打過這關但還沒過關的人數；<b>分段中</b>＝長關卡打到一半、14 天內會接著打的人數。過關率低於 50%（出擊 5 次以上）標成「偏難」。<b>平均速度 / 三星</b>：過關那幾次的平均 WPM 和三星門檻，用來調門檻；<b>三星比例</b>＝過關的人裡拿到三星的比例。</p>
 <p class="row">${rangeLinks}</p>
-<div class="card"><p>玩過的人：<b>${tot.u}</b>　出擊次數：<b>${tot.n}</b>　可疑（不算）：${flagged}　發出的小魚乾：${tot.f}　大家現在手上的小魚乾：${fishNow}　買了幾件裝扮／家具：${bought}</p></div>
+<div class="card"><p>玩過的人：<b>${tot.u}</b>　出擊次數：<b>${tot.n}</b>　可疑（不算）：${flagged}　發出的小魚乾：${tot.f}　大家現在手上的小魚乾：${fishNow}　買了幾件裝扮／家具／擴建／牆紙地板：${bought}</p></div>
+${ownersHTML()}
 ${ISLANDS.filter((is) => is.open).map((is) => `<h2>${esc(is.name)}</h2>${is.chapters.map((ch, k) => `<h3>${esc(ch.name)}</h3>
 <div class="wrap"><table><thead><tr><th>關</th><th>名稱</th><th>人數</th><th>出擊</th><th>過關率</th><th>過關人數</th><th>卡關</th><th>分段中</th><th>平均速度 / 三星</th><th>三星比例</th><th>正確率</th></tr></thead>
 <tbody>${ch.levels.map((lv) => row(lv, k + 1)).join("")}</tbody></table></div>`).join("")}`).join("")}`;
+}
+
+/** 各商品擁有人數：裝扮、家具、擴建、牆紙地板（含 Boss 掉落和學習家具以外的全部）；買的人數只算用小魚乾買的 */
+function ownersHTML() {
+  const db = dbh();
+  const cnt = Object.fromEntries(db.prepare("SELECT item, COUNT(*) n, SUM(how='buy') b FROM items GROUP BY item").all().map((r) => [r.item, r]));
+  const slotName = Object.fromEntries(SLOTS);
+  const rows = [
+    ...ITEMS.filter((x) => x.price !== 0).map((x) => ({ id: x.id, kind: "裝扮・" + slotName[x.slot], name: x.name, price: x.price, from: x.from })),
+    ...DEN.filter((x) => !x.learn).map((x) => ({ id: x.id, kind: "家具・" + (x.zone === "wall" ? "牆上" : "地板"), name: x.name, price: x.price, from: x.from })),
+    ...ROOMS.filter((x) => x.id).map((x) => ({ id: x.id, kind: "貓窩擴建", name: x.name, price: x.price })),
+    ...DEN_THEMES.filter((x) => x.price).map((x) => ({ id: x.id, kind: x.kind === "wall" ? "牆紙" : "地板", name: x.name, price: x.price })),
+  ];
+  return `<details class="card"><summary><b>各商品擁有人數</b>（${rows.length} 樣；點開看）</summary>
+<p class="n">「擁有」含世界 Boss、關卡 Boss 掉落；「用小魚乾買」只算買的。用來看哪些東西太貴沒人買、哪些大家都有了（該加新商品）。</p>
+<div class="wrap"><table><thead><tr><th>種類</th><th>名稱</th><th>價格／取得方式</th><th>擁有人數</th><th>用小魚乾買</th></tr></thead>
+<tbody>${rows.map((r) => `<tr><td>${esc(r.kind)}</td><td>${esc(r.name)}</td><td>${r.from ? "掉落：" + esc(r.from) : "🐟 " + r.price}</td><td>${cnt[r.id]?.n || 0}</td><td>${cnt[r.id]?.b || 0}</td></tr>`).join("")}</tbody></table></div></details>`;
 }
 
 function newsPage() {

@@ -13,6 +13,7 @@ import { Typist, replay, summarize, MAX_AHEAD } from "../shared/judge.js";
 import { analyze, tips, classify, drillText } from "../shared/analyze.js";
 import { ISLANDS, LEVELS, starsOf, fishFor, FISH, withSegs, segmentsOf, mergeSums, etaMin, SEG_MAX } from "../shared/quest.js";
 import { ITEMS, ITEM, cleanOutfit } from "../shared/items.js";
+import { dressedPixels } from "../shared/catpix.js";
 import { customLevel, cleanCustom } from "../shared/custom.js";
 import { hiddenAt, customVocabLevel, reviewLevel, wordsOfLevel, dictUrl } from "../shared/vocabq.js";
 import { VOCAB } from "../shared/vocab.js";
@@ -594,6 +595,121 @@ for (const f of readdirSync(path.join(ROOT, "shared/news"))) copyFileSync(path.j
   idx.unshift({ key: FUT, date: addDays(NT, 1), title: "明天的新聞", topic: "測試", chars: fp.join("").length });
   writeFileSync(path.join(newsDir, "index.json"), JSON.stringify(idx));
 }
+/* ---------- 每隻貓各自換裝、新商品、貓窩擴建與牆紙地板（直接呼叫伺服器函式） ---------- */
+{
+  const wdir = mkdtempSync(path.join(tmpdir(), "meow-wardrobe-unit-"));
+  const st = await import("../server/stats.js");
+  st.initStats(path.join(wdir, "w.db"));
+  const qs = await import("../server/quest.js"), dn = await import("../server/den.js");
+  const den = await import("../shared/den.js"), items = await import("../shared/items.js");
+  qs.initAdventure(); dn.initDen();
+  const db = st.dbh();
+  // 舊資料：只有 users.outfit（主貓穿著帽子和斗篷），還沒有 cat_outfits
+  db.prepare("INSERT INTO users (id, sub, created, last_login, fish, outfit) VALUES (1, 'w1', 0, 0, 10000, ?), (2, 'w2', 0, 0, 0, NULL), (3, 'w3', 0, 0, 0, ?)").run(JSON.stringify({ fur: "fur-gray", hat: "hat-cap", back: "back-cout" }), JSON.stringify({ fur: "fur-orange", face: "face-shades" }));
+  db.prepare("INSERT INTO items (user_id, item, ts, how) VALUES (1,'fur-gray',0,'buy'), (1,'hat-cap',0,'buy'), (1,'back-cout',0,'drop:cpp-1-5'), (3,'face-shades',0,'buy')").run();
+  eq(items.readWardrobe(JSON.stringify({ fur: "fur-gray", hat: "hat-cap" }), null, new Set(["fur-gray", "hat-cap"])), { main: "fur-gray", cats: { "fur-gray": { hat: "hat-cap" } } }, "衣櫃：還沒遷移的舊資料，讀的時候也認得");
+  qs.initAdventure(); // 再跑一次：遷移舊資料（跑幾次都一樣）
+  qs.initAdventure();
+  eq(JSON.parse(db.prepare("SELECT cat_outfits FROM users WHERE id=1").get().cat_outfits), { "fur-gray": { hat: "hat-cap", back: "back-cout" } }, "衣櫃：舊的 outfit 配件搬到那隻主貓身上");
+  eq(db.prepare("SELECT cat_outfits FROM users WHERE id=2").get().cat_outfits, null, "衣櫃：沒換過裝的人不用遷移");
+  const U = { id: 1 }, U2 = { id: 2 };
+  const s0 = qs.advState(U);
+  eq([s0.main, s0.outfit, s0.cats], ["fur-gray", { fur: "fur-gray", hat: "hat-cap", back: "back-cout" }, { "fur-gray": { hat: "hat-cap", back: "back-cout" } }], "衣櫃：遷移後主貓的裝扮不變");
+  eq(qs.advState({ id: 3 }).outfit, { fur: "fur-orange", face: "face-shades" }, "衣櫃：舊資料（橘貓主貓）也遷移");
+  // 新商品：至少 20 件裝扮、15 件家具可以買，價格分層
+  const newOutfit = ["fur-tabby", "fur-calico", "fur-tuxedo", "fur-siamese", "fur-tortie", "hat-sprout", "hat-party", "hat-bow", "hat-headphones", "hat-wizard", "face-blush", "face-round", "face-mustache", "face-brace", "face-vr", "neck-bowtie", "neck-keyboard", "neck-pearl", "neck-medal", "back-balloon", "back-guitar", "back-bat", "back-jetpack"];
+  ok(newOutfit.length >= 20 && newOutfit.every((id) => items.ITEM.get(id)?.price > 0 && !items.ITEM.get(id).from), "新裝扮：至少 20 件可以買");
+  ok(["hat", "face", "neck", "back"].every((sl) => newOutfit.filter((id) => items.ITEM.get(id).slot === sl).length >= 3) && newOutfit.filter((id) => id.startsWith("fur-")).length >= 4, "新裝扮：新毛色 4 種以上，每個部位 3 件以上");
+  const pr = newOutfit.map((id) => items.ITEM.get(id).price);
+  ok(pr.some((p) => p <= 80) && pr.some((p) => p >= 100 && p <= 200) && pr.some((p) => p >= 300 && p <= 500), "新裝扮：價格分便宜、中等、高價");
+  for (const id of newOutfit.filter((x) => x.startsWith("fur-"))) {
+    const f = items.ITEM.get(id).fur;
+    ok(dressedPixels(0, { fur: id }).every(([, , c]) => /^#[0-9a-f]{6}$/i.test(c)) && (!f.pat || ["tabby", "calico", "tux", "points", "tortie"].includes(f.pat)), `${id}：花紋畫得出來`);
+  }
+  ok(new Set(dressedPixels(0, { fur: "fur-tabby" }).map((p) => p[2])).has(items.ITEM.get("fur-tabby").fur.a), "虎斑貓：有條紋");
+  const newDen = ["den-photo", "den-yarnbasket", "den-bowl", "den-walllamp", "den-poster", "den-lamp", "den-tunnel", "den-bigplant", "den-lights", "den-bed", "den-catshelf", "den-fountain", "den-bigwindow", "den-hammock", "den-sofa", "den-tank", "den-desk"];
+  ok(newDen.length >= 15 && newDen.every((id) => { const it = den.DEN_ITEM.get(id); return it && it.price >= 30 && it.price <= 400 && !it.learn && !it.from; }), "新家具：至少 15 件可以買、30～400 條");
+  ok(den.DEN.filter((it) => it.use).every((it) => ["sides", "front", "on", "below"].includes(it.use.at) && it.use.act) && den.DEN.filter((it) => it.sit).every((it) => it.sit[0] >= 0 && it.sit[0] <= it.w * den.PX && it.sit[1] <= it.art.length), "新家具：貓的互動設定");
+  // 買新商品：小魚乾扣對
+  let f0 = db.prepare("SELECT fish FROM users WHERE id=1").get().fish;
+  for (const id of ["fur-calico", "fur-tuxedo", "hat-party", "neck-keyboard", "neck-medal", "back-jetpack"]) {
+    const r = qs.advBuy(U, { item: id });
+    ok(r.ok && r.fish === f0 - items.ITEM.get(id).price && r.owned.includes(id), `買新裝扮 ${id}：小魚乾扣對`);
+    f0 = r.fish;
+  }
+  ok(qs.advBuy(U, { item: "hat-antenna" }).status === 400 && qs.advBuy(U, { item: "hat-crown" }).status === 400, "世界 Boss、關卡 Boss 掉落的裝扮仍然不能買");
+  ok(dn.denBuy(U, { item: "den-yarn" }).status === 400 && dn.denBuy(U, { item: "den-blocks" }).status === 400, "世界 Boss 限定家具仍然不能買");
+  // 每隻貓各自換裝
+  const w1 = qs.advWear(U, { cat: "fur-calico", outfit: { hat: "hat-party", neck: "neck-keyboard" } });
+  ok(w1.ok && w1.main === "fur-gray" && JSON.stringify(w1.cats["fur-calico"]) === JSON.stringify({ hat: "hat-party", neck: "neck-keyboard" }) && w1.outfit.hat === "hat-cap" && !w1.moved.length, "每隻貓各自換裝：三花貓穿派對帽、鍵盤圍巾，主貓不變 " + JSON.stringify(w1));
+  const w2 = qs.advWear(U, { cat: "fur-tuxedo", outfit: { hat: "hat-cap", neck: "neck-medal" } });
+  ok(w2.ok && w2.cats["fur-tuxedo"].hat === "hat-cap" && !w2.cats["fur-gray"].hat && w2.outfit.hat === undefined && w2.cats["fur-gray"].back === "back-cout", "一件配件只能一隻貓穿：棒球帽從灰貓身上脫下來 " + JSON.stringify(w2.cats));
+  eq(w2.moved, [{ item: "hat-cap", from: "fur-gray" }], "換給別隻貓穿：告訴前端從哪隻貓脫下");
+  eq(JSON.parse(db.prepare("SELECT outfit FROM users WHERE id=1").get().outfit), { fur: "fur-gray", back: "back-cout" }, "users.outfit 跟著主貓的裝扮更新");
+  const all = Object.values(qs.advState(U).cats).flatMap((o) => Object.values(o));
+  eq(all.length, new Set(all).size, "同一件配件不會同時穿在兩隻貓身上");
+  const w3 = qs.advWear(U, { main: "fur-tuxedo" });
+  ok(w3.ok && w3.main === "fur-tuxedo" && JSON.stringify(w3.outfit) === JSON.stringify({ fur: "fur-tuxedo", hat: "hat-cap", neck: "neck-medal" }), "設為主貓：主貓的裝扮就是那隻貓的");
+  eq(JSON.parse(db.prepare("SELECT outfit FROM users WHERE id=1").get().outfit), w3.outfit, "設為主貓：users.outfit（分享圖片、排行榜用）也更新");
+  eq(qs.advWear(U, { cat: "fur-siamese", outfit: {} }).status, 400, "沒有的貓不能換裝");
+  eq(qs.advWear(U, { main: "fur-siamese" }).status, 400, "沒有的貓不能設為主貓");
+  eq(qs.advWear(U, { cat: "fur-calico", outfit: { hat: "hat-wizard" } }).status, 400, "沒買的配件不能穿");
+  eq(qs.advWear(U, { cat: "fur-calico", outfit: { hat: "neck-medal" } }).status, 400, "部位對不上不能穿");
+  eq(qs.advWear(U, { cat: "hat-cap", outfit: {} }).status, 400, "貓要是毛色");
+  eq(qs.advWear(U, {}).status, 400, "什麼都沒給：格式不對");
+  eq(qs.advWear(null, { main: "fur-orange" }).status, 401, "沒登入不能換裝");
+  const w4 = qs.advWear(U, { outfit: { fur: "fur-calico", hat: "hat-party", back: "back-jetpack" } });
+  ok(w4.ok && w4.main === "fur-calico" && JSON.stringify(w4.outfit) === JSON.stringify({ fur: "fur-calico", hat: "hat-party", back: "back-jetpack" }), "舊的換裝寫法：換那隻貓、設為主貓（neck 沒給就脫下）");
+  // 貓窩：擴建
+  const d0 = dn.denState(U);
+  ok(d0.level === 0 && d0.room.w === 12 && d0.maxPlaced === 30 && d0.maxCats === 5 && d0.wall === den.DEFAULT_WALL && d0.floor === den.DEFAULT_FLOOR, "擴建：一開始 12 格、30 件、5 隻貓");
+  eq(d0.catOutfits["fur-calico"], { hat: "hat-party", back: "back-jetpack" }, "貓窩：每隻貓的裝扮也給前端畫");
+  eq(dn.denBuy(U, { item: "den-room-20" }).status, 400, "擴建要照順序：不能直接買 20 格");
+  eq(dn.denBuy(U2, { item: "den-room-16" }).error, "小魚乾不夠", "擴建：小魚乾不夠");
+  let fb = db.prepare("SELECT fish FROM users WHERE id=1").get().fish;
+  const e1 = dn.denBuy(U, { item: "den-room-16" });
+  ok(e1.ok && e1.level === 1 && e1.room.w === 16 && e1.maxPlaced === 40 && e1.maxCats === 7 && e1.fish === fb - 200, "擴建到 16 格：200 條，40 件、7 隻貓 " + JSON.stringify({ ...e1, layout: 0 }));
+  eq(dn.denBuy(U, { item: "den-room-16" }).status, 400, "擴建：已經擴建過的不能再買");
+  const e2 = dn.denBuy(U, { item: "den-room-20" });
+  ok(e2.ok && e2.level === 2 && e2.room.w === 20 && e2.maxPlaced === 50 && e2.maxCats === 9 && e2.fish === fb - 600, "擴建到 20 格：再 400 條，50 件、9 隻貓");
+  ok([12, 16, 20].map((w) => den.maxCatsOf({ ...den.ROOM, w })).join() === "5,7,9" && [12, 16, 20].map((w) => den.maxPlacedOf({ ...den.ROOM, w })).join() === "30,40,50", "擴建：家具數、貓數上限隨房間變大");
+  // 擴建後的擺設邊界與件數
+  for (const id of ["den-sofa", "den-desk", "den-catshelf", "den-tank", "den-bed", "den-lights"]) { const r = dn.denBuy(U, { item: id }); ok(r.ok && r.owned.includes(id), `買新家具 ${id}`); }
+  const R20 = den.roomOf(2), have1 = new Set(dn.denState(U).owned);
+  eq(den.layoutError([{ id: "den-sofa", x: 17, y: 5 }], have1, R20), "", "擴建後：20 格寬的房間右邊可以擺");
+  eq(den.layoutError([{ id: "den-sofa", x: 17, y: 5 }], have1), "「沙發」超出房間了", "沒擴建：12 格放不下");
+  eq(den.layoutError([{ id: "den-sofa", x: 18, y: 5 }], have1, R20), "「沙發」超出房間了", "擴建後：超出 20 格也不行");
+  eq([den.layoutError([{ id: "den-catshelf", x: 0, y: 1 }], have1, R20), den.layoutError([{ id: "den-catshelf", x: 0, y: 2 }], have1, R20)], ["「貓咪跳板」要掛在最下面一列，貓才跳得上去", ""], "貓咪跳板只能掛在最下面一列牆");
+  ok(dn.denSave(U, { layout: [{ id: "den-sofa", x: 17, y: 5 }, { id: "den-desk", x: 13, y: 3 }, { id: "den-catshelf", x: 18, y: 2 }] }).ok, "擴建後：存右邊的擺設");
+  eq(dn.denState(U).layout.length, 3, "擴建後：擺設存起來");
+  const many = (n) => Array.from({ length: n }, () => ({ id: "den-sofa", x: 0, y: 3 }));
+  ok(den.layoutError(many(41), have1, R20) !== "最多擺 50 件家具" && den.layoutError(many(51), have1, R20) === "最多擺 50 件家具" && den.layoutError(many(31), have1) === "最多擺 30 件家具", "件數上限跟著房間：12 格 30 件、20 格 50 件");
+  eq(dn.denSave(U2, { layout: [{ id: "den-sofa", x: 17, y: 5 }] }).status, 400, "沒擴建的人不能擺到 12 格外面");
+  // 找路：擴建後走得到右邊
+  const p20 = den.findPath({ tx: 0, ty: 4 }, { tx: 19, ty: 7 }, () => false, R20);
+  ok(p20 && p20.length === 22 && den.findPath({ tx: 0, ty: 4 }, { tx: 19, ty: 7 }, () => false) === null, "找路：20 格的房間走得到最右邊，12 格的不行");
+  // 牆紙地板
+  eq(dn.denSave(U, { layout: [], wall: "den-wall-night" }).status, 400, "牆紙：還沒買不能換");
+  eq(dn.denSave(U, { layout: [], floor: "den-wall-cream" }).status, 400, "牆紙不能當地板");
+  eq(dn.denBuy(U, { item: "den-wall-cream" }).status, 400, "一開始就有的牆紙不能買");
+  fb = db.prepare("SELECT fish FROM users WHERE id=1").get().fish;
+  const t1 = dn.denBuy(U, { item: "den-wall-night" }), t2 = dn.denBuy(U, { item: "den-floor-tatami" });
+  ok(t1.ok && t2.ok && t2.fish === fb - 150 - 140, "牆紙地板：買星空壁紙、榻榻米，小魚乾扣對");
+  const t3 = dn.denSave(U, { layout: [{ id: "den-sofa", x: 17, y: 5 }], wall: "den-wall-night", floor: "den-floor-tatami" });
+  ok(t3.ok && t3.wall === "den-wall-night" && t3.floor === "den-floor-tatami", "牆紙地板：換上");
+  const t4 = dn.denSave(U, { layout: [] });
+  ok(t4.wall === "den-wall-night" && t4.floor === "den-floor-tatami", "存擺設沒給牆紙地板：不會改掉");
+  ok(den.THEMES.every((t) => /^#[0-9a-f]{6}$/i.test(t.kind === "wall" ? den.wallColor(t.id, 5, 10, 24) : den.floorColor(t.id, 5, 10))), "牆紙地板：顏色都算得出來");
+  // 舊的 users.den（只有擺設的陣列）還認得
+  db.prepare("UPDATE users SET den=? WHERE id=1").run(JSON.stringify([{ id: "den-sofa", x: 0, y: 3 }]));
+  const old = dn.denState(U);
+  ok(old.layout.length === 1 && old.wall === den.DEFAULT_WALL && old.floor === den.DEFAULT_FLOOR, "舊的貓窩資料（陣列）照樣讀得到");
+  // 貓數：擁有的貓都列出來，前端依房間上限畫
+  for (const id of ["fur-tabby", "fur-siamese", "fur-tortie", "fur-black", "fur-white", "fur-cream"]) qs.advBuy(U, { item: id });
+  const d9 = dn.denState(U);
+  ok(d9.cats.length === 10 && d9.maxCats === 9, "貓數：10 隻貓，20 格的房間最多 9 隻出來玩");
+}
+
 const srv = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(ROOT, "server/index.js")], {
   env: { ...process.env, PORT: "0", HOST: "127.0.0.1", STATS_DB: path.join(dir, "t.db"), NEWS_DIR: newsDir, STATS_PASSWORD: "pw", APP_VERSION: "abc1234", AUTH_FAKE: "1", NODE_ENV: "test" }, stdio: ["ignore", "pipe", "pipe"],
 });
@@ -828,6 +944,7 @@ try {
   ok((await post("/admin/sets", `id=${setId}&action=show`, AC2)).headers.get("location").includes("m=setshow") && (await get("/api/set/" + setId)).status === 200, "恢復題組");
   const qp = await (await get("/admin/quest", AC2)).text();
   ok(qp.includes("冒險模式") && qp.includes("宣告與輸入") && qp.includes("卡關") && qp.includes("Python"), "管理頁的冒險模式統計");
+  ok(qp.includes("各商品擁有人數") && qp.includes("鍵盤圍巾") && qp.includes("程式書桌") && qp.includes("擴建：加寬到 20 格") && qp.includes("榻榻米"), "管理頁：各商品擁有人數（含新商品、擴建、牆紙地板）");
   ok((await get("/admin/quest?d=7", AC2)).status === 200 && !(await (await get("/admin/quest")).text()).includes("卡關"), "冒險模式統計：最近 7 天、要登入管理頁");
   await fetch(base + "/admin/logout", { method: "POST", headers: { ...O, ...AC2 }, redirect: "manual" });
   ok(!(await (await get("/admin", AC2)).text()).includes("上課檢查"), "管理登出");
@@ -871,6 +988,8 @@ try {
   const xW1 = await (await xAdvpost("/api/quest/wear", { outfit: { hat: "hat-cap", back: "back-cout" } }, XAV)).json();
   eq(xW1.outfit, { fur: "fur-orange", hat: "hat-cap", back: "back-cout" }, "換裝");
   eq((await (await fetch(base + "/api/quest", { headers: XAV })).json()).outfit, xW1.outfit, "裝扮有存起來");
+  { const q = await (await fetch(base + "/api/quest", { headers: XAV })).json(); eq([q.main, q.cats], ["fur-orange", { "fur-orange": { hat: "hat-cap", back: "back-cout" } }], "每隻貓的裝扮（API）"); }
+  eq((await xAdvpost("/api/quest/wear", { cat: "fur-gray", outfit: { hat: "hat-cap" } }, XAV)).status, 400, "沒有的貓不能換裝（API）");
   let xPoor = 0; for (let k = 0; k < 20; k++) { const r = await xAdvpost("/api/quest/buy", { item: ["fur-black", "fur-white", "face-shades", "neck-red", "neck-blue", "fur-gray", "fur-cream", "hat-fisher"][k % 8] }, XAV); if (r.status === 400) xPoor++; }
   ok(xPoor > 0, "小魚乾不夠就買不了");
   ok((await (await fetch(base + "/api/quest", { headers: XAV })).json()).fish >= 0, "小魚乾不會變負的");
@@ -882,7 +1001,7 @@ try {
       ok(Number.isInteger(it.w) && Number.isInteger(it.h) && it.w > 0 && it.h > 0 && ["floor", "wall"].includes(it.zone), `${it.id}：大小與位置`);
       ok(it.art.length % PX === 0 && it.art.every((r) => r.length === it.w * PX && [...r].every((c) => c === "." || it.pal[c])), `${it.id}：像素圖格式`);
       ok(artH(it) >= it.h && (it.zone === "floor" ? ROOM.wall + it.h - artH(it) >= 0 : artH(it) === it.h && it.h <= ROOM.wall), `${it.id}：圖的高度放得進房間`);
-      ok(it.learn || it.from ? !("price" in it) : Number.isInteger(it.price) && it.price >= 20 && it.price <= 80, `${it.id}：學習家具、世界 Boss 限定不能買，其他 20～80 條小魚乾`);
+      ok(it.learn || it.from ? !("price" in it) : Number.isInteger(it.price) && it.price >= 20 && it.price <= 400, `${it.id}：學習家具、世界 Boss 限定不能買，其他 20～400 條小魚乾`);
       if (it.from) ok(it.from.startsWith("boss:") && BOSS.get(it.from.slice(5))?.item === it.id, `${it.id}：世界 Boss 限定家具對得上`);
       if (it.slots) ok(it.slots.every(([x, y]) => x >= 0 && y >= 0 && x + it.slotSize[0] <= it.w * PX && y + it.slotSize[1] <= it.art.length), `${it.id}：書、獎盃、剪報的位置在圖裡面`);
     }

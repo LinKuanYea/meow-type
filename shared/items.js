@@ -11,6 +11,12 @@ export const ITEMS = [
   { id: "fur-cream", slot: "fur", name: "奶油貓", price: 30, fur: { k: "#6b4a2e", o: "#f3d7a6", w: "#fff8ec", e: "#2a2a2a", p: "#f08da0" } },
   { id: "fur-black", slot: "fur", name: "黑貓", price: 50, fur: { k: "#0d0d10", o: "#34343c", w: "#d9d9e0", e: "#f5d142", p: "#f08da0" } },
   { id: "fur-white", slot: "fur", name: "白貓", price: 50, fur: { k: "#7a6a60", o: "#fbf7f0", w: "#ffffff", e: "#4a8bd6", p: "#f4a0b0" } },
+  // 有花紋的毛色：pat＝花紋（shared/catpix.js 的 furColor），a、b＝花紋的顏色
+  { id: "fur-tabby", slot: "fur", name: "虎斑貓", price: 80, fur: { k: "#4a3220", o: "#c99a5b", w: "#f6e7cc", e: "#2a6b2a", p: "#e48a8a", a: "#8a5a2e", pat: "tabby" } },
+  { id: "fur-calico", slot: "fur", name: "三花貓", price: 120, fur: { k: "#4a3a30", o: "#fbf5ea", w: "#ffffff", e: "#c98a1a", p: "#f08da0", a: "#e8892f", b: "#2e2a2a", pat: "calico" } },
+  { id: "fur-tuxedo", slot: "fur", name: "賓士貓", price: 150, fur: { k: "#0d0d10", o: "#2b2b33", w: "#ffffff", e: "#7fd36a", p: "#f4a0b0", pat: "tux" } },
+  { id: "fur-siamese", slot: "fur", name: "暹羅貓", price: 220, fur: { k: "#4a3428", o: "#f3e6cf", w: "#fff9ef", e: "#3f8ee0", p: "#6b4a3a", a: "#5c4033", pat: "points" } },
+  { id: "fur-tortie", slot: "fur", name: "玳瑁貓", price: 350, fur: { k: "#1c1410", o: "#3a2a22", w: "#5a3e2e", e: "#e8b23a", p: "#c98a7a", a: "#d9772e", b: "#8a5a2e", pat: "tortie" } },
   // 帽子
   { id: "hat-cap", slot: "hat", name: "棒球帽", price: 40, y: 1, pal: { c: "#3f6fd1", b: "#2a4e9a" },
     art: ["..........cccc..", "..........bbbbbb"] },
@@ -28,6 +34,16 @@ export const ITEMS = [
     art: ["...........kkk..", "..........kkkkk.", "..........rrrrr."] },
   { id: "hat-antenna", slot: "hat", name: "指標天線", from: "boss:segfault", y: 0, pal: { r: "#e05a5a", k: "#3b3b48" },
     art: ["..........r...r.", "..........k...k."] },
+  { id: "hat-sprout", slot: "hat", name: "發芽小豆苗", price: 40, y: 0, pal: { g: "#5fae4c", d: "#3f7f35" },
+    art: ["...........gg.gg", "............gdg.", ".............d.."] },
+  { id: "hat-party", slot: "hat", name: "生日派對帽", price: 60, y: 0, pal: { w: "#ffffff", p: "#e05a9a", y: "#f5c542" },
+    art: ["............w...", "...........pyp..", "..........ppypp."] },
+  { id: "hat-bow", slot: "hat", name: "大蝴蝶結", price: 80, y: 1, pal: { r: "#e8506a", d: "#a8324a" },
+    art: ["........rr.rr...", "........rrdrr...", ".........r.r...."] },
+  { id: "hat-headphones", slot: "hat", name: "Lo-fi 讀書耳機", price: 160, y: 1, pal: { k: "#2f2f3a", r: "#e05a5a", g: "#9a9aa8" },
+    art: ["..........kkkkk.", ".........k.....k", "........rr.....r", "........rr.....r"] },
+  { id: "hat-wizard", slot: "hat", name: "Debug 巫師帽", price: 380, y: 0, pal: { p: "#5a3fa0", y: "#f5c542", b: "#3b2a70" },
+    art: ["............pp..", "...........pypp.", ".........bbbbbbb"] },
   // 臉
   { id: "face-shades", slot: "face", name: "墨鏡", price: 50, y: 4, pal: { d: "#151515", s: "#5a5a66" },
     art: ["...........sssss", "...........ddddd"] },
@@ -39,6 +55,16 @@ export const ITEMS = [
     art: ["..........dddddd", ".............ddd"] },
   { id: "face-magnifier", slot: "face", name: "拼字放大鏡", from: "boss:typo-cat", y: 4, pal: { g: "#c9a227", l: "#bfe3f5" },
     art: ["...........ggg..", "...........glg..", "...........ggg..", "..........g....."] },
+  { id: "face-blush", slot: "face", name: "害羞腮紅", price: 40, y: 6, pal: { s: "#f47a9a" },
+    art: ["..........ss..s."] },
+  { id: "face-round", slot: "face", name: "圓框書呆眼鏡", price: 70, y: 4, pal: { k: "#3b3b48" },
+    art: ["............k.k.", "...........k.k.k", "............k.k."] },
+  { id: "face-mustache", slot: "face", name: "紳士八字鬍", price: 110, y: 6, pal: { m: "#141010" },
+    art: ["...........mm.mm", "..........m.....", "...............m"] },
+  { id: "face-brace", slot: "face", name: "{ } 大括號耳環", price: 130, y: 4, pal: { y: "#f5c542", d: "#b8860b" },
+    art: ["........yy......", ".......y........", "......y.........", ".......y........", "........yd......"] },
+  { id: "face-vr", slot: "face", name: "VR 虛擬實境眼鏡", price: 260, y: 4, pal: { k: "#2d2d2d", b: "#4a8bd6", c: "#9fd3f5" },
+    art: ["..........kkkkkk", "..........kbcbck", "..........kkkkkk"] },
   // 脖子
   { id: "neck-red", slot: "neck", name: "紅圍巾", price: 30, y: 7, pal: { s: "#d64545", t: "#a32f2f" },
     art: ["..........ssssss", ".........tt....."] },
@@ -50,6 +76,14 @@ export const ITEMS = [
     art: ["..........rrrrrr", "............yd.."] },
   { id: "neck-pyscarf", slot: "neck", name: "蟒紋領巾", from: "boss:py-snake", y: 7, pal: { g: "#3b8f5a", y: "#f5c542" },
     art: ["..........gygygy", ".........gg....."] },
+  { id: "neck-bowtie", slot: "neck", name: "紅色小領結", price: 50, y: 7, pal: { r: "#d64545", d: "#8e2a20" },
+    art: ["...........r.r..", "...........rdr..", "...........r.r.."] },
+  { id: "neck-keyboard", slot: "neck", name: "鍵盤圍巾", price: 150, y: 7, pal: { d: "#3b3b48", w: "#f3f3f7", y: "#f5c542" },
+    art: ["..........dwdwdy", ".........dw....."] },
+  { id: "neck-pearl", slot: "neck", name: "珍珠項鍊", price: 280, y: 7, pal: { w: "#fffaf0", s: "#d9d3c7", p: "#f08da0" },
+    art: ["..........w.w.w.", "...........wsw..", "............p..."] },
+  { id: "neck-medal", slot: "neck", name: "AC 金牌", price: 480, y: 7, pal: { b: "#3f6fd1", y: "#f5c542", d: "#b8860b", g: "#3fae4c" },
+    art: ["..........b...b.", "...........b.b..", "............y...", "...........yyy..", "...........ygy..", "............d..."] },
   // 背後
   { id: "back-cout", slot: "back", name: "cout 斗篷", from: "cpp-1-5", y: 6, pal: { c: "#c0392b", d: "#8e2a20", y: "#f5c542" },
     art: ["....ccccc.......", "...cccccccc.....", "..ccycyccd......", ".cccdccd........", "ccd............."] },
@@ -59,10 +93,59 @@ export const ITEMS = [
     art: [".....ww.........", "....wwgw........", "...wwwgww.......", "....wwww........"] },
   { id: "back-except", slot: "back", name: "except 披風", from: "boss:except-king", y: 6, pal: { c: "#7b3fb5", d: "#5a2a8a", y: "#f5c542" },
     art: ["....ccccc.......", "...cccccccc.....", "..ccyccycd......", ".cccdccd........", "ccd............."] },
+  { id: "back-balloon", slot: "back", name: "Hello 氣球", price: 50, y: 0, pal: { r: "#e05a5a", w: "#ffd0d0", k: "#5a5a66" },
+    art: ["...rrr..........", "..rrwrr.........", "..rrrrr.........", "...rrr..........", "....k...........", ".....k..........", "......k........."] },
+  { id: "back-guitar", slot: "back", name: "木吉他", price: 180, y: 5, pal: { k: "#3b2418", b: "#c0392b", d: "#8e2a20", w: "#f3e2c0" },
+    art: [".k..............", "..k.............", "...k............", "...bbb..........", "..bbwbb.........", "..bdbdb.........", "...bbb.........."] },
+  { id: "back-bat", slot: "back", name: "蝙蝠翅膀", price: 220, y: 3, pal: { k: "#2b1d3a", d: "#5a3f7a", l: "#7b5aa0" },
+    art: ["..k.....k.......", "..kk...kk.......", "..kdk.kdk.......", "...kdldk........", "....kddk........"] },
+  { id: "back-jetpack", slot: "back", name: "火箭背包", price: 450, y: 5, pal: { g: "#9aa3b5", d: "#5f6878", w: "#4a8bd6", y: "#f5c542", r: "#e05a5a" },
+    art: ["...dggd.........", "...gwwg.........", "...gggg.........", "...gwwg.........", "...dggd.........", "....yy..........", "....ry..........", ".....r.........."] },
 ];
 export const ITEM = new Map(ITEMS.map((x) => [x.id, x]));
 export const DEFAULT_OUTFIT = { fur: "fur-orange" };
 export const FREE_ITEMS = ITEMS.filter((x) => x.price === 0).map((x) => x.id);
+
+/* ---------- 每隻貓各自的裝扮（衣櫃） ----------
+ * 擁有的每一種毛色是一隻貓。資料庫裡：
+ *   users.outfit 的 fur ＝ 哪一隻是「主貓」（一般練習跑道、分享圖片、縮時影片、排行榜用的那隻）
+ *   users.cat_outfits ＝ { 毛色: { hat, face, neck, back } }：每隻貓的配件（唯一的真實來源）
+ * users.outfit 裡的配件只是主貓裝扮的副本（每次存檔一起寫），給舊程式和退版用；讀的時候以 cat_outfits 為準。
+ * 一件配件同時只能穿在一隻貓身上（像真的衣服）。 */
+export const ACC_SLOTS = ["hat", "face", "neck", "back"];
+const isFree = (id) => FREE_ITEMS.includes(id);
+/** 整理衣櫃：只留下擁有的貓、擁有而且部位對得上的配件；同一件配件只留給一隻貓（主貓優先，再照毛色順序） */
+export function cleanWardrobe(main, cats, owned) {
+  const has = (id) => owned.has(id) || isFree(id);
+  const furs = ITEMS.filter((it) => it.slot === "fur" && has(it.id)).map((it) => it.id);
+  if (!furs.includes(main)) main = DEFAULT_OUTFIT.fur;
+  const used = new Set(), out = {};
+  for (const f of [main, ...furs.filter((x) => x !== main)]) {
+    const o = {};
+    for (const s of ACC_SLOTS) {
+      const id = cats?.[f]?.[s];
+      if (typeof id === "string" && ITEM.get(id)?.slot === s && has(id) && !used.has(id)) { o[s] = id; used.add(id); }
+    }
+    if (Object.keys(o).length) out[f] = o;
+  }
+  return { main, cats: out };
+}
+/** 某一隻貓的整套裝扮（預設是主貓） */
+export const outfitOf = (w, fur = w.main) => ({ fur, ...(w.cats[fur] || {}) });
+/** 舊資料（還沒有 cat_outfits）：users.outfit 的配件變成那隻主貓的裝扮 */
+export function migrateOutfit(o) {
+  const main = typeof o?.fur === "string" ? o.fur : DEFAULT_OUTFIT.fur, acc = {};
+  for (const s of ACC_SLOTS) if (typeof o?.[s] === "string") acc[s] = o[s];
+  return { main, cats: Object.keys(acc).length ? { [main]: acc } : {} };
+}
+/** 從資料庫的兩個欄位（JSON 字串）讀衣櫃 */
+export function readWardrobe(outfitJson, catsJson, owned) {
+  let o = {}, c = null;
+  try { o = JSON.parse(outfitJson || "{}") || {}; } catch {}
+  try { c = catsJson ? JSON.parse(catsJson) : null; } catch {}
+  const w = c && typeof c === "object" && !Array.isArray(c) ? { main: typeof o.fur === "string" ? o.fur : DEFAULT_OUTFIT.fur, cats: c } : migrateOutfit(o);
+  return cleanWardrobe(w.main, w.cats, owned);
+}
 
 /** 整理裝扮：只留下有擁有、而且部位對得上的 */
 export function cleanOutfit(o, owned) {
