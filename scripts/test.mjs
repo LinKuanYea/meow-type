@@ -53,6 +53,7 @@ for (const it of [...BANK.en.sent, ...BANK.en.para]) ok(it.vocab.length >= 3 && 
 ok(itemsOf({ c: "cpp", l: "para", i: [0] })[0].quiz, "itemsOf 拿得到程式題的說明");
 ok(randomSpec("cpp", "para", null, Math.random, "Sort").i.every((k) => BANK.cpp.para[k].unit === "Sort"), "可以只出某個單元的題目");
 ok(textOf({ c: "cpp", l: "para", i: [999] }) === null, "不存在的題目要回 null");
+const CPP_HARD = BANK.cpp.para.findIndex((x) => !x.retired && !["Basic Input and Output", "Operators", "Selection Structure", "Conditional Loop"].includes(x.unit)); // 第一題進階的 C++ 整段（測試用）
 ok(textOf({ c: "en", l: "word", i: [1, 2] }) === null, "單詞題數量不對要回 null");
 
 /* ---------- 判定 ---------- */
@@ -446,8 +447,8 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
 /* ---------- 難度（v0.35）：判定、抽題 ---------- */
 {
   // 程式：依單元
-  eq(CODE_EASY_UNITS, ["Basic Input and Output", "Operators", "Selection Structure"], "程式題簡單的單元");
-  eq([unitDiff("Operators"), unitDiff("Conditional Loop"), unitDiff("Sort"), unitDiff("List and Iteration")], ["easy", "hard", "hard", "hard"], "程式題：迴圈、陣列、排序、串列是進階");
+  eq(CODE_EASY_UNITS, ["Basic Input and Output", "Operators", "Selection Structure", "Conditional Loop"], "程式題簡單的單元（12-08 條件迴圈改成簡單）");
+  eq([unitDiff("Operators"), unitDiff("Conditional Loop"), unitDiff("Sort"), unitDiff("List and Iteration")], ["easy", "easy", "hard", "hard"], "程式題：計數迴圈、陣列、排序、串列是進階");
   for (const c of ["cpp", "py"]) for (const l of LENS) BANK[c][l].forEach((x, k) => eq(levelOfItem(c, l, k), CODE_EASY_UNITS.includes(x.unit) ? "easy" : "hard", `${c}/${l}/${k} 的難度看單元`));
   // 英文、中文
   eq([levelOfItem("en", "word", 0), levelOfItem("en", "sent", 3), levelOfItem("zh", "word", 0), levelOfItem("zh", "sent", 0), levelOfItem("zh", "para", 0)], ["easy", "easy", "easy", "easy", "easy"], "原本的英文、中文題目都是簡單");
@@ -471,7 +472,7 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
   const e1 = { c: "en", l: "sent", i: [0] }, h1 = { c: "en", l: "sent", i: ["vx:" + vHard.id] }, mixW = { c: "en", l: "word", i: [0, 1, 2, 3, 4, 5, 6, 7, "v:" + vHard.id, 9, 10, 11, 12, 13, 14] };
   eq([levelOf(mixW), levelOfSpecs([e1, e1]), levelOfSpecs([h1, h1]), levelOfSpecs([e1, h1]), levelOfSpecs([]), levelOfSpecs(null), levelOfSpecs([{ c: "en", l: "sent", i: [999] }])], [null, "easy", "hard", null, null, null, null], "難度混在一起、找不到題目：判定不出來（伺服器拒收）");
   // 舊資料：取多數，平手算簡單
-  eq([majorityLevel([mixW]), majorityLevel([e1, h1]), majorityLevel([h1, h1, e1]), majorityLevel(null), majorityLevel([]), majorityLevel([{ c: "en", l: "sent", i: [999] }]), majorityLevel([{ c: "cpp", l: "para", i: [1] }])],
+  eq([majorityLevel([mixW]), majorityLevel([e1, h1]), majorityLevel([h1, h1, e1]), majorityLevel(null), majorityLevel([]), majorityLevel([{ c: "en", l: "sent", i: [999] }]), majorityLevel([{ c: "cpp", l: "para", i: [CPP_HARD] }])],
     ["easy", "easy", "hard", "easy", "easy", "easy", "hard"], "舊資料的難度：每題一票取多數、平手算簡單、沒有題目算簡單");
 }
 
@@ -530,7 +531,7 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
   eq(st.dailyBoard(day0, pk.c, null, 20, 1).find((r) => r.name === "每日貓").tier, tierOf(pk.c, 40), "排行榜每一列帶段位徽章");
   ok(st.renderStatsBody().includes("每日挑戰（最近 14 天）") && st.renderStatsBody().includes(day0), "管理頁統計有每日挑戰的參加人數");
   // 難度（v0.35）：排行榜依難度分開
-  const cE = { c: "cpp", l: "para", i: [0] }, cH = { c: "cpp", l: "para", i: [1] };
+  const cE = { c: "cpp", l: "para", i: [0] }, cH = { c: "cpp", l: "para", i: [CPP_HARD] };
   const rs = (o) => st.recordScore({ cid: "9".repeat(24), name: "難度貓", c: "cpp", l: "para", m: "t60", rule: "back", speed: 30, acc: 0.95, correct: 100, ms: 60000, ts: T0, ...o });
   rs({ specs: [cE], speed: 20 }); rs({ specs: [cH], speed: 40, cid: "a".repeat(24), name: "進階貓" }); rs({ specs: [cH], d: "hard", speed: 45, cid: "b".repeat(24), name: "進階貓2" });
   eq([st.board("cpp", "para", "t60", "easy", "all", null).map((r) => r.name), st.board("cpp", "para", "t60", "hard", "all", null).map((r) => r.name)], [["難度貓"], ["進階貓2", "進階貓"]], "排行榜依難度分開（沒給難度就用題目推算）");
@@ -635,7 +636,7 @@ try {
   ok((await get("/share.js")).status === 200 && (await get("/cat.js")).status === 200, "分享與貓咪程式");
   ok((await get("/learn.js")).status === 200 && (await get("/shared/bank-code.js")).status === 200, "學一下與程式題庫");
 
-  const spec = { c: "cpp", l: "para", i: [1] }, text = textOf(spec);
+  const spec = { c: "cpp", l: "para", i: [CPP_HARD] }, text = textOf(spec);
   const { evs } = human([text], { seed: 9 });
   const r0 = replay({ texts: [text], rule: "back", cat: "cpp", events: evs, limitMs: null });
   const body = { cid, name: "小橘", c: "cpp", l: "para", m: "full", rule: "back", specs: [spec], events: evs, ms: r0.sum.ms, speed: r0.sum.speed };

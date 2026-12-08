@@ -44,7 +44,7 @@ export const DIFFS = ["easy", "hard"];
 export const DIFF_NAME = { easy: "簡單", hard: "進階" };
 export const isDiff = (d) => DIFFS.includes(d);
 /** 程式題算「簡單」的單元（其他單元都是進階） */
-export const CODE_EASY_UNITS = ["Basic Input and Output", "Operators", "Selection Structure"];
+export const CODE_EASY_UNITS = ["Basic Input and Output", "Operators", "Selection Structure", "Conditional Loop"]; // 12-08 林老師同意條件迴圈也算簡單
 export const unitDiff = (unit) => (CODE_EASY_UNITS.includes(unit) ? "easy" : "hard");
 /** 英文島字表的級別（0＝國中附錄、1～6）→ 難度 */
 export const vocabDiff = (lv) => ((lv ?? 0) <= 2 ? "easy" : "hard");

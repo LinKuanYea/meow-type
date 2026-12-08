@@ -80,6 +80,16 @@ export function initStats(file) {
  * 回傳 { easy, hard } 各補了幾筆。
  */
 export function migrateScoreDiffs() {
+  // 規則改版（12-08 條件迴圈改成簡單）：程式題的成績重新算一次難度
+  if (getSetting("diff_rule") !== "2") {
+    let moved = 0;
+    for (const r of db.prepare("SELECT id, specs, diff FROM scores WHERE cat IN ('cpp','py') AND diff IS NOT NULL").all()) {
+      let specs = null; try { specs = r.specs ? JSON.parse(r.specs) : null; } catch {}
+      const d = majorityLevel(specs); if (d !== r.diff) { db.prepare("UPDATE scores SET diff=? WHERE id=?").run(d, r.id); moved++; }
+    }
+    db.prepare("INSERT INTO settings (k,v,updated) VALUES ('diff_rule','2',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated=excluded.updated").run(Date.now());
+    if (moved) console.log(`[排行榜] 條件迴圈改成簡單：${moved} 筆程式成績換到簡單排行榜`);
+  }
   const rows = db.prepare("SELECT id, specs FROM scores WHERE diff IS NULL").all();
   const out = { easy: 0, hard: 0 };
   if (!rows.length) return out;
