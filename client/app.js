@@ -1,6 +1,6 @@
 // 喵打：前端
 import "/online.js";
-import { CAT_NAME, LEN_NAME, CODE_UNITS, randomSpec, textOf, RANGES, RANGE_NAME, rangeOf, setNewsSource, newsKeysOf } from "/shared/bank.js";
+import { CAT_NAME, LEN_NAME, CODE_UNITS, randomSpec, textOf, setNewsSource, newsKeysOf, DIFF_NAME, isDiff, diffsOf, effDiff, levelOf, levelOfSpecs, unitDiff } from "/shared/bank.js";
 import { learnCard } from "/learn.js";
 import { ME, loadMe, onLogin, loginHint, nickField, bannedNote, askLogin } from "/account.js";
 import { catSVG, dressedSVG } from "/cat.js";
@@ -39,7 +39,10 @@ function post(path, body) {
 }
 
 // 打錯時一律「要倒退修」（v0.13 起只剩這一種，林老師 11-27 決定）
-const S = Object.assign({ cat: "cpp", len: "para", mode: "full", unit: "", range: "all" }, store.get("mt-settings", {}), { rule: "back" });
+// diff＝想打的難度（簡單／進階，林老師 12-08；跟其他設定一起記在 localStorage，預設簡單）
+const S = Object.assign({ cat: "cpp", len: "para", mode: "full", unit: "", diff: "easy" }, store.get("mt-settings", {}), { rule: "back" });
+delete S.range; // v0.34 以前的「範圍」設定（改成難度了）
+if (!isDiff(S.diff)) S.diff = "easy";
 const isCode = () => S.cat === "cpp" || S.cat === "py";
 const timed = () => isTimed(S.mode) && !R.drill;
 const LIMIT = () => limitOf(S.mode) || 60000; // 計時模式的時間（毫秒）
@@ -83,13 +86,29 @@ const loadNewsPool = () => (online ? loadOnce("n", async () => {
 const loadNews = (keys) => Promise.all(keys.filter((k) => !NEWS.has(k) && online).map(async (k) => {
   try { const r = await fetch("/api/news/" + k); if (r.ok) NEWS.set(k, await r.json()); } catch {}
 }));
-/** 這個設定（題庫、長度、範圍）要用到的來源 */
-function sourcesFor(c, l, range) {
-  const r = rangeOf(c, l, range), out = [];
-  if (c === "en" && l !== "para" && r !== "orig") out.push(loadVocab());
-  if (c === "en" && l === "para" && r !== "orig") out.push(loadNewsPool());
-  if (c === "zh" && l !== "word") out.push(loadPeople());
+/** 這個設定（題庫、長度、難度）要用到的來源：英文單詞、句子的字表和新聞兩個難度都有；人物誌只有中文進階 */
+function sourcesFor(c, l, d) {
+  const out = [];
+  if (c === "en" && l !== "para") out.push(loadVocab());
+  if (c === "en" && l === "para") out.push(loadNewsPool());
+  if (c === "zh" && l !== "word" && d === "hard") out.push(loadPeople());
   return Promise.all(out);
+}
+
+/* ---------- 難度 ---------- */
+// 按鈕顯示的難度：想要的難度這個設定有就用它（中文單詞只有簡單、選了程式單元由單元決定）
+const unitNow = () => (isCode() ? S.unit : "");
+const uiDiff = () => { const ok = diffsOf(S.cat, S.len, unitNow()); return ok.includes(S.diff) ? S.diff : ok[0]; };
+let DF = uiDiff(); // 實際出題的難度（來源載入後再確認一次，見 start）
+function syncDiff() {
+  const ok = diffsOf(S.cat, S.len, unitNow()), cur = uiDiff();
+  document.querySelectorAll('.seg[data-k="diff"] button').forEach((b) => {
+    b.setAttribute("aria-pressed", b.dataset.v === cur);
+    b.disabled = !ok.includes(b.dataset.v);
+    b.title = b.disabled ? `${CAT_NAME[S.cat]}${LEN_NAME[S.len]}${isCode() && S.unit ? `（${S.unit}）` : ""}沒有${DIFF_NAME[b.dataset.v]}的題目` : "";
+  });
+  $("#diffNote").textContent = isCode() && S.unit && CODE_UNITS[S.cat].includes(S.unit) ? `單元「${S.unit}」屬於${DIFF_NAME[unitDiff(S.unit)]}，難度跟著單元`
+    : ok.length === 1 ? `${CAT_NAME[S.cat]}${LEN_NAME[S.len]}只有${DIFF_NAME[ok[0]]}${S.cat === "zh" ? "，進階（人物誌）請選句子或整段" : ""}` : "";
 }
 /** 題目規格用到的來源（挑戰、分享連結） */
 function sourcesForSpecs(specs) {
@@ -103,15 +122,20 @@ let startTok = 0;
 async function start(extra) {
   const tok = ++startTok;
   const wait = setTimeout(() => { if (tok !== startTok) return; abandon(); cancelAnimationFrame(raf); R = null; txt.textContent = "載入題庫中…"; }, 120);
-  await Promise.all([sourcesFor(S.cat, S.len, S.range), extra]);
+  const want = uiDiff();
+  DF = want;
+  await Promise.all([sourcesFor(S.cat, S.len, want), extra]);
   clearTimeout(wait);
   if (tok !== startTok) return false;
+  DF = effDiff(S.cat, S.len, want, unitNow());
+  if (DF !== want) { toast(`${DIFF_NAME[want]}的題目暫時讀不到，先出${DIFF_NAME[DF]}的`); loadBoard(); }
   newRun();
   return true;
 }
 
 /* ---------- 最佳紀錄（這台電腦） ---------- */
-const pbKey = () => `mt-pb-${S.cat}-${S.len}-${S.mode}`;
+// 簡單沿用分難度以前的 key（舊的最佳紀錄都是那時候打的），進階另外存
+const pbKey = (d) => `mt-pb-${S.cat}-${S.len}-${S.mode}${d === "hard" ? "-hard" : ""}`;
 
 /* ---------- 一局 ---------- */
 /* 學一下的使用紀錄：離開結算畫面時送出 */
@@ -129,10 +153,15 @@ function newRun(text, drill, spec) {
   abandon();
   cancelAnimationFrame(raf);
   if (drill) spec = null;
-  else { if (!spec) { spec = randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : "", S.range); lastSpec = spec; } text = textOf(spec); }
+  else {
+    if (!spec) { spec = randomSpec(S.cat, S.len, lastSpec, Math.random, unitNow(), DF) || randomSpec(S.cat, S.len, lastSpec, Math.random, unitNow()); lastSpec = spec; }
+    text = textOf(spec);
+  }
+  // 這一局的難度：指定的題目（挑戰、同一題再一次）看題目本身，隨機出的就是 DF
+  const diff = drill ? null : levelOf(spec) || DF;
   // 今日挑戰：題目要跟今天的挑戰題一樣（換一題、弱點練習就不是挑戰了）
   if (daily && !(spec && sameSpec(spec, daily.spec) && S.mode === "full")) daily = null;
-  R = { ty: null, specs: spec ? [spec] : [], spec0: spec, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(), null), rival: drill ? null : rival, daily };
+  R = { ty: null, specs: spec ? [spec] : [], spec0: spec, diff, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(diff), null), rival: drill ? null : rival, daily };
   // 灰貓：挑戰對手的速度，沒有的話用這台電腦的最佳紀錄。速度換算成每分鐘打對幾個字元（WPM × 5）
   // 從分享連結挑戰：1 分鐘模式照對方的題目順序出
   R.queue = R.rival?.specs && spec && JSON.stringify(spec) === JSON.stringify(R.rival.specs[0]) ? R.rival.specs.slice(1).map((x) => ({ ...x })) : [];
@@ -170,7 +199,7 @@ function event(ev) {
 }
 function chunkDone(ty) {
   if (timed()) {
-    const spec = R.queue.length ? R.queue.shift() : randomSpec(S.cat, S.len, lastSpec, Math.random, isCode() ? S.unit : "", S.range); lastSpec = spec; R.specs.push(spec);
+    const spec = R.queue.length ? R.queue.shift() : randomSpec(S.cat, S.len, lastSpec, Math.random, unitNow(), R.diff || DF); lastSpec = spec; R.specs.push(spec);
     ty.setText(textOf(spec)); build();
     return;
   }
@@ -211,7 +240,7 @@ function runPayload(finished) {
   ensureCid();
   const ms = R.ended ? R.ms : R.endT;
   const s = summarize(R.ty, S.cat, ms || 1), c = classify(R.ty.keys.filter((k) => !k.after && !k.ok));
-  return { cid: CID, sid: SID, device, c: S.cat, l: R.drill ? "drill" : S.len, m: S.mode, rule: S.rule, drill: R.drill, ms: Math.round(ms), correct: s.correct, keys: s.keys, errs: s.errs,
+  return { cid: CID, sid: SID, device, c: S.cat, l: R.drill ? "drill" : S.len, m: S.mode, d: R.diff, rule: S.rule, drill: R.drill, ms: Math.round(ms), correct: s.correct, keys: s.keys, errs: s.errs,
     acc: s.acc, speed: s.speed, width: c.width.length, indent: c.indent.length, semi: c.semi.length, kase: c.kase.length, enter: c.enter.length,
     backs: R.ty.backs, pastes: R.pastes, bursts: R.ty.bursts, ime: R.ime, finished };
 }
@@ -224,7 +253,7 @@ function finish(ms) {
   setCat(me, 0, 0); setCat(gh, 1, 0); updLive(); paint();
   const A = analyze(R.ty, S.cat, ms), sp = speedOf(S.cat, A.correct, ms), cpm = A.correct / (ms / 60000 || 1);
   let isPB = false;
-  if (!R.drill && A.correct > 5 && A.acc >= 0.8 && (!R.pb || cpm > R.pb.cpm)) { isPB = !!R.pb; store.set(pbKey(), { cpm, chars: A.correct }); }
+  if (!R.drill && A.correct > 5 && A.acc >= 0.8 && (!R.pb || cpm > R.pb.cpm)) { isPB = !!R.pb; store.set(pbKey(R.diff), { cpm, chars: A.correct }); }
   sendRun(true);
   const T = tips(A, { cat: S.cat, rule: S.rule, pastes: R.pastes, ime: R.ime }), c = A.cls;
   const L = R.drill ? null : learnCard(R.specs[0], S.cat, S.len);
@@ -233,7 +262,7 @@ function finish(ms) {
   const mx = Math.max(1, ...A.seg);
   const needB = minCorrectOf(S.mode, 20), needS = minCorrectOf(S.mode, 10); // 3、5 分鐘依時間放大
   const canBoard = !R.drill && A.acc >= 0.9 && A.correct >= needB && online;
-  const DY = R.daily;
+  const DY = R.daily, RD = R.diff, setNow = setName(S.cat, S.len, S.mode, RD);
   const TR = tierResult(A);
   $("#res").innerHTML = `<div class="res">
    <h2>${R.drill ? "弱點練習結果" : DY ? "📅 今日挑戰的成績" : "這次的成績"} ${isPB ? '<span class="pb">新紀錄</span>' : ""}</h2>
@@ -246,7 +275,7 @@ function finish(ms) {
     ${S.cat !== "zh" ? `<div class="s"><small>字元／分</small><strong>${Math.round(cpm)}</strong></div>` : ""}</div>
    ${TR.html}
    ${DY ? `<p class="dres" id="dres">${dailyResText(null)}</p>` : ""}
-   ${canBoard ? (NF1.banned ? bannedNote() : `<form class="submit" id="sub"><label for="nick"><b>${DY ? "上今日挑戰排行榜" : "上排行榜"}</b></label>${NF1.html}<button class="main" type="submit">送出成績</button><p id="subMsg">${DY ? `今日挑戰（也會列入「${setName(S.cat, S.len, S.mode)}」排行榜）` : setName(S.cat, S.len, S.mode)}，每人只留最好的一次。</p>${NF1.note}${loginHint()}</form>`)
+   ${canBoard ? (NF1.banned ? bannedNote() : `<form class="submit" id="sub"><label for="nick"><b>${DY ? "上今日挑戰排行榜" : "上排行榜"}</b></label>${NF1.html}<button class="main" type="submit">送出成績</button><p id="subMsg">${DY ? `今日挑戰（也會列入「${setNow}」排行榜）` : setNow}，每人只留最好的一次。</p>${NF1.note}${loginHint()}</form>`)
       : !R.drill && online ? `<div class="submit"><p>正確率 90% 以上、打對 ${needB} 個字以上才能上排行榜${needB > 20 ? `（${MODE_NAME[S.mode]}模式依時間放大）` : ""}。</p></div>` : ""}
    ${shareCard(!R.drill && online ? (A.acc >= 0.8 && A.correct >= needS ? (NF2.banned ? { can: false, reason: "你的帳號已被停權，不能分享。有問題請找老師。" } : { can: true, field: NF2, hint: loginHint() }) : { can: false, reason: `正確率 80% 以上、打對 ${needS} 個字以上，就能產生挑戰連結分享給朋友。` }) : { can: false, reason: R.drill ? "弱點練習不能分享，打一般題目再來炫耀吧。" : "要連上伺服器才能分享。" })}
    ${!R.drill && online && canMakeVideo() && A.acc >= 0.8 && A.correct >= needS ? `<div class="vid" id="vid"><button type="button" class="main" id="bVid">🎬 做成縮時影片</button><span class="hint">把剛剛打字的過程做成幾秒的直式影片，可以分享到 IG 限時動態。</span></div>` : ""}
@@ -261,21 +290,21 @@ function finish(ms) {
   const won = R.rival && sp > R.rival.speed;
   if (R.rival?.share && !R.rival.reported) { R.rival.reported = true; post(`/api/share/${R.rival.share}/${won ? "win" : "lose"}`, {}); }
   if ($("#bVid")) {
-    const vd = { c: S.cat, l: S.len, m: S.mode, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice() };
+    const vd = { c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice() };
     $("#bVid").onclick = () => videoPanel($("#vid"), {
       scene: "race", lang: vd.c, texts: vd.specs.map(textOf), rule: vd.rule, events: vd.events, limitMs: limitOf(vd.m),
-      outfit: OUTFIT, nick: ME.user?.nick || store.get("mt-nick", ""), unit: unitOf(vd.c), title: setName(vd.c, vd.l, vd.m), sub: setName(vd.c, vd.l, vd.m),
+      outfit: OUTFIT, nick: ME.user?.nick || store.get("mt-nick", ""), unit: unitOf(vd.c), title: setName(vd.c, vd.l, vd.m, vd.d), sub: setName(vd.c, vd.l, vd.m, vd.d),
     }, { link: { kind: "practice", ...vd }, toast, file: "meow-type", shareText: "我在喵打打了 " + Math.round(sp) + " " + unitOf(vd.c) + "！你打得贏嗎？ https://meow-type.otlab.org/" });
   }
   bindShare($("#res"), {
     toast,
-    create: (name) => { store.set("mt-nick", name); if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); } return post("/api/share", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }); },
-    imageData: { outfit: OUTFIT, c: S.cat, l: S.len, m: S.mode, rule: S.rule, speed: sp, acc: A.acc, ms, correct: A.correct, ts: Date.now(), beat: won && !R.rival.me ? R.rival.name : null },
+    create: (name) => { store.set("mt-nick", name); if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); } return post("/api/share", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }); },
+    imageData: { outfit: OUTFIT, c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, speed: sp, acc: A.acc, ms, correct: A.correct, ts: Date.now(), beat: won && !R.rival.me ? R.rival.name : null },
   });
   if (DY) dailyPlayed(DY, { specs: R.specs.slice(), events: R.ty.events.slice(), speed: sp });
   if (TR.up) promote(S.cat, TR.up);
   // 登入的人：打完自動送去伺服器驗算段位（不上排行榜），確認後才升段
-  if (TR.pending) post("/api/tier", { c: S.cat, l: S.len, m: S.mode, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }).then(async (r) => {
+  if (TR.pending) post("/api/tier", { c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }).then(async (r) => {
     if (!r || r.error || !r.tier) return;
     await loadTiers();
     if (r.tier.after > r.tier.before) promote(S.cat, r.tier.after); else refreshTierBox(S.cat);
@@ -303,7 +332,7 @@ function finish(ms) {
     if (!name) { msg.textContent = "先填一個暱稱"; $("#nick").focus(); return; }
     store.set("mt-nick", name);
     f.querySelector("button").disabled = true; msg.textContent = "送出中…";
-    const r = await post("/api/score", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, rule, specs, events, ms: Math.round(ms), speed: sp, ...(DY ? { daily: DY.day } : {}) });
+    const r = await post("/api/score", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule, specs, events, ms: Math.round(ms), speed: sp, ...(DY ? { daily: DY.day } : {}) });
     if (!r || r.error) { msg.textContent = r?.error || "送不出去，等一下再試"; f.querySelector("button").disabled = false; return; }
     if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); }
     msg.className = "msg";
@@ -402,7 +431,7 @@ function renderDaily() {
   const left = Math.max(0, DS.next - (Date.now() - DS.at)), h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
   const top = DS.rows[0];
   el.hidden = false;
-  el.innerHTML = `<div class="dh"><h2>📅 今日挑戰</h2><span class="dsub">${dayText(DS.day, DS.dow)}・${setName(DS.c, DS.l, "full")}</span><span class="dleft">${h ? `${h} 小時 ` : ""}${m} 分後換題</span></div>
+  el.innerHTML = `<div class="dh"><h2>📅 今日挑戰</h2><span class="dsub">${dayText(DS.day, DS.dow)}・${setName(DS.c, DS.l, "full")}</span><span class="dlv dlv-${DS.d === "hard" ? "hard" : "easy"}" title="今天的難度">${DIFF_NAME[DS.d] || DIFF_NAME.easy}</span><span class="dleft">${h ? `${h} 小時 ` : ""}${m} 分後換題</span></div>
    <p class="dnote">全站今天都打同一題，每人留最好的一次，沒登入也能上榜。${DS.people ? `今天已經有 ${DS.people} 人參加。` : "今天還沒有人參加，搶頭香！"}</p>
    <div class="dstats">
     <div><small>我今天的名次</small><strong>${DS.me.rank ? `第 ${DS.me.rank} 名` : played ? "還沒上榜" : "還沒參加"}</strong><span>${DS.me.rank ? `共 ${DS.ranked} 人上榜` : played ? "送出成績就會上榜" : "打完就算參加"}</span></div>
@@ -410,14 +439,14 @@ function renderDaily() {
     <div><small>今天最快</small><strong>${top ? `${Math.round(top.speed)} ${unitOf(DS.c)}` : "—"}</strong><span>${top ? esc(top.name) : "等你來"}</span></div>
    </div>
    <div class="dbtns"><button class="main" type="button" id="dGo">${played ? "再挑戰一次" : "開始今日挑戰"}</button><button type="button" id="dTop" aria-expanded="${dOpen}" aria-controls="dList">${dOpen ? "收起排行" : "今天的排行"}</button></div>
-   <div id="dList"${dOpen ? "" : " hidden"}>${DS.rows.length ? boardTable(DS.rows, DS.c, DS.l, "full", true) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>'}</div>`;
+   <div id="dList"${dOpen ? "" : " hidden"}>${DS.rows.length ? boardTable(DS.rows, DS.c, DS.l, "full", DS.d, true) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>'}</div>`;
   $("#dGo").onclick = startDaily;
   $("#dTop").onclick = () => { dOpen = !dOpen; renderDaily(); $("#dTop").focus(); };
 }
 async function startDaily() {
   if (!DS?.spec) return;
-  const d = { day: DS.day, dow: DS.dow, spec: DS.spec, c: DS.c, l: DS.l };
-  Object.assign(S, { cat: d.c, len: d.l, mode: "full", unit: "" });
+  const d = { day: DS.day, dow: DS.dow, spec: DS.spec, c: DS.c, l: DS.l, d: isDiff(DS.d) ? DS.d : "easy" };
+  Object.assign(S, { cat: d.c, len: d.l, mode: "full", unit: "", diff: d.d });
   store.set("mt-settings", S); syncSeg(); syncUnit();
   rival = null; daily = null;
   if (!(await start(sourcesForSpecs([d.spec])))) return;
@@ -431,7 +460,7 @@ function dailyBar() {
   const bar = $("#dbar");
   if (!R?.daily) { bar.hidden = true; return; }
   bar.hidden = false;
-  bar.querySelector("span").textContent = `📅 今日挑戰 ${dayText(R.daily.day, R.daily.dow)}：${setName(R.daily.c, R.daily.l, "full")}，全站同一題`;
+  bar.querySelector("span").textContent = `📅 今日挑戰 ${dayText(R.daily.day, R.daily.dow)}：${setName(R.daily.c, R.daily.l, "full", R.daily.d)}，全站同一題`;
 }
 $("#dOff").addEventListener("click", () => { daily = null; newRun(); });
 const dailyResText = (st) => (st == null ? "記錄參加中…" : `🔥 連續參加 ${st} 天${st >= 3 ? "，太強了！" : "！"}明天再來接下去。`);
@@ -442,7 +471,7 @@ async function dailyPlayed(d, x) {
   if (!ME.user && el()) el().textContent = dailyResText(streakOf(localDays(), d.day));
   let r = null;
   if (online && (consent === true || ME.user)) {
-    r = await post("/api/daily/play", { cid: consent === true ? ensureCid() : CID, day: d.day, c: d.c, l: d.l, m: "full", rule: S.rule, specs: x.specs, events: x.events, speed: x.speed });
+    r = await post("/api/daily/play", { cid: consent === true ? ensureCid() : CID, day: d.day, c: d.c, l: d.l, m: "full", d: d.d, rule: S.rule, specs: x.specs, events: x.events, speed: x.speed });
   }
   if (el()) {
     if (r?.error) el().textContent = r.error;
@@ -459,13 +488,14 @@ setInterval(() => {
 /* ---------- 排行榜 ---------- */
 let per = store.get("mt-board-per", "day");
 let scope = store.get("mt-board-scope", "mine"); // mine＝目前的設定；all＝所有排行
-const setName = (c, l, m) => `${CAT_NAME[c]}・${LEN_NAME[l]}・${MODE_NAME[m] || MODE_NAME.full}`;
+/** 「英文・單詞・1 分鐘・進階」（d＝難度；弱點練習沒有難度） */
+const setName = (c, l, m, d) => `${CAT_NAME[c]}・${LEN_NAME[l]}・${MODE_NAME[m] || MODE_NAME.full}${DIFF_NAME[d] ? "・" + DIFF_NAME[d] : ""}`;
 let boardRows = []; // 給「挑戰他」按鈕用
 /** noChal：不要「挑戰他」按鈕（今日挑戰的排行：大家本來就打同一題） */
-function boardTable(rows, c, l, m, noChal = false) {
+function boardTable(rows, c, l, m, d, noChal = false) {
   return `<table class="lb"><thead><tr><th>名次</th><th>暱稱</th><th class="n">速度（${unitOf(c)}）</th><th class="n">正確率</th>${noChal ? "" : '<th><span class="sr">挑戰</span></th>'}</tr></thead><tbody>${rows.map((r, i) => {
     if (noChal) return `<tr class="${r.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(r.name)}${tierBadge(c, r.tier)}${r.login ? ' <span class="okb" title="已用 Google 登入">✓</span>' : ""}${r.me ? "（你）" : ""}</td><td class="n">${Math.round(r.speed)}</td><td class="n">${Math.round(r.acc * 100)}%</td></tr>`;
-    const k = boardRows.push({ ...r, c, l, m }) - 1;
+    const k = boardRows.push({ ...r, c, l, m, d }) - 1;
     return `<tr class="${r.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(r.name)}${tierBadge(c, r.tier)}${r.login ? ' <span class="okb" title="已用 Google 登入">✓</span>' : ""}${r.me ? "（你）" : ""}</td><td class="n">${Math.round(r.speed)}</td><td class="n">${Math.round(r.acc * 100)}%</td>`
       + `<td class="ch"><button type="button" class="chal" data-k="${k}">${r.me ? "挑戰自己" : "挑戰他"}</button></td></tr>`;
   }).join("")}</tbody></table>`;
@@ -473,19 +503,20 @@ function boardTable(rows, c, l, m, noChal = false) {
 async function loadBoard() {
   document.querySelectorAll("#bper button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === per));
   document.querySelectorAll("#bscope button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === scope));
-  $("#bset").textContent = scope === "all" ? "每種設定的前 5 名" : `${setName(S.cat, S.len, S.mode)}（${unitOf(S.cat)}）`;
+  const bd = DF; // 目前設定的難度
+  $("#bset").textContent = scope === "all" ? "每種設定（題庫・長度・模式・難度）的前 5 名" : `${setName(S.cat, S.len, S.mode, bd)}（${unitOf(S.cat)}）`;
   if (!online) { $("#blist").innerHTML = '<p class="empty">要連上伺服器才看得到排行榜。</p>'; return; }
   boardRows = [];
   try {
     if (scope === "all") {
       const groups = await (await fetch("/api/boards?" + new URLSearchParams({ p: per, me: CID || "" }))).json();
       if (!Array.isArray(groups)) throw 0;
-      $("#blist").innerHTML = groups.length ? groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m)}</h3>${boardTable(g.rows, g.c, g.l, g.m)}`).join("")
+      $("#blist").innerHTML = groups.length ? groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m, g.d)}</h3>${boardTable(g.rows, g.c, g.l, g.m, g.d)}`).join("")
         : '<p class="empty">這段時間還沒有人上榜。</p>';
     } else {
-      const rows = await (await fetch("/api/board?" + new URLSearchParams({ c: S.cat, l: S.len, m: S.mode, p: per, me: CID || "" }))).json();
+      const rows = await (await fetch("/api/board?" + new URLSearchParams({ c: S.cat, l: S.len, m: S.mode, d: bd, p: per, me: CID || "" }))).json();
       if (!Array.isArray(rows)) throw 0;
-      $("#blist").innerHTML = rows.length ? boardTable(rows, S.cat, S.len, S.mode) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>';
+      $("#blist").innerHTML = rows.length ? boardTable(rows, S.cat, S.len, S.mode, bd) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>';
     }
   } catch { $("#blist").innerHTML = '<p class="empty">排行榜暫時讀不到。</p>'; }
 }
@@ -498,16 +529,17 @@ $("#blist").addEventListener("click", (e) => {
 });
 
 /* ---------- 挑戰：用跟對方一樣的設定打，跑道上的灰貓換成對方的速度 ---------- */
-let rival = null; // { name, speed, c, l, m, rule }
+let rival = null; // { name, speed, c, l, m, d, rule }
 async function challenge(r) {
-  Object.assign(S, { cat: r.c, len: r.l, mode: r.m, unit: "" });
+  Object.assign(S, { cat: r.c, len: r.l, mode: r.m, unit: "", diff: isDiff(r.d) ? r.d : "easy" });
   store.set("mt-settings", S); syncSeg(); syncUnit();
   // 有存題目就打對方那一題（1 分鐘模式照對方的題目順序）；舊成績沒存題目（或那篇新聞下架了）就隨機出
   const all = Array.isArray(r.specs) ? r.specs : [];
   rival = null;
   if (!(await start(sourcesForSpecs(all)))) return;
-  const specs = all.length && all.every((x) => x && x.c === r.c && x.l === r.l && textOf(x)) ? all : null;
-  rival = { name: r.name, speed: r.speed, me: r.me, c: r.c, l: r.l, m: r.m, specs };
+  // 分難度以前的舊成績，題目可能混了簡單和進階（伺服器不收混合的成績）：那就隨機出這個難度的題目
+  const specs = all.length && all.every((x) => x && x.c === r.c && x.l === r.l && textOf(x)) && levelOfSpecs(all) === DF ? all : null;
+  rival = { name: r.name, speed: r.speed, me: r.me, c: r.c, l: r.l, m: r.m, d: DF, specs };
   if (specs) newRun(null, false, { ...specs[0] }); else newRun();
   loadBoard();
   scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -516,7 +548,7 @@ function rivalBar() {
   const bar = $("#rival");
   if (!rival) { bar.hidden = true; return; }
   bar.hidden = false;
-  bar.querySelector("span").textContent = `${rival.me ? "挑戰自己的紀錄" : `挑戰 ${rival.name}`}：${Math.round(rival.speed)} ${unitOf(rival.c)}・${setName(rival.c, rival.l, rival.m)}`;
+  bar.querySelector("span").textContent = `${rival.me ? "挑戰自己的紀錄" : `挑戰 ${rival.name}`}：${Math.round(rival.speed)} ${unitOf(rival.c)}・${setName(rival.c, rival.l, rival.m, rival.d)}`;
 }
 $("#rivalOff").addEventListener("click", () => { rival = null; newRun(); });
 
@@ -525,7 +557,10 @@ let tt;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800); }
 function pasted() { if (R && !R.ended) R.pastes++; toast("這裡不能貼上，要自己打喔"); }
 /* ---------- 設定 ---------- */
-function syncSeg() { document.querySelectorAll(".opts .seg").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", S[g.dataset.k] === b.dataset.v))); }
+function syncSeg() {
+  document.querySelectorAll('.opts .seg:not([data-k="diff"])').forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", S[g.dataset.k] === b.dataset.v)));
+  syncDiff();
+}
 document.querySelectorAll(".opts .seg").forEach((g) => g.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || S[g.dataset.k] === b.dataset.v) return;
   S[g.dataset.k] = b.dataset.v; store.set("mt-settings", S); syncSeg(); syncUnit();
@@ -535,29 +570,21 @@ document.querySelectorAll(".opts .seg").forEach((g) => g.addEventListener("click
 addEventListener("resize", () => { if (R) { paint(); updLive(); } });
 addEventListener("pagehide", () => { abandon(); flushLearn(); });
 
-/* 單元（程式題才有） */
+/* 單元（程式題才有；每個單元屬於一個難度，選了單元難度就跟著單元） */
 const unitSel = $("#unit");
 function syncUnit() {
-  syncRange();
   const show = isCode();
   unitSel.closest(".grp").hidden = !show;
   if (!show) return;
   const units = CODE_UNITS[S.cat];
   if (S.unit && !units.includes(S.unit)) S.unit = "";
-  unitSel.innerHTML = `<option value="">全部單元</option>` + units.map((u) => `<option${u === S.unit ? " selected" : ""}>${u}</option>`).join("");
+  unitSel.innerHTML = `<option value="">全部單元</option>` + units.map((u) => `<option value="${u}"${u === S.unit ? " selected" : ""}>${u}（${DIFF_NAME[unitDiff(u)]}）</option>`).join("");
 }
-unitSel.addEventListener("change", () => { S.unit = unitSel.value; store.set("mt-settings", S); rival = null; newRun(); });
-
-/* 範圍（英文才有）：只影響抽題，排行榜照樣是「題庫 × 長度 × 模式」 */
-const rangeSel = $("#range");
-function syncRange() {
-  const show = S.cat === "en";
-  rangeSel.closest(".grp").hidden = !show;
-  if (!show) return;
-  const cur = rangeOf(S.cat, S.len, S.range);
-  rangeSel.innerHTML = RANGES[S.len].map((r) => `<option value="${r}"${r === cur ? " selected" : ""}>${RANGE_NAME[r]}</option>`).join("");
-}
-rangeSel.addEventListener("change", () => { S.range = rangeSel.value; store.set("mt-settings", S); rival = null; start(); });
+unitSel.addEventListener("change", () => {
+  S.unit = unitSel.value;
+  if (S.unit) S.diff = unitDiff(S.unit); // 選了單元：難度跟著單元（之後改回全部單元也停在這個難度）
+  store.set("mt-settings", S); syncSeg(); rival = null; start(); loadBoard();
+});
 
 /* ---------- 同意說明 ---------- */
 function showConsent() { $("#consent").hidden = false; $("#cYes").focus(); }
@@ -590,14 +617,14 @@ async function openChallenge() {
   $("#chalGo").onclick = async () => {
     box.hidden = true;
     post(`/api/share/${sh.id}/accept`, {});
-    Object.assign(S, { cat: sh.c, len: sh.l, mode: sh.m, unit: "" });
+    Object.assign(S, { cat: sh.c, len: sh.l, mode: sh.m, unit: "", diff: isDiff(sh.d) ? sh.d : "easy" });
     store.set("mt-settings", S); syncSeg(); syncUnit();
     rival = null;
     if (!(await start(sourcesForSpecs(sh.specs)))) return;
-    // 題目找不到（那篇新聞被管理頁下架了）：換一題，照樣跟他比速度
-    const specs = sh.specs.every(textOf) ? sh.specs : null;
-    if (!specs) toast("這個挑戰的題目已經下架，換一題跟他比速度");
-    rival = { name: sh.name, speed: sh.speed, c: sh.c, l: sh.l, m: sh.m, share: sh.id, specs };
+    // 題目找不到（那篇新聞被管理頁下架了），或是分難度以前的挑戰、題目混了簡單和進階：換一題同難度的，照樣跟他比速度
+    const found = sh.specs.every(textOf), specs = found && levelOfSpecs(sh.specs) === DF ? sh.specs : null;
+    if (!specs) toast(found ? `這個挑戰的題目混了簡單和進階，換一題${DIFF_NAME[DF]}的跟他比速度` : "這個挑戰的題目已經下架，換一題跟他比速度");
+    rival = { name: sh.name, speed: sh.speed, c: sh.c, l: sh.l, m: sh.m, d: DF, share: sh.id, specs };
     if (specs) newRun(null, false, { ...specs[0] }); else newRun();
     loadBoard();
   };

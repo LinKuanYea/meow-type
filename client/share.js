@@ -1,11 +1,12 @@
 // 炫耀一下：成績圖片＋挑戰連結
-import { CAT_NAME, LEN_NAME } from "/shared/bank.js";
+import { CAT_NAME, LEN_NAME, DIFF_NAME } from "/shared/bank.js";
 import { MODE_NAME } from "/shared/modes.js";
 import { unitOf } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { drawCat, drawDressed, PAL } from "/cat.js";
 
-export const setText = (d) => `${CAT_NAME[d.c]}・${LEN_NAME[d.l]}・${MODE_NAME[d.m] || MODE_NAME.full}`;
+/** 「英文・單詞・1 分鐘・進階」；d.d＝難度（分難度以前的分享沒有，伺服器會用題目推算好再給） */
+export const setText = (d) => `${CAT_NAME[d.c]}・${LEN_NAME[d.l]}・${MODE_NAME[d.m] || MODE_NAME.full}${DIFF_NAME[d.d] ? "・" + DIFF_NAME[d.d] : ""}`;
 const dateText = (ts) => { const t = new Date(ts); return `${t.getFullYear()}/${t.getMonth() + 1}/${t.getDate()}`; };
 
 async function fontsReady() {

@@ -2,7 +2,7 @@
 // 成績存在 scores（daily＝日期，模式是「打完一題」，所以也會出現在一般排行榜）；每次打完挑戰記一筆 daily_plays（算參加、連續天數）。
 // 函式都可以傳 now（測試用假的時間）。
 import { dbh, dailyBoard } from "./stats.js";
-import { textOf } from "../shared/bank.js";
+import { textOf, majorityLevel } from "../shared/bank.js";
 import { dailyOf, dailyKind, sameSpec, DAILY_GRACE, DAY } from "../shared/daily.js";
 import { twDate, addDays, streakOf } from "../shared/news.js";
 
@@ -10,18 +10,19 @@ const TZ = 8 * 3600000;
 /** 台灣時間某一天 00:00 的時間戳 */
 const dayStart = (day) => Date.parse(day + "T00:00:00Z") - TZ;
 
-/** 某一天的挑戰題（第一次用到時存進資料庫，之後題庫加題目或換版本，當天的題目都不變） */
+/** 某一天的挑戰題（第一次用到時存進資料庫，之後題庫加題目或換版本，當天的題目都不變）。
+ *  難度 d 一律用題目推算（分難度以前存的日子也一樣；題目混了兩種難度就取多數，平手算簡單） */
 export function dailyPick(day, now = Date.now()) {
   if (!DAY.test(day)) return null;
   const db = dbh(), row = db.prepare("SELECT spec FROM daily_picks WHERE day=?").get(day);
   if (row) {
-    try { const spec = JSON.parse(row.spec); if (textOf(spec)) return { day, ...dailyKind(day), c: spec.c, l: spec.l, spec }; } catch {}
+    try { const spec = JSON.parse(row.spec); if (textOf(spec)) return { day, ...dailyKind(day), c: spec.c, l: spec.l, d: majorityLevel([spec]), spec }; } catch {}
     db.prepare("DELETE FROM daily_picks WHERE day=?").run(day); // 存的題目找不到了（例如來源下架）：重新算
   }
   const d = dailyOf(day);
   if (!d || !textOf(d.spec)) return null;
   db.prepare("INSERT OR IGNORE INTO daily_picks (day, spec, ts) VALUES (?,?,?)").run(day, JSON.stringify(d.spec), now);
-  return d;
+  return { ...d, d: majorityLevel([d.spec]) };
 }
 
 /**
@@ -61,7 +62,7 @@ export function dailyState(user, cid, now = Date.now()) {
   const played = uid != null ? !!db.prepare("SELECT 1 FROM daily_plays WHERE day=? AND user_id=?").get(day, uid)
     : cid ? !!db.prepare("SELECT 1 FROM daily_plays WHERE day=? AND cid=? AND user_id IS NULL").get(day, cid) : false;
   return {
-    day, dow: pick.dow, c: pick.c, l: pick.l, spec: pick.spec, next: dayStart(addDays(day, 1)) - now, people, ranked: all.length, rows,
+    day, dow: pick.dow, c: pick.c, l: pick.l, d: pick.d, spec: pick.spec, next: dayStart(addDays(day, 1)) - now, people, ranked: all.length, rows,
     me: { rank: k >= 0 ? k + 1 : null, best: k >= 0 ? all[k].speed : null, played, streak: uid != null ? userStreak(uid, now) : null },
   };
 }

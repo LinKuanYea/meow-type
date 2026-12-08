@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, copyFileSync, 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BANK, CATS, LENS, textOf, randomSpec, itemText, itemsOf, itemOf, poolOf, RANGES, rangeOf, setNewsSource, newsKeysOf } from "../shared/bank.js";
+import { BANK, CATS, LENS, textOf, randomSpec, itemText, itemsOf, itemOf, poolOf, setNewsSource, newsKeysOf, DIFFS, DIFF_NAME, levelOf, levelOfItem, levelOfSpecs, majorityLevel, diffsOf, effDiff, newsDiff, unitDiff, NEWS_HARD_MIN, CODE_EASY_UNITS, CODE_UNITS } from "../shared/bank.js";
 import { VOCAB_POOL_SIZE } from "../shared/bank-vocab.js";
 import { PEOPLE_POOL_SIZE, zhSentences } from "../shared/bank-people.js";
 import { PEOPLE } from "../shared/people.js";
@@ -21,7 +21,7 @@ import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, piec
 import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH } from "../shared/news.js";
 import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
 import { TIERS, TIER_MIN, tierOf, tierInfo, rankEligible } from "../shared/rank.js";
-import { dailyOf, dailyKind, sameSpec, DAILY_PLAN, DAILY_GRACE } from "../shared/daily.js";
+import { dailyOf, dailyKind, sameSpec, DAILY_PLAN, DAILY_GRACE, DAILY_FRI_DIFF } from "../shared/daily.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let pass = 0, fail = 0;
@@ -224,17 +224,18 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
     for (const c of ["en", "zh"]) for (const l of LENS) ok(lock[`${c}.${l}`].every((t, k) => itemText(itemOf(c, l, k)) === t), `舊的題目編號不變 ${c}/${l}`);
   }
   eq(textOf({ c: "en", l: "sent", i: [0] }), itemText(BANK.en.sent[0]), "舊的整數編號照樣找得到");
-  // 英文單詞、句子：字表，可以選範圍
+  // 英文單詞、句子：字表，依難度出題（簡單＝原本的題目＋國中附錄、第 1～2 級；進階＝第 3～6 級）
   const V = new Map(VOCAB.map((v) => [v.id, v])), retired = VOCAB.filter((v) => v.retired);
   ok(retired.length > 0, "字表有 retired 的字（測試用）");
-  for (const l of ["word", "sent"]) for (const r of RANGES[l]) for (let n = 0; n < 15; n++) {
-    const sp = randomSpec("en", l, null, Math.random, "", r), t = textOf(sp);
-    ok(typeof t === "string" && /^[\x20-\x7e]+$/.test(t), `英文 ${l} 範圍 ${r} 能出題、只有半形字元`);
-    if (/^lv\d$/.test(r)) ok(sp.i.every((k) => typeof k === "string" && ((V.get(+k.split(":")[1]).lv ?? 0) === +r[2])), `英文 ${l} 選 ${r}：只出那一級的字`);
-    if (r === "orig") ok(sp.i.every(Number.isInteger), `英文 ${l} 選原本的題目：只出原本的`);
+  for (const l of ["word", "sent"]) for (const d of DIFFS) for (let n = 0; n < 15; n++) {
+    const sp = randomSpec("en", l, null, Math.random, "", d), t = textOf(sp);
+    ok(typeof t === "string" && /^[\x20-\x7e]+$/.test(t), `英文 ${l} ${DIFF_NAME[d]}能出題、只有半形字元`);
+    ok(sp.i.every((k) => (Number.isInteger(k) ? d === "easy" : ((V.get(+k.split(":")[1]).lv ?? 0) <= 2) === (d === "easy"))), `英文 ${l} 選${DIFF_NAME[d]}：只出那個難度的字 ${JSON.stringify(sp.i.slice(0, 4))}`);
+    eq(levelOf(sp), d, `英文 ${l} 選${DIFF_NAME[d]}：題目判定也是${DIFF_NAME[d]}`);
     ok(sp.i.every((k) => Number.isInteger(k) || (l === "word" ? /^v:\d+$/ : /^vx:\d+$/).test(k)), `英文 ${l} 的編號格式`);
   }
   ok(VOCAB_POOL_SIZE.word.all.length > 6000 && VOCAB_POOL_SIZE.sent.lv1.length > 900, "字表的單字、例句都接上了");
+  ok(VOCAB_POOL_SIZE.word.easy.length > 1000 && VOCAB_POOL_SIZE.word.hard.length > 1000 && VOCAB_POOL_SIZE.sent.easy.length > 1000 && VOCAB_POOL_SIZE.sent.hard.length > 1000, "字表兩個難度都有足夠的題目");
   for (const v of retired) {
     ok(!poolOf("en", "word", "all").includes("v:" + v.id) && !poolOf("en", "sent", "all").includes("vx:" + v.id), `retired 的字不會被抽到：${v.id}`);
     ok(itemOf("en", "word", "v:" + v.id)?.t === v.t, `retired 的字編號還找得到（舊連結）：${v.id}`);
@@ -258,12 +259,27 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
   // 每日新聞：只出 get 拿得到的（伺服器的 getNews 會擋掉未來的日期和下架的；這裡用假的來源）
   const FN = { "2026-12-01-1": { key: "2026-12-01-1", paras: ["One two three.", "Four five six."], vocab: [] }, "2099-01-01-1": { key: "2099-01-01-1", paras: ["Future story."], vocab: [] } };
   setNewsSource({ get: (k) => (k.startsWith("2099") ? null : FN[k] || null), keys: () => Object.keys(FN) });
-  const np = poolOf("en", "para", "news");
+  const np = poolOf("en", "para", "").filter((k) => typeof k === "string");
   eq(np, ["n:2026-12-01-1:0", "n:2026-12-01-1:1"], "新聞：只抽拿得到的（未來的、下架的不抽）");
   eq([textOf({ c: "en", l: "para", i: ["n:2026-12-01-1:1"] }), textOf({ c: "en", l: "para", i: ["n:2099-01-01-1:0"] }), textOf({ c: "en", l: "para", i: ["n:2026-12-01-1:5"] })], ["Four five six.", null, null], "n: 用新聞 key 和段反查");
-  ok(poolOf("en", "para", "all").length === BANK.en.para.length + 2 && poolOf("en", "para", "orig").every(Number.isInteger), "英文整段：全部＝原本＋新聞；選原本的題目只出原本的");
+  ok(poolOf("en", "para", "").length === BANK.en.para.length + 2, "英文整段：全部＝原本＋新聞");
+  // 新聞的難度：單字表裡 lv 3 的比例 ≥ NEWS_HARD_MIN 算進階
+  const vb = (lvs) => ({ vocab: lvs.map((lv) => ({ w: "x", lv })) });
+  eq([newsDiff(vb([3, 2, 2, 2, 2, 2])), newsDiff(vb([3, 2, 2, 2, 2, 2, 2])), newsDiff(vb([1, 2, 2])), newsDiff(vb([])), newsDiff(null), NEWS_HARD_MIN], ["hard", "easy", "easy", "easy", "easy", 0.15], "新聞難度：進階字 1/6 算進階、1/7 算簡單、沒有單字算簡單");
+  const FN2 = { ...FN, "2026-12-02-1": { key: "2026-12-02-1", paras: ["Hard one.", "Hard two."], vocab: [{ w: "a", lv: 3 }, { w: "b", lv: 2 }] } };
+  setNewsSource({ get: (k) => (k.startsWith("2099") ? null : FN2[k] || null), keys: () => Object.keys(FN2) });
+  eq([poolOf("en", "para", "hard"), poolOf("en", "para", "easy").filter((k) => typeof k === "string")], [["n:2026-12-02-1:0", "n:2026-12-02-1:1"], np], "新聞依單字難度分到簡單、進階；原本的整段只在簡單");
+  ok(poolOf("en", "para", "easy").filter(Number.isInteger).length === BANK.en.para.length && !poolOf("en", "para", "hard").some(Number.isInteger), "原本 content/en 的整段算簡單");
+  eq([levelOfItem("en", "para", "n:2026-12-02-1:1"), levelOfItem("en", "para", "n:2026-12-01-1:0"), levelOfItem("en", "para", 0), levelOfItem("en", "para", "n:2099-01-01-1:0")], ["hard", "easy", "easy", null], "新聞段落的難度、找不到的回 null");
+  setNewsSource({ get: (k) => (k.startsWith("2099") ? null : FN[k] || null), keys: () => Object.keys(FN) });
+  // 正式的新聞：兩個難度都要有足夠的篇數（分界值合理）
+  const realNews = readdirSync(path.join(ROOT, "shared/news")).filter((f) => /^\d{4}-\d{2}-\d{2}(-\d)?\.json$/.test(f)).map((f) => JSON.parse(readFileSync(path.join(ROOT, "shared/news", f), "utf8")));
+  const nd = { easy: 0, hard: 0 }; for (const n of realNews) nd[newsDiff(n)]++;
+  ok(nd.easy >= realNews.length / 4 && nd.hard >= realNews.length / 4, `每日新聞兩個難度都有足夠的篇數 ${JSON.stringify(nd)}`);
   eq(newsKeysOf([{ c: "en", l: "para", i: ["n:2026-12-01-1:0"] }, { c: "en", l: "para", i: [1] }]), ["2026-12-01-1"], "找出規格用到的新聞");
-  eq([rangeOf("en", "para", "lv3"), rangeOf("zh", "sent", "lv3"), rangeOf("en", "word", "lv3")], ["all", "all", "lv3"], "範圍只有英文、對應的長度才算數");
+  eq([diffsOf("en", "para"), diffsOf("zh", "word"), diffsOf("zh", "sent"), diffsOf("cpp", "para"), diffsOf("cpp", "para", "Sort"), diffsOf("py", "word", "Selection Structure"), diffsOf("cpp", "word", "沒有這個單元")],
+    [DIFFS, ["easy"], DIFFS, DIFFS, ["hard"], ["easy"], DIFFS], "可以選的難度：中文單詞只有簡單、選了程式單元由單元決定");
+  eq([effDiff("zh", "word", "hard"), effDiff("zh", "sent", "hard"), effDiff("cpp", "para", "easy", "Sort"), effDiff("en", "word", "hard")], ["easy", "hard", "hard", "hard"], "實際出題的難度：沒有那個難度就換另一個（不會抽不到題）");
 }
 {
   const spec = { c: "cpp", l: "para", i: [BANK.cpp.para.findIndex((x) => x.id === "cpp-bubble")] }, text = textOf(spec);
@@ -370,7 +386,7 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
 /* ---------- 3、5 分鐘模式、打字段位、每日挑戰（v0.34） ---------- */
 /** 計時模式的一局：題目照順序一直接下去，回傳實際用到的題目規格和按鍵紀錄 */
 function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
-  const keys = l === "word" ? null : poolOf(c, l, "orig"), r = rnd(seed + 100);
+  const keys = l === "word" ? null : poolOf(c, l, "easy").filter(Number.isInteger), r = rnd(seed + 100);
   const specs = Array.from({ length: MAX_SPECS }, (_, k) => (l === "word" ? randomSpec(c, l, null, r) : { c, l, i: [keys[k % keys.length]] }));
   const texts = specs.map(textOf);
   const { evs } = human(texts, { seed, gap, errRate, limitMs: limitOf(m) });
@@ -414,11 +430,49 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
   ok(A.every((x) => x.spec.c === x.c && x.spec.l === x.l && (x.l === "word" || x.spec.i.length === 1)), "每日挑戰：題目規格對得上題庫和長度");
   eq(days.slice(6, 13).map((d) => { const k = dailyKind(d); return k.c + "/" + k.l; }), ["cpp/para", "py/para", "en/sent", "zh/sent", "py/sent", "en/word", "zh/para"], "每日挑戰：12/7（一）～12/13（日）輪替題庫");
   eq([dailyKind("2026-12-11").c, dailyKind("2026-12-18").c, dailyKind("2026-12-25").c], ["py", "cpp", "py"], "每日挑戰：週五程式句子單雙週輪流");
-  ok(new Set(A.map((x) => JSON.stringify(x.spec))).size >= 65, "每日挑戰：不同天大多是不同題");
-  const mons = Array.from({ length: poolOf("cpp", "para", "all").length }, (_, k) => dailyOf(addDays("2026-12-07", 7 * k)).spec.i[0]);
+  // 分難度後週二的 Python 整段只出簡單（3 題），每 3 週會重複，所以 70 天裡大約 60 天不同題
+  ok(new Set(A.map((x) => JSON.stringify(x.spec))).size >= 58, "每日挑戰：不同天大多是不同題 " + new Set(A.map((x) => JSON.stringify(x.spec))).size);
+  const mons = Array.from({ length: poolOf("cpp", "para", dailyKind("2026-12-07").d).length }, (_, k) => dailyOf(addDays("2026-12-07", 7 * k)).spec.i[0]);
   eq(new Set(mons).size, mons.length, "每日挑戰：題目少的（週一 C++ 整段）每週輪流，全部出過才重複");
   eq([dailyOf("2026-13-01"), dailyOf("abc")], [null, null], "每日挑戰：日期格式不對回 null");
   ok(DAILY_PLAN.length === 7, "每日挑戰：一週七天都有安排");
+  // 難度：每天都有難度，題目真的是那個難度；一週內進階、簡單交錯
+  ok(A.every((x) => DIFFS.includes(x.d) && x.d === dailyKind(x.day).d && levelOf(x.spec) === x.d), "每日挑戰：每天的題目都是當天的難度");
+  eq(days.slice(6, 13).map((d) => dailyKind(d).d), ["hard", "easy", "easy", "hard", "easy", "easy", "hard"], "每日挑戰：12/7（一）～12/13（日）進階、簡單交錯（一、四、日進階）");
+  eq(DAILY_FRI_DIFF, "easy", "每日挑戰：週五程式句子是簡單");
+  for (const [dow, x] of DAILY_PLAN.entries()) if (x) ok(diffsOf(x[0], x[1]).includes(x[2]) && poolOf(x[0], x[1], x[2]).length >= 3, `每日挑戰：週${"日一二三四五六"[dow]}的題庫有這個難度的題目`);
+}
+
+/* ---------- 難度（v0.35）：判定、抽題 ---------- */
+{
+  // 程式：依單元
+  eq(CODE_EASY_UNITS, ["Basic Input and Output", "Operators", "Selection Structure"], "程式題簡單的單元");
+  eq([unitDiff("Operators"), unitDiff("Conditional Loop"), unitDiff("Sort"), unitDiff("List and Iteration")], ["easy", "hard", "hard", "hard"], "程式題：迴圈、陣列、排序、串列是進階");
+  for (const c of ["cpp", "py"]) for (const l of LENS) BANK[c][l].forEach((x, k) => eq(levelOfItem(c, l, k), CODE_EASY_UNITS.includes(x.unit) ? "easy" : "hard", `${c}/${l}/${k} 的難度看單元`));
+  // 英文、中文
+  eq([levelOfItem("en", "word", 0), levelOfItem("en", "sent", 3), levelOfItem("zh", "word", 0), levelOfItem("zh", "sent", 0), levelOfItem("zh", "para", 0)], ["easy", "easy", "easy", "easy", "easy"], "原本的英文、中文題目都是簡單");
+  const vEasy = VOCAB.find((v) => !v.retired && (v.lv ?? 0) === 2 && v.ex), vHard = VOCAB.find((v) => !v.retired && v.lv === 3 && v.ex), v0 = VOCAB.find((v) => v.lv == null);
+  eq([levelOfItem("en", "word", "v:" + vEasy.id), levelOfItem("en", "word", "v:" + vHard.id), levelOfItem("en", "sent", "vx:" + vEasy.id), levelOfItem("en", "sent", "vx:" + vHard.id), levelOfItem("en", "word", "v:" + v0.id)],
+    ["easy", "hard", "easy", "hard", "easy"], "字表：第 1～2 級和國中附錄是簡單、第 3 級以上是進階（例句看那個字）");
+  eq([levelOfItem("zh", "para", "p:zh-1-1:0"), levelOfItem("zh", "sent", poolOf("zh", "sent", "hard")[0]), levelOfItem("en", "word", "v:999999"), levelOfItem("cpp", "para", 999)], ["hard", "hard", null, null], "人物誌是進階；找不到的題目回 null");
+  // 抽題只抽那個難度（每個題庫、長度、能選的難度）；新聞用假的來源（一篇簡單、一篇進階）
+  const FN3 = { "2026-12-01-1": { key: "2026-12-01-1", paras: ["Easy news one.", "Easy news two."], vocab: [{ w: "a", lv: 1 }] }, "2026-12-02-1": { key: "2026-12-02-1", paras: ["Hard news one."], vocab: [{ w: "b", lv: 3 }] } };
+  setNewsSource({ get: (k) => FN3[k] || null, keys: () => Object.keys(FN3) });
+  for (const c of CATS) for (const l of LENS) for (const d of diffsOf(c, l)) for (let n = 0; n < 25; n++) {
+    const sp = randomSpec(c, l, null, Math.random, "", d);
+    ok(sp && typeof textOf(sp) === "string" && levelOf(sp) === d, `${c}/${l} 選${DIFF_NAME[d]}：只抽${DIFF_NAME[d]}的題目 ${JSON.stringify(sp?.i).slice(0, 60)}`);
+  }
+  eq(randomSpec("zh", "word", null, Math.random, "", "hard"), null, "中文單詞沒有進階：抽不到就回 null（前端會先換成簡單）");
+  for (const c of ["cpp", "py"]) for (const u of CODE_UNITS[c]) for (const l of LENS) {
+    const sp = randomSpec(c, l, null, Math.random, u, unitDiff(u));
+    ok(levelOf(sp) === unitDiff(u), `${c}/${l} 選單元 ${u}：難度跟著單元`);
+  }
+  // 混在一起：一個規格裡、一局的好幾段裡
+  const e1 = { c: "en", l: "sent", i: [0] }, h1 = { c: "en", l: "sent", i: ["vx:" + vHard.id] }, mixW = { c: "en", l: "word", i: [0, 1, 2, 3, 4, 5, 6, 7, "v:" + vHard.id, 9, 10, 11, 12, 13, 14] };
+  eq([levelOf(mixW), levelOfSpecs([e1, e1]), levelOfSpecs([h1, h1]), levelOfSpecs([e1, h1]), levelOfSpecs([]), levelOfSpecs(null), levelOfSpecs([{ c: "en", l: "sent", i: [999] }])], [null, "easy", "hard", null, null, null, null], "難度混在一起、找不到題目：判定不出來（伺服器拒收）");
+  // 舊資料：取多數，平手算簡單
+  eq([majorityLevel([mixW]), majorityLevel([e1, h1]), majorityLevel([h1, h1, e1]), majorityLevel(null), majorityLevel([]), majorityLevel([{ c: "en", l: "sent", i: [999] }]), majorityLevel([{ c: "cpp", l: "para", i: [1] }])],
+    ["easy", "easy", "hard", "easy", "easy", "easy", "hard"], "舊資料的難度：每題一票取多數、平手算簡單、沒有題目算簡單");
 }
 
 /* ---------- 每日挑戰、段位：伺服器函式（用假的時間） ---------- */
@@ -463,7 +517,7 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
   eq([sA.me.rank, sA.me.played, sA.me.streak], [null, true, null], "沒登入：伺服器只回答有沒有參加，連續天數存在瀏覽器");
   ok(sU.rows.every((r) => !("specs" in r) && !("id" in r) && !("cid" in r)), "當天排行不外流編號");
   eq(dy.dailyState(U, null, T0 + D).rows.length, 0, "當天排行：隔天是新的排行");
-  const old = st.board(pk.c, pk.l, "full", "all", null, 20, null);
+  const old = st.board(pk.c, pk.l, "full", majorityLevel([pk]), "all", null, 20, null);
   ok(old.some((r) => r.name === "對手貓"), "每日挑戰的成績也列入一般排行榜");
   // 段位：伺服器以排行榜成績算，可疑的不算（管理員放行的算）
   st.recordScore({ cid: "f".repeat(24), name: "x", c: "en", l: "sent", m: "t300", rule: "back", speed: 36, acc: 0.93, correct: 900, ms: 300000, userId: 1 });
@@ -475,6 +529,44 @@ function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
   eq(st.bestOf("py", null, "h".repeat(24)), null, "段位：沒登入的人可疑成績不算");
   eq(st.dailyBoard(day0, pk.c, null, 20, 1).find((r) => r.name === "每日貓").tier, tierOf(pk.c, 40), "排行榜每一列帶段位徽章");
   ok(st.renderStatsBody().includes("每日挑戰（最近 14 天）") && st.renderStatsBody().includes(day0), "管理頁統計有每日挑戰的參加人數");
+  // 難度（v0.35）：排行榜依難度分開
+  const cE = { c: "cpp", l: "para", i: [0] }, cH = { c: "cpp", l: "para", i: [1] };
+  const rs = (o) => st.recordScore({ cid: "9".repeat(24), name: "難度貓", c: "cpp", l: "para", m: "t60", rule: "back", speed: 30, acc: 0.95, correct: 100, ms: 60000, ts: T0, ...o });
+  rs({ specs: [cE], speed: 20 }); rs({ specs: [cH], speed: 40, cid: "a".repeat(24), name: "進階貓" }); rs({ specs: [cH], d: "hard", speed: 45, cid: "b".repeat(24), name: "進階貓2" });
+  eq([st.board("cpp", "para", "t60", "easy", "all", null).map((r) => r.name), st.board("cpp", "para", "t60", "hard", "all", null).map((r) => r.name)], [["難度貓"], ["進階貓2", "進階貓"]], "排行榜依難度分開（沒給難度就用題目推算）");
+  const bsAll = st.boards("all", null).filter((g) => g.c === "cpp" && g.l === "para" && g.m === "t60");
+  eq(bsAll.map((g) => g.d), ["easy", "hard"], "所有排行：同一個題庫長度模式，簡單、進階各一組");
+  // 舊成績遷移：diff 是 NULL 的依題目補上（不刪資料）
+  const ins = db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,specs) VALUES (?,?,?,?,?,?,?,?,?,?,?,'',?)");
+  const oldRow = (name, c, l, specs) => Number(ins.run(T0, "c".repeat(24), name, c, l, "full", "back", 25, 0.95, 50, 30000, specs === undefined ? null : JSON.stringify(specs)).lastInsertRowid);
+  const vH = VOCAB.find((v) => !v.retired && v.lv === 4);
+  const ids = {
+    easy: oldRow("舊簡單", "cpp", "para", [cE]), hard: oldRow("舊進階", "cpp", "para", [cH]),
+    tie: oldRow("舊平手", "en", "sent", [{ c: "en", l: "sent", i: [0] }, { c: "en", l: "sent", i: ["vx:" + vH.id] }]),
+    most: oldRow("舊多數", "en", "word", [{ c: "en", l: "word", i: [0, 1, 2, ...Array.from({ length: 12 }, (_, k) => "v:" + VOCAB.filter((v) => !v.retired && v.lv === 5)[k].id)] }]),
+    none: oldRow("沒存題目", "zh", "para"), gone: oldRow("題目找不到", "en", "para", [{ c: "en", l: "para", i: ["n:2001-01-01-1:0"] }]), people: oldRow("人物誌", "zh", "sent", [{ c: "zh", l: "sent", i: [poolOf("zh", "sent", "hard")[0]] }]),
+  };
+  const nBefore = db.prepare("SELECT COUNT(*) n FROM scores").get().n;
+  const mg = st.migrateScoreDiffs(), dOf = (id) => db.prepare("SELECT diff FROM scores WHERE id=?").get(id).diff;
+  eq(Object.fromEntries(Object.entries(ids).map(([k, id]) => [k, dOf(id)])), { easy: "easy", hard: "hard", tie: "easy", most: "hard", none: "easy", gone: "easy", people: "hard" }, "舊成績遷移：依題目算難度，混合取多數、平手算簡單、沒題目算簡單");
+  eq([mg, db.prepare("SELECT COUNT(*) n FROM scores").get().n, db.prepare("SELECT COUNT(*) n FROM scores WHERE diff IS NULL").get().n], [{ easy: 4, hard: 3 }, nBefore, 0], "舊成績遷移：不刪資料、全部都有難度");
+  eq(st.migrateScoreDiffs(), { easy: 0, hard: 0 }, "舊成績遷移：再跑一次不會動到");
+  ok(st.board("en", "word", "full", "hard", "all", null).some((r) => r.name === "舊多數") && st.board("cpp", "para", "full", "hard", "all", null).some((r) => r.name === "舊進階"), "遷移後的舊成績出現在對應難度的排行榜");
+  // 舊分享沒有難度：讀的時候用題目推算
+  db.prepare("INSERT INTO shares (id,ts,cid,name,cat,len,mode,rule,specs,speed,acc,correct,ms) VALUES ('OLDshare',?,?,?,?,?,?,?,?,?,?,?,?)").run(T0, "c".repeat(24), "舊分享", "cpp", "para", "full", "back", JSON.stringify([cH]), 30, 0.9, 50, 30000);
+  const nsid = st.createShare({ cid: "c".repeat(24), name: "新分享", c: "cpp", l: "para", m: "full", d: "easy", rule: "back", specs: [cE], speed: 30, acc: 0.9, correct: 50, ms: 30000 });
+  eq([st.getShare("OLDshare", false).d, st.getShare(nsid, false).d, db.prepare("SELECT diff FROM shares WHERE id='OLDshare'").get().diff], ["hard", "easy", null], "舊分享連結沒有難度也打得開（用題目推算）；新的有存");
+  // 分難度以前存的今日挑戰（題目混了兩種難度）：題目不變，難度取多數
+  const mixW = { c: "en", l: "word", i: [0, 1, 2, 3, 4, 5, 6, 7, "v:" + vH.id, 9, 10, 11, 12, 13, 14] };
+  db.prepare("INSERT OR REPLACE INTO daily_picks (day, spec, ts) VALUES (?,?,?)").run("2026-12-20", JSON.stringify(mixW), T0);
+  const oldPick = dy.dailyPick("2026-12-20", T0);
+  ok(sameSpec(oldPick.spec, mixW) && oldPick.d === "easy", "已經存在 daily_picks 的日子不改題，難度用題目推算");
+  eq(dy.dailyPick(day0, T0).d, levelOf(dy.dailyPick(day0, T0).spec), "今日挑戰的難度跟題目一致");
+  // 練習紀錄存難度，管理頁統計依難度分
+  st.recordRun({ c: "en", l: "word", m: "full", rule: "back", d: "hard", ms: 1000, finished: 1 });
+  st.recordRun({ c: "en", l: "drill", m: "full", rule: "back", d: "hard", ms: 1000, finished: 1 });
+  eq(db.prepare("SELECT diff FROM runs ORDER BY id DESC LIMIT 2").all().map((r) => r.diff), [null, "hard"], "練習紀錄存難度（弱點練習沒有難度）");
+  ok(st.renderStatsBody().includes("題庫 × 長度 × 模式 × 難度") && st.renderStatsBody().includes("<td>進階</td>"), "管理頁統計依難度分");
   rmSync(ddir, { recursive: true, force: true });
 }
 
@@ -549,19 +641,19 @@ try {
   const body = { cid, name: "小橘", c: "cpp", l: "para", m: "full", rule: "back", specs: [spec], events: evs, ms: r0.sum.ms, speed: r0.sum.speed };
   const s1 = await (await postJ("/api/score", body)).json();
   ok(s1.ok && !s1.flagged && s1.rank === 1, "送出成績：上榜第 1 名 " + JSON.stringify(s1));
-  const b1 = await (await get(`/api/board?c=cpp&l=para&m=full&p=day&me=${cid}`)).json();
+  const b1 = await (await get(`/api/board?c=cpp&l=para&m=full&d=hard&p=day&me=${cid}`)).json();
   ok(b1.length === 1 && b1[0].name === "小橘" && b1[0].me === true && !("cid" in b1[0]), "排行榜看得到，而且不外流編號");
   ok(JSON.stringify(b1[0].specs) === JSON.stringify([spec]), "排行榜存了題目（挑戰時打同一題）");
   const slower = human([text], { seed: 11, gap: [200, 400] }).evs;
   const s2 = await (await postJ("/api/score", { ...body, events: slower, speed: replay({ texts: [text], rule: "back", cat: "cpp", events: slower }).sum.speed })).json();
   ok(s2.ok && s2.rank === null, "比之前慢：收下但不更新名次");
-  eq((await (await get(`/api/board?c=cpp&l=para&m=full&p=day`)).json()).length, 1, "每人只留最好的一次");
+  eq((await (await get(`/api/board?c=cpp&l=para&m=full&d=hard&p=day`)).json()).length, 1, "每人只留最好的一次");
   const all = await (await get(`/api/boards?p=all&me=${cid}`)).json();
-  ok(all.length === 1 && all[0].c === "cpp" && all[0].l === "para" && all[0].m === "full" && all[0].rows[0].me && !("cid" in all[0].rows[0]) && !("id" in all[0].rows[0]), "所有排行");
+  ok(all.length === 1 && all[0].c === "cpp" && all[0].l === "para" && all[0].m === "full" && all[0].d === "hard" && all[0].rows[0].me && !("cid" in all[0].rows[0]) && !("id" in all[0].rows[0]), "所有排行");
   const bot = human([text], { gap: [3, 6], errRate: 0 }).evs;
   const s3 = await (await postJ("/api/score", { ...body, cid: "c".repeat(24), name: "機器人", events: bot, speed: replay({ texts: [text], rule: "back", cat: "cpp", events: bot }).sum.speed })).json();
   ok(s3.ok && s3.flagged, "機器人成績：標成可疑");
-  eq((await (await get(`/api/board?c=cpp&l=para&m=full&p=all`)).json()).length, 1, "可疑成績不上榜");
+  eq((await (await get(`/api/board?c=cpp&l=para&m=full&d=hard&p=all`)).json()).length, 1, "可疑成績不上榜");
   eq((await postJ("/api/score", { ...body, rule: "free" })).status, 400, "打錯規則只剩要倒退修：其他規則不收");
   const s4 = await postJ("/api/score", { ...body, speed: 999 }); ok((await s4.json()).flagged, "前端報的速度和驗算不同：可疑");
   eq((await postJ("/api/score", { ...body, name: "幹你" })).status, 400, "不適合的暱稱");
@@ -585,7 +677,7 @@ try {
   eq((await postJ("/api/score", { ...body, events: evs.slice(0, 10) })).status, 400, "沒打完的成績不收");
   eq((await postJ("/api/score", { ...body, specs: [{ c: "py", l: "para", i: [1] }] })).status, 400, "題目和類別對不上");
   eq((await postJ("/api/score", { ...body, name: "<b>x</b>" }).then((r) => r.json())).ok, true, "暱稱的 HTML 符號會被去掉");
-  const b2 = await (await get(`/api/board?c=cpp&l=para&m=full&p=all`)).json();
+  const b2 = await (await get(`/api/board?c=cpp&l=para&m=full&d=hard&p=all`)).json();
   ok(b2.every((r) => !/[<>]/.test(r.name)), "排行榜暱稱沒有 HTML 符號");
   // Google 登入（測試用假登入）
   ok((await (await get("/api/me")).json()).user === null, "沒登入時 /api/me 沒有使用者");
@@ -597,7 +689,7 @@ try {
   ok(me1.login === true && me1.user && me1.user.email === "cat@example.com", "登入後 /api/me 有使用者");
   const ls = await (await fetch(base + "/api/score", { method: "POST", headers: H, body: JSON.stringify({ ...body, cid: "d".repeat(24), name: "登入貓" }) })).json();
   ok(ls.ok && !ls.flagged, "登入後送排行榜");
-  const lb = await (await fetch(base + "/api/board?c=cpp&l=para&m=full&p=all", { headers: H })).json();
+  const lb = await (await fetch(base + "/api/board?c=cpp&l=para&m=full&d=hard&p=all", { headers: H })).json();
   ok(lb.some((r) => r.name === "登入貓" && r.login && r.me) && lb.some((r) => r.name === "小橘" && !r.login && !r.me), "排行榜標出有登入的人與自己");
   await fetch(base + "/api/run", { method: "POST", headers: H, body: JSON.stringify({ cid, sid, device: "desktop", c: "en", l: "sent", m: "full", rule: "back", ms: 20000, correct: 50, keys: 52, errs: 2, acc: 0.96, speed: 30, finished: true }) });
   const hist = await (await fetch(base + "/api/me/history", { headers: H })).json();
@@ -610,7 +702,7 @@ try {
   ok((await (await fetch(base + "/api/me", { headers: H })).json()).user.nickNext > Date.now() + 6 * 86400000, "/api/me 告訴前端什麼時候能再改");
   const ls2 = await (await fetch(base + "/api/score", { method: "POST", headers: H, body: JSON.stringify({ ...body, cid: "d".repeat(24), name: "偷改名字" }) })).json();
   ok(ls2.ok, "登入後再送排行榜");
-  const lb2 = await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json();
+  const lb2 = await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json();
   ok(lb2.some((r) => r.name === "新名字") && !lb2.some((r) => r.name === "偷改名字"), "登入的人上排行榜一律用帳號暱稱（不能從表單偷改）");
   const pv = await (await get("/privacy")).text(), tm = await get("/terms");
   ok(pv.includes("隱私權政策") && pv.includes("openid") && tm.status === 200, "隱私權政策與服務條款");
@@ -674,38 +766,38 @@ try {
   ok((await post("/admin/users", `id=${uid}&action=ban&reason=${encodeURIComponent("暱稱不雅")}`, AC2)).headers.get("location").includes("m=banned"), "停權");
   ok((await (await get("/admin/users", AC2)).text()).includes("暱稱不雅"), "管理頁看得到停權原因");
   ok((await (await get("/admin/users", AC2)).text()).includes("<!--email_off-->"), "管理頁請 Cloudflare 不要把 email 換成 [email protected]");
-  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "新名字"), "停權後排行榜不顯示");
+  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "新名字"), "停權後排行榜不顯示");
   const bn = await fetch(base + "/api/score", { method: "POST", headers: { ...GC, "Content-Type": "application/json" }, body: JSON.stringify({ ...body, cid: "d".repeat(24) }) });
   ok(bn.status === 403 && (await bn.json()).error.includes("停權"), "停權後不能上排行榜");
   ok((await (await fetch(base + "/api/me", { headers: GC })).json()).user.banned === true, "/api/me 告訴前端被停權");
   ok((await post("/admin/users", `id=${uid}&action=unban`, AC2)).headers.get("location").includes("m=unbanned"), "恢復");
-  ok((await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "新名字"), "恢復後排行榜重新顯示");
+  ok((await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "新名字"), "恢復後排行榜重新顯示");
   // 排行榜與分享：標記暱稱不雅（不刪除）、放行可疑成績
   const sp = await (await get("/admin/scores", AC2)).text();
   ok(sp.includes("排行榜與分享") && sp.includes("小橘") && sp.includes(sh.id), "管理頁列出排行榜成績和分享");
   const idOf = (html, name) => Number(new RegExp(`<tr><td>(\\d+)</td><td>[^<]*</td><td>${name}`).exec(html)?.[1]);
   const orange = idOf(sp, "小橘"), botId = idOf(sp, "機器人");
   ok(orange > 0 && botId > 0, "找得到成績編號");
-  const before = (await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).findIndex((r) => r.name === "小橘");
+  const before = (await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).findIndex((r) => r.name === "小橘");
   ok((await post("/admin/scores", `kind=score&id=${orange}&action=hide&all=1`, AC2)).headers.get("location").includes("m=hidden"), "標記暱稱不雅（同一台瀏覽器全部）");
-  const bh = await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json();
+  const bh = await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json();
   ok(!bh.some((r) => r.name === "小橘") && bh[before]?.name === "（暱稱不雅，已隱藏）", "標記後成績還在、名次不變，暱稱遮起來");
   ok((await (await get("/admin/scores?f=hidden", AC2)).text()).includes("小橘"), "管理頁看得到原本的暱稱");
   ok((await post("/admin/scores", `kind=score&id=${orange}&action=unhide&all=1`, AC2)).headers.get("location").includes("m=unhidden"), "取消標記");
-  ok((await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "小橘"), "取消後暱稱重新顯示");
+  ok((await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "小橘"), "取消後暱稱重新顯示");
   const shh = await post("/admin/scores", `kind=share&id=${sh.id}&action=hide&all=1`, AC2);
   ok(String(shh.headers.get("location")).includes("m=hidden"), "分享：同一人全部標記 " + shh.status + (shh.status >= 400 ? await shh.text() : ""));
   ok((await (await get("/api/share/" + sh.id)).json()).name === "（暱稱不雅，已隱藏）", "分享頁的暱稱遮起來");
   ok(!(await (await get("/c/" + sh.id)).text()).includes("分享貓"), "挑戰連結預覽也不顯示");
-  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "小橘"), "同一人的排行榜成績也一起標記");
+  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "小橘"), "同一人的排行榜成績也一起標記");
   await post("/admin/scores", `kind=share&id=${sh.id}&action=unhide&all=1`, AC2);
   ok((await (await get("/api/share/" + sh.id)).json()).name === "分享貓", "同一人全部取消");
   ok((await post("/admin/scores", `kind=share&id=${sh.id}&action=approve`, AC2)).headers.get("location").includes("m=bad"), "分享不能放行（只有可疑成績可以）");
   ok((await (await get("/admin/scores?f=flag", AC2)).text()).includes("按鍵間隔太短"), "可疑清單列出原因");
   ok((await post("/admin/scores", `kind=score&id=${botId}&action=approve`, AC2)).headers.get("location").includes("m=approved"), "放行可疑成績");
-  ok((await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "機器人"), "放行後上排行榜");
+  ok((await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "機器人"), "放行後上排行榜");
   await post("/admin/scores", `kind=score&id=${botId}&action=unapprove`, AC2);
-  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&p=all")).json()).some((r) => r.name === "機器人"), "取消放行後下榜");
+  ok(!(await (await get("/api/board?c=cpp&l=para&m=full&d=hard&p=all")).json()).some((r) => r.name === "機器人"), "取消放行後下榜");
   eq((await fetch(base + "/admin/scores", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", ...AC2 }, body: `kind=score&id=${orange}&action=hide`, redirect: "manual" })).headers.get("location"), "/admin?m=origin", "沒有 Origin 的標記要擋");
   ok((await (await get("/admin/news", AC2)).text()).includes("太空望遠鏡"), "管理頁看得到每日新聞");
   ok((await post("/admin/news", "date=2026-11-27&action=hide", AC2)).headers.get("location").includes("m=newshid"), "下架每日新聞");
@@ -1066,7 +1158,7 @@ try {
     const nv = await (await sendNew("en", "para", [nSpec], "/api/vlink", { kind: "practice" })).json();
     ok(nv.ok && (await (await get("/api/vlink/" + nv.id)).json()).texts[0] === textOfSrv(nSpec), "新聞段落可以做影片連結");
     eq((await sendNew("en", "para", [{ c: "en", l: "para", i: [`n:${NT}-1:0`] }], "/api/score", { specs: [{ c: "en", l: "para", i: [`n:${addDays(NT, 1)}-1:0`] }] })).status, 400, "明天的新聞：伺服器不收");
-    const wSpec = { c: "en", l: "word", i: [0, "v:100", "v:200", "v:300", "v:400", "v:500", "v:600", "v:700", "v:800", "v:900", "v:1000", "v:1100", "v:1200", "v:1300", "v:1400"] };
+    const wSpec = { c: "en", l: "word", i: VOCAB_POOL_SIZE.word.hard.slice(0, 15).map((x) => "v:" + x) }; // 同一局要同一個難度（v:314 也是進階）
     ok((await (await sendNew("en", "word", [wSpec])).json()).ok, "字表單字的成績：驗算通過");
     ok((await (await sendNew("en", "sent", [{ c: "en", l: "sent", i: ["vx:1234"] }])).json()).ok, "字表例句的成績：驗算通過");
     ok((await (await sendNew("en", "word", [{ ...wSpec, i: [...wSpec.i.slice(0, 14), "v:314"] }])).json()).ok, "retired 的字：舊的編號照樣能驗算（只是不再抽到）");
@@ -1132,7 +1224,7 @@ try {
     const dBody = { cid: "7".repeat(24), name: "每日喵", c: d0.c, l: d0.l, m: "full", rule: "back", specs: [d0.spec], events: dEv, ms: dSum.ms, speed: dSum.speed };
     const pl = await (await postJ("/api/daily/play", { ...dBody, day: today })).json();
     ok(pl.ok && pl.day === today && pl.streak === null, "每日挑戰：沒登入打完記一次參加（連續天數存在瀏覽器）" + JSON.stringify(pl));
-    const other = d0.l === "word" ? { ...d0.spec, i: d0.spec.i.slice().reverse() } : { ...d0.spec, i: [poolOf(d0.c, d0.l, "orig").find((k) => k !== d0.spec.i[0])] };
+    const other = d0.l === "word" ? { ...d0.spec, i: d0.spec.i.slice().reverse() } : { ...d0.spec, i: [poolOf(d0.c, d0.l, d0.d).find((k) => k !== d0.spec.i[0])] };
     eq((await postJ("/api/daily/play", { ...dBody, day: today, specs: [other] })).status, 400, "每日挑戰：伺服器拒收不是今天的題目");
     const old3 = addDays(today, -3);
     eq((await (await postJ("/api/daily/play", { ...dBody, day: old3, specs: [dailyOf(old3).spec] })).json()).error, "過了午夜，今日挑戰已經換題了，重新整理看看今天的題目", "每日挑戰：前幾天的挑戰不收");
@@ -1174,6 +1266,48 @@ try {
     ok(home.includes('data-v="t180"') && home.includes('data-v="t300"') && home.includes('id="daily"') && !/class="[^"]*\b(adv|ad-|banner|sponsor)/.test(home), "首頁：3、5 分鐘按鈕、今日挑戰卡片");
     ok((await get("/shared/rank.js")).status === 200 && (await get("/shared/daily.js")).status === 200 && (await get("/shared/modes.js")).status === 200, "前端讀得到段位、每日挑戰、模式設定");
     ok((await (await get("/privacy")).text()).includes("今日挑戰"), "隱私權政策寫了今日挑戰的紀錄");
+  }
+  /* ---------- 難度（v0.35）：成績、排行榜、分享、影片連結、今日挑戰 ---------- */
+  {
+    const hardSent = VOCAB_POOL_SIZE.sent.hard.map((x) => "vx:" + x).find((k) => itemOf("en", "sent", k).t.length >= 40);
+    const hS = { c: "en", l: "sent", i: [hardSent] }, eS = { c: "en", l: "sent", i: [2] };
+    const mixW = { c: "en", l: "word", i: [...BANK.en.word.keys()].slice(0, 7).concat(VOCAB_POOL_SIZE.word.hard.slice(0, 8).map((x) => "v:" + x)) };
+    const mk = (specs, seed = 41) => { const texts = specs.map(textOfSrv), ev = human(texts, { seed }).evs, rr = replay({ texts, rule: "back", cat: specs[0].c, events: ev, limitMs: null });
+      return { cid: "4".repeat(24), name: "進階喵", c: specs[0].c, l: specs[0].l, m: "full", rule: "back", specs, events: ev, ms: rr.sum.ms, speed: rr.sum.speed }; };
+    const hb = mk([hS]);
+    const hr = await (await postJ("/api/score", { ...hb, d: "hard" })).json();
+    ok(hr.ok && !hr.flagged && hr.d === "hard" && hr.rank === 1, "進階的成績：上進階排行榜 " + JSON.stringify(hr));
+    const bdD = async (d, m = "full") => (await (await get(`/api/board?c=en&l=sent&m=${m}&d=${d}&p=all`)).json()).map((r) => r.name);
+    eq([(await bdD("hard")).includes("進階喵"), (await bdD("easy")).includes("進階喵")], [true, false], "排行榜依難度分開：進階的成績不在簡單排行榜");
+    ok((await (await postJ("/api/score", { ...mk([eS]), cid: "6".repeat(24), name: "簡單喵" })).json()).ok && (await bdD("easy")).includes("簡單喵") && !(await bdD("hard")).includes("簡單喵"), "舊版前端沒送難度：用題目算（簡單）");
+    const mixR = await postJ("/api/score", { ...mk([mixW]), name: "混合喵" });
+    ok(mixR.status === 400 && /混了簡單和進階/.test((await mixR.json()).error), "一題裡混了簡單和進階：拒收");
+    const mixT = await postJ("/api/score", { ...mk([eS, hS]), m: "t60", name: "混合喵" });
+    ok(mixT.status === 400 && /混了簡單和進階/.test((await mixT.json()).error), "計時模式好幾段混了簡單和進階：拒收");
+    eq((await (await postJ("/api/score", { ...hb, d: "easy" })).json()).error, "難度對不上", "送來的難度跟題目對不上：拒收");
+    eq([(await get("/api/board?c=en&l=sent&m=full&d=xx&p=all")).status, (await get("/api/board?c=en&l=sent&m=full&p=all")).status], [400, 200], "排行榜：不認得的難度不收；沒帶難度當簡單（舊版前端）");
+    const allD = await (await get("/api/boards?p=all")).json();
+    ok(allD.every((g) => DIFFS.includes(g.d)) && allD.some((g) => g.c === "en" && g.l === "sent" && g.m === "full" && g.d === "hard" && g.rows.some((r) => r.name === "進階喵"))
+      && allD.some((g) => g.c === "en" && g.l === "sent" && g.m === "full" && g.d === "easy"), "所有排行也分難度");
+    // 分享、挑戰他、縮時影片帶難度
+    const hsh = await (await postJ("/api/share", { ...hb, name: "進階分享" })).json(), hg = await (await get("/api/share/" + hsh.id)).json();
+    ok(hsh.ok && hsh.d === "hard" && hg.d === "hard" && sameSpec(hg.specs[0], hS), "分享連結帶難度和題目（挑戰時打同一題同難度）");
+    ok((await (await get("/c/" + hsh.id)).text()).includes("英文・句子・打完一題・進階"), "分享預覽文字寫難度");
+    eq((await postJ("/api/share", { ...mk([mixW]), name: "混合分享" })).status, 400, "混合難度不能分享");
+    const hbr = (await (await get("/api/board?c=en&l=sent&m=full&d=hard&p=all")).json()).find((r) => r.name === "進階喵");
+    ok(hbr && sameSpec(hbr.specs[0], hS) && levelOfSpecs(hbr.specs) === "hard", "挑戰他：排行榜的題目就是那個難度的");
+    const hv = await (await xAdvpost("/api/vlink", { kind: "practice", ...hb })).json(), hvd = await (await get("/api/vlink/" + hv.id)).json();
+    ok(hv.ok && hvd.d === "hard" && hvd.sub === "英文・句子・打完一題・進階", "縮時影片連結帶難度 " + JSON.stringify(hvd.sub));
+    eq((await xAdvpost("/api/vlink", { kind: "practice", ...mk([mixW]) })).status, 400, "混合難度不能做影片連結");
+    eq((await postJ("/api/run", { cid: "4".repeat(24), sid: "4".repeat(24), device: "desktop", c: "en", l: "sent", m: "full", d: "hard", rule: "back", ms: 20000, correct: 50, keys: 52, errs: 2, acc: 0.96, speed: 30, finished: true })).status, 204, "練習紀錄帶難度");
+    // 今日挑戰有難度
+    const dd = await (await get("/api/daily")).json();
+    ok(DIFFS.includes(dd.d) && dd.d === majorityLevel([dd.spec]), "今日挑戰回傳難度（跟題目一致） " + dd.d);
+    // 首頁：難度按鈕（跟題庫、長度、模式一樣的 .seg），沒有範圍選單；啟動時遷移舊成績
+    const hm = await (await get("/")).text();
+    ok(/class="seg" data-k="diff"/.test(hm) && hm.includes('data-v="easy">簡單') && hm.includes('data-v="hard">進階') && !hm.includes('id="range"'), "首頁：難度按鈕、拿掉範圍選單");
+    const idxSrc = readFileSync(path.join(ROOT, "server/index.js"), "utf8");
+    ok(/setNewsSource\([^\n]+\n[^\n]*\nmigrateScoreDiffs\(\);/.test(idxSrc), "伺服器啟動時（來源登記好之後）遷移舊成績的難度");
   }
   // 指法入門頁（課程內容的測試在檔案尾端「指法入門」區塊）
   { const kr = await get("/keys"), kh = await kr.text(); ok(kr.status === 200 && kh.includes("keys.js") && !kh.includes("__APP_VERSION") && /script-src 'self'/.test(kr.headers.get("content-security-policy") || ""), "/keys 指法入門頁（版本號、CSP）"); eq([(await get("/keys.js")).status, (await get("/keys.css")).status, (await get("/shared/keys.js")).status], [200, 200, 200], "指法入門的程式與樣式"); ok((await (await get("/")).text()).includes('href="/keys"'), "首頁有指法入門的入口"); }

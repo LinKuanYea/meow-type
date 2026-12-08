@@ -27,8 +27,9 @@
       <button data-v="word">單詞</button><button data-v="sent">句子</button><button data-v="para">整段</button></div></div>
     <div class="grp"><b>模式</b><div class="seg" data-k="mode">
       <button data-v="full">打完一題</button><button data-v="t60">1 分鐘</button><button data-v="t180">3 分鐘</button><button data-v="t300">5 分鐘</button></div></div>
+    <div class="grp"><b id="diffLbl">難度</b><div class="seg" data-k="diff" role="group" aria-labelledby="diffLbl" aria-describedby="diffNote">
+      <button data-v="easy">簡單</button><button data-v="hard">進階</button></div><small class="diffnote" id="diffNote"></small></div>
     <div class="grp"><label for="unit"><b>單元</b></label><select id="unit"></select></div>
-    <div class="grp" hidden><label for="range"><b>範圍</b></label><select id="range"></select></div>
   </div>
 
   <div class="rival dbar" id="dbar" hidden><span></span><button type="button" class="link" id="dOff">離開挑戰</button></div>
