@@ -6,7 +6,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATS, LENS, CAT_NAME, LEN_NAME, textOf, setNewsSource } from "../shared/bank.js";
+import { CATS, LENS, CAT_NAME, LEN_NAME, DIFF_NAME, isDiff, textOf, setNewsSource, levelOfSpecs, majorityLevel } from "../shared/bank.js";
 import "../shared/bank-vocab.js"; // 一般模式的英文單詞、句子（英文島字表）
 import "../shared/bank-people.js"; // 一般模式的中文句子、整段（中文島人物誌）
 import { replay, unitOf } from "../shared/judge.js";
@@ -20,7 +20,7 @@ import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
 import { shareImage } from "./ogimage.js";
 import { initBoss, bossState, bossHit, bossSeen, bossPiece } from "./boss.js";
-import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf, recordTierBest } from "./stats.js";
+import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf, recordTierBest, migrateScoreDiffs } from "./stats.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT_DIR = path.join(ROOT, "client");
@@ -46,6 +46,8 @@ initBoss();
 initVlinks();
 // 一般模式的英文整段：每日新聞（getNews 已經擋掉未來的日期和管理頁下架的）
 setNewsSource({ get: (k) => getNews(k), keys: () => newsIndex().map((n) => n.key) });
+// v0.35：舊成績補上難度（題目來源都登記好了才算得出來；只處理還沒有難度的）
+migrateScoreDiffs();
 /** 一般模式要抽的新聞（最新的 PRACTICE_NEWS 篇；更早的新聞編號照樣認得，挑戰、分享連結打得開） */
 const PRACTICE_NEWS = 30;
 function practiceNews() {
@@ -196,7 +198,7 @@ function siteUrl(req) {
 function ogTags(shareId, req) {
   const sh = shareId && getShare(shareId, false);
   const title = sh ? `${sh.name} 向你挑戰喵打！` : "喵打：貓咪打字練習";
-  const desc = sh ? `${CAT_NAME[sh.c]}・${LEN_NAME[sh.l]}・${MODE_NAME[sh.m] || "打完一題"}：${Math.round(sh.speed)} ${unitOf(sh.c)}，正確率 ${Math.round(sh.acc * 100)}%。你打得贏嗎？`
+  const desc = sh ? `${CAT_NAME[sh.c]}・${LEN_NAME[sh.l]}・${MODE_NAME[sh.m] || "打完一題"}・${DIFF_NAME[sh.d] || DIFF_NAME.easy}：${Math.round(sh.speed)} ${unitOf(sh.c)}，正確率 ${Math.round(sh.acc * 100)}%。你打得贏嗎？`
     : "程式、英文、中文打字練習，打完告訴你哪裡可以更好。";
   const e = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const img = sh ? `<meta property="og:image" content="${e(siteUrl(req) + "/c/" + sh.id + ".png")}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">` : "";
@@ -246,7 +248,7 @@ async function handleApi(req, res, pathname) {
     if (pathname === "/api/score") return handleScore(res, body, user);
     if (pathname === "/api/tier") return handleTier(res, body, user);
     if (pathname === "/api/daily/play") return handleDailyPlay(res, body, user);
-    if (pathname === "/api/vlink") { const r = createVlink(user, body, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, unitOf, bossPiece }); return r.error ? json(res, r.status, { error: r.error }) : json(res, 200, r); }
+    if (pathname === "/api/vlink") { const r = createVlink(user, body, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, DIFF_NAME, levelOfSpecs, unitOf, bossPiece }); return r.error ? json(res, r.status, { error: r.error }) : json(res, 200, r); }
     const adv = { "/api/quest/clear": advClear, "/api/quest/buy": advBuy, "/api/quest/wear": advWear, "/api/quest/den/buy": denBuy, "/api/quest/den/save": denSave, "/api/boss/hit": bossHit, "/api/boss/seen": bossSeen }[pathname];
     if (adv) { const r = adv(user, body); return r.error ? json(res, r.status || 400, { error: r.error }) : json(res, 200, r); }
     if (pathname === "/api/share") return handleShareCreate(res, body, user);
@@ -271,10 +273,13 @@ export function cleanName(s) {
 export const badName = (s) => { const t = s.toLowerCase().replace(/[\s._\-*]/g, ""); return BAD.some((w) => t.includes(w)); };
 
 /**
- * 驗證一局的成績（排行榜、分享共用）：暱稱、設定、題目、重播按鍵紀錄。
- * 回傳 { error } 或 { cid, name, specs, sum, flags }
+ * 驗證一局的成績（排行榜、分享共用）：暱稱、設定、題目、難度、重播按鍵紀錄。
+ * 難度由題目編號決定（shared/bank.js 的 levelOfSpecs），同一局的題目要同一個難度，不然拒收；
+ * 前端有送 d 的話要跟題目算出來的一樣（舊版前端沒送就用題目算的）。
+ * mixedOk：今日挑戰（分難度以前存的題目可能混了兩種難度）就取多數。
+ * 回傳 { error } 或 { cid, name, specs, d, sum, flags }
  */
-function verifyRun(b, { minAcc, minCorrect, what, needName = true }) {
+function verifyRun(b, { minAcc, minCorrect, what, needName = true, mixedOk = false }) {
   const cid = cleanId(b.cid), name = cleanName(b.name);
   if (!cid && needName) return { error: "格式不對" };
   if (needName && !name) return { error: "先填一個暱稱" };
@@ -284,13 +289,16 @@ function verifyRun(b, { minAcc, minCorrect, what, needName = true }) {
   if (!specs.length || (b.m === "full" && specs.length !== 1) || specs.some((x) => !x || x.c !== b.c || x.l !== b.l)) return { error: "題目對不上" };
   const texts = specs.map(textOf);
   if (texts.some((t) => !t)) return { error: "題目對不上" };
+  const d = levelOfSpecs(specs) || (mixedOk ? majorityLevel(specs) : null);
+  if (!d) return { error: "這一局的題目混了簡單和進階，不能算成績" };
+  if (b.d != null && b.d !== d) return { error: "難度對不上" };
   const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs: limitOf(b.m) });
   if (!r.ok) return { error: "成績驗算沒過：" + r.reason };
   const need = minCorrectOf(b.m, minCorrect); // 3、5 分鐘要打對的字數依時間放大
   if (r.sum.acc < minAcc || r.sum.correct < need) return { error: `正確率 ${Math.round(minAcc * 100)}% 以上、打對 ${need} 個字以上才能${what}` };
   const flags = r.flags.slice();
   if (typeof b.speed !== "number" || Math.abs(b.speed - r.sum.speed) > 1) flags.push("mismatch");
-  return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), sum: r.sum, flags };
+  return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), d, sum: r.sum, flags };
 }
 
 /** 段位（Lin 12-08：登入的人打完自動升段，不用送出成績）：伺服器重播驗算，正確率 90%、打對 20 字以上、沒被標可疑才算；停權的人不算 */
@@ -313,16 +321,16 @@ function handleScore(res, b, user) {
     if (d.error) return json(res, 400, { error: d.error });
     daily = d.day;
   }
-  const v = verifyRun(b, { minAcc: 0.9, minCorrect: 20, what: "上排行榜" });
+  const v = verifyRun(b, { minAcc: 0.9, minCorrect: 20, what: "上排行榜", mixedOk: daily != null });
   if (v.error) return json(res, 400, { error: v.error });
   const nu = accountName(user, v); if (nu) return json(res, 403, { error: nu });
   const s = v.sum, flags = v.flags;
   const before = user ? bestOf(b.c, user.id, null) : null;
-  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(","), daily });
-  if (flags.length) console.warn(`[排行榜] 可疑成績（${flags.join(",")}）：${b.c}/${b.l}/${b.m} ${s.speed.toFixed(1)}`);
+  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(","), daily });
+  if (flags.length) console.warn(`[排行榜] 可疑成績（${flags.join(",")}）：${b.c}/${b.l}/${b.m}/${v.d} ${s.speed.toFixed(1)}`);
   // 段位（登入的人以伺服器為準）：送出前後的段位，前端用來顯示升段
   const tier = user ? { before: tierOf(b.c, before), after: tierOf(b.c, bestOf(b.c, user.id, null)) } : null;
-  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, dailyRank: out.dailyRank, daily, speed: s.speed, acc: s.acc, tier });
+  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, dailyRank: out.dailyRank, daily, d: v.d, speed: s.speed, acc: s.acc, tier });
 }
 
 /** 打完每日挑戰（不管有沒有上榜）：驗算後記一筆參加，回傳連續天數（登入的人） */
@@ -331,7 +339,7 @@ function handleDailyPlay(res, b, user) {
   if (b.m !== "full") return json(res, 400, { error: "每日挑戰是打完一題模式" });
   const d = dailyCheck(b.day, b.specs);
   if (d.error) return json(res, 400, { error: d.error });
-  const v = verifyRun({ ...b, name: "" }, { minAcc: 0, minCorrect: 0, what: "記錄", needName: false });
+  const v = verifyRun({ ...b, name: "" }, { minAcc: 0, minCorrect: 0, what: "記錄", needName: false, mixedOk: true });
   if (v.error) return json(res, 400, { error: v.error });
   const r = recordDailyPlay({ day: d.day, cid: cleanId(b.cid), userId: user?.id ?? null, c: b.c, sum: v.sum, flags: v.flags });
   json(res, 200, { ok: true, day: d.day, streak: r.streak, flagged: v.flags.length > 0 });
@@ -356,15 +364,16 @@ function handleShareCreate(res, b, user) {
   if (v.flags.length) { console.warn(`[分享] 可疑成績不給分享（${v.flags.join(",")}）`); return json(res, 400, { error: "這次的打字節奏不太像人打的，不能分享" }); }
   const s = v.sum;
   const nu = accountName(user, v); if (nu) return json(res, 403, { error: nu });
-  const id = createShare({ cid: v.cid, userId: user?.id ?? null, name: v.name, c: b.c, l: b.l, m: b.m, rule: b.rule, specs: v.specs, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms) });
-  json(res, 200, { ok: true, id, speed: s.speed, acc: s.acc });
+  const id = createShare({ cid: v.cid, userId: user?.id ?? null, name: v.name, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, specs: v.specs, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms) });
+  json(res, 200, { ok: true, id, d: v.d, speed: s.speed, acc: s.acc });
 }
 const SHARE_ID = /^[0-9A-Za-z]{8}$/;
 
+/** 排行榜：題庫 × 長度 × 模式 × 難度（d；舊版前端沒帶就當簡單） */
 function handleBoard(req, res, q) {
-  const c = q.get("c"), l = q.get("l"), m = q.get("m"), p = ["day", "week", "all"].includes(q.get("p")) ? q.get("p") : "day";
-  if (!CATS.includes(c) || !LENS.includes(l) || !MODES.includes(m)) return json(res, 400, { error: "格式不對" });
-  json(res, 200, board(c, l, m, p, cleanId(q.get("me")), 20, currentUser(req)?.id ?? null).map(({ id, ...r }) => r));
+  const c = q.get("c"), l = q.get("l"), m = q.get("m"), d = q.get("d") ?? "easy", p = ["day", "week", "all"].includes(q.get("p")) ? q.get("p") : "day";
+  if (!CATS.includes(c) || !LENS.includes(l) || !MODES.includes(m) || !isDiff(d)) return json(res, 400, { error: "格式不對" });
+  json(res, 200, board(c, l, m, d, p, cleanId(q.get("me")), 20, currentUser(req)?.id ?? null).map(({ id, ...r }) => r));
 }
 
 server.listen(PORT, HOST, () => console.log(`喵打伺服器在 http://${HOST}:${server.address().port}`));

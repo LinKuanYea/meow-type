@@ -127,6 +127,8 @@ table.lb{width:100%;border-collapse:collapse;font-size:15px}
 .submit button:disabled{opacity:.5;cursor:default}
 /* ---------- 單元選單 ---------- */
 .grp[hidden]{display:none}
+.diffnote{font-size:12px;color:var(--ink);opacity:.8;max-width:18em;line-height:1.35}
+.diffnote:empty{display:none}
 .grp select{font:inherit;font-size:15px;min-height:38px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 8px;max-width:14em}
 .grp select:focus-visible{outline:3px solid var(--gin);outline-offset:1px}
 /* ---------- 學一下 ---------- */
@@ -428,6 +430,9 @@ a.dict:hover{color:inherit;border-color:currentColor}
 .daily h2{font-size:20px;margin:0;line-height:1.2}
 .daily .dsub{font-weight:700;color:var(--gin)}
 .daily .dleft{margin-left:auto;font-size:13px;color:var(--todo)}
+.daily .dlv{font-size:13px;font-weight:700;padding:1px 10px;border-radius:999px;border:2px solid var(--gin);line-height:1.5}
+.daily .dlv-easy{color:var(--ink);background:var(--soft);border-color:var(--grass)}
+.daily .dlv-hard{color:#fff;background:var(--gin)}
 .daily .dnote{margin:4px 0 10px;font-size:14px;color:var(--todo)}
 .dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dstats div{background:var(--soft);border-radius:12px;padding:6px 12px}

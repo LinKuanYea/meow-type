@@ -7,7 +7,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { MODE_NAME } from "../shared/modes.js";
 import { renderStatsBody, exportAll, getSetting, setSetting, dbh, FLAG, RULE, HIDDEN_NAME } from "./stats.js";
-import { CAT_NAME, LEN_NAME } from "../shared/bank.js";
+import { CAT_NAME, LEN_NAME, DIFF_NAME } from "../shared/bank.js";
 import { newsIndex, setNewsHidden, getNews } from "./quest.js";
 import { twDate } from "../shared/news.js";
 import { ISLANDS } from "../shared/quest.js";
@@ -308,7 +308,7 @@ function scoresPage(url) {
   const status = (r) => (!r.flag ? '<span class="ok">上榜</span>'
     : `${r.approved ? '<span class="ok">已放行</span>' : '<span class="no">可疑・沒上榜</span>'}<br><span class="n">${r.flag.split(",").map((x) => FLAG[x] || esc(x)).join("、")}</span>`);
   const apBtn = (r) => (!r.flag ? "" : r.approved ? form("score", r.id, "unapprove", "取消放行", "sec") : form("score", r.id, "approve", "放行"));
-  const what = (r) => `${CAT_NAME[r.cat] || esc(r.cat)}・${LEN_NAME[r.len] || esc(r.len)}・${MODE_NAME[r.mode] || esc(r.mode)}${r.daily ? "・📅 " + esc(r.daily) + " 每日挑戰" : ""}`;
+  const what = (r) => `${CAT_NAME[r.cat] || esc(r.cat)}・${LEN_NAME[r.len] || esc(r.len)}・${MODE_NAME[r.mode] || esc(r.mode)}${DIFF_NAME[r.diff] ? "・" + DIFF_NAME[r.diff] : ""}${r.daily ? "・📅 " + esc(r.daily) + " 每日挑戰" : ""}`;
   const speed = (r) => `${Math.round(r.speed * 10) / 10} ${r.cat === "zh" ? "字/分" : "WPM"}`;
   const tabs = [["", "全部"], ["flag", `可疑（${cnt.fl || 0}，待處理 ${cnt.wait || 0}）`], ["hidden", `已標記不雅（${cnt.hid || 0}）`], ["approved", `已放行（${cnt.ap || 0}）`]];
   return `<h1>排行榜與分享</h1>

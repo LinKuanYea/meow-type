@@ -29,23 +29,88 @@ export const itemText = (x) => (typeof x === "string" ? x : x.t);
 /* ---------- 其他來源（冒險模式的內容） ---------- */
 // 前綴 → 只能用在哪個題庫、長度
 export const SRC_OF = { v: ["en", "word"], vx: ["en", "sent"], n: ["en", "para"], p: ["zh", "para"], ps: ["zh", "sent"] };
-const SRC = {}; // 前綴 → { get(後面的編號) → 題目或 null, pool(範圍) → 可以出的編號 }
+const SRC = {}; // 前綴 → { get(後面的編號) → 題目或 null, pool(難度，空字串＝全部) → 可以出的編號 }
 /** 登記一個來源（shared/bank-vocab.js、shared/bank-people.js、每日新聞） */
 export function addSource(prefix, src) { SRC[prefix] = src; }
 export const hasSource = (prefix) => !!SRC[prefix];
 
+/* ---------- 難度（林老師 12-08：一般模式分「簡單／進階」，排行榜依難度分開） ---------- */
+// 難度只看題目編號就決定（前端出題、伺服器驗算、舊成績遷移都用這裡），規則：
+// - C++、Python：看題目的單元。簡單＝輸入輸出、運算子、選擇結構；進階＝迴圈、陣列、排序、串列（其他單元）
+// - 英文單詞、句子：原本 content/en 的題目＝簡單；英文島字表國中附錄、第 1～2 級＝簡單，第 3～6 級＝進階
+// - 英文整段：原本 content/en 的題目＝簡單；每日新聞看單字表裡「進階」字（lv 3）的比例，NEWS_HARD_MIN 以上＝進階
+// - 中文：原本 content/zh 的題目（含成語單詞）＝簡單；中文島人物誌的句子、段落＝進階（中文單詞沒有進階）
+export const DIFFS = ["easy", "hard"];
+export const DIFF_NAME = { easy: "簡單", hard: "進階" };
+export const isDiff = (d) => DIFFS.includes(d);
+/** 程式題算「簡單」的單元（其他單元都是進階） */
+export const CODE_EASY_UNITS = ["Basic Input and Output", "Operators", "Selection Structure"];
+export const unitDiff = (unit) => (CODE_EASY_UNITS.includes(unit) ? "easy" : "hard");
+/** 英文島字表的級別（0＝國中附錄、1～6）→ 難度 */
+export const vocabDiff = (lv) => ((lv ?? 0) <= 2 ? "easy" : "hard");
+/** 每日新聞：單字表裡 lv 3（進階）的字占幾成以上算進階（目前的新聞大約一半一半，見回報） */
+export const NEWS_HARD_MIN = 0.15;
+export function newsDiff(n) {
+  const v = Array.isArray(n?.vocab) ? n.vocab : [];
+  if (!v.length) return "easy";
+  return v.filter((x) => x && x.lv >= 3).length / v.length >= NEWS_HARD_MIN ? "hard" : "easy";
+}
+/** 一題的難度（題目 x 已經找到）；認不得回傳 null */
+function diffOfItem(c, k, x) {
+  if (c === "cpp" || c === "py") return x && typeof x === "object" ? unitDiff(x.unit) : null;
+  if (Number.isInteger(k)) return "easy"; // 原本的英文、中文題目
+  const p = /^([a-z]{1,3}):/.exec(k)?.[1];
+  if (p === "v") return vocabDiff(x.vlv);
+  if (p === "vx") return vocabDiff(x.word?.vlv);
+  if (p === "n") return newsDiff(x.news);
+  if (p === "p" || p === "ps") return "hard";
+  return null;
+}
+/** 一題的難度（編號找不到回傳 null） */
+export function levelOfItem(c, l, k) {
+  const x = itemOf(c, l, k);
+  return x === undefined ? null : diffOfItem(c, k, x);
+}
+/** 一個題目規格的難度：每一題都同一個難度才回傳 "easy"／"hard"，有找不到的題目或混在一起回傳 null */
+export function levelOf(spec) {
+  if (!spec || !Array.isArray(spec.i) || !spec.i.length) return null;
+  const ds = new Set(spec.i.map((k) => levelOfItem(spec.c, spec.l, k)));
+  return ds.size === 1 && !ds.has(null) ? [...ds][0] : null;
+}
+/** 一局（好幾段題目）的難度：全部同一個難度才回傳，否則 null（伺服器拒收） */
+export function levelOfSpecs(specs) {
+  if (!Array.isArray(specs) || !specs.length) return null;
+  const ds = new Set(specs.map(levelOf));
+  return ds.size === 1 && !ds.has(null) ? [...ds][0] : null;
+}
 /**
- * 範圍（只影響抽題，不分排行榜）：
- * all＝全部（原本的題目＋新來源）、orig＝原本的題目、lv0～lv6＝英文島字表的國中附錄、第 1～6 級（英文單詞、句子）、news＝每日新聞（英文整段）
+ * 舊資料（還沒分難度時的成績、分享、今日挑戰）的難度：每一題各算一票，進階比簡單多才算進階；
+ * 平手、沒有題目、題目都找不到（例如新聞下架）都算簡單。
  */
-export const RANGES = {
-  word: ["all", "lv0", "lv1", "lv2", "lv3", "lv4", "lv5", "lv6", "orig"],
-  sent: ["all", "lv0", "lv1", "lv2", "lv3", "lv4", "lv5", "lv6", "orig"],
-  para: ["all", "news", "orig"],
-};
-export const RANGE_NAME = { all: "全部", orig: "喵打原本的題目", lv0: "國中附錄（月份、數字…）", lv1: "第 1 級", lv2: "第 2 級", lv3: "第 3 級", lv4: "第 4 級", lv5: "第 5 級", lv6: "第 6 級", news: "每日新聞" };
-/** 這個題庫、長度可以選範圍嗎（目前只有英文）；不能選或不認得的範圍一律當成 all */
-export const rangeOf = (c, l, r) => (c === "en" && RANGES[l]?.includes(r) ? r : "all");
+export function majorityLevel(specs) {
+  let easy = 0, hard = 0;
+  for (const s of Array.isArray(specs) ? specs : []) for (const k of Array.isArray(s?.i) ? s.i : []) {
+    const d = levelOfItem(s.c, s.l, k);
+    if (d === "easy") easy++; else if (d === "hard") hard++;
+  }
+  return hard > easy ? "hard" : "easy";
+}
+/** 這個題庫、長度（程式題可以選單元）可以選哪些難度（不看來源有沒有載入） */
+export function diffsOf(c, l, unit = "") {
+  if (c === "cpp" || c === "py") {
+    if (unit && CODE_UNITS[c]?.includes(unit)) return [unitDiff(unit)]; // 選了單元：難度由單元決定
+    return DIFFS.filter((d) => BANK[c][l].some((x) => !x.retired && unitDiff(x.unit) === d));
+  }
+  const hasMore = Object.values(SRC_OF).some(([c2, l2]) => c2 === c && l2 === l);
+  return hasMore ? DIFFS.slice() : ["easy"]; // 英文都有進階；中文只有句子、整段有（人物誌）
+}
+/** 實際要出的難度：想要的難度能出題就用它，不然換另一個（例如中文單詞只有簡單、新聞還沒載入） */
+export function effDiff(c, l, d, unit = "") {
+  const ok = diffsOf(c, l, unit);
+  let want = ok.includes(d) ? d : ok[0];
+  if (!poolOf(c, l, want, unit).length) want = DIFFS.find((x) => x !== want && poolOf(c, l, x, unit).length) || want;
+  return want;
+}
 
 /** 一題（k：原本的整數編號，或「前綴:編號」字串）；找不到回傳 undefined */
 export function itemOf(c, l, k) {
@@ -76,22 +141,23 @@ export function textOf(spec) {
   return ts.join("\n");
 }
 
-/** 可以出的題目編號（不含 retired）；range：見 RANGES */
-export function poolOf(c, l, range = "all", unit = "") {
-  const b = BANK[c][l];
+/** 可以出的題目編號（不含 retired）；diff：難度（"easy"／"hard"，空字串＝全部）；unit：只出這個單元（程式題，這個長度沒有那個單元的題目就出同難度的） */
+export function poolOf(c, l, diff = "", unit = "") {
+  const b = BANK[c][l], d = isDiff(diff) ? diff : "";
   let keys = [...b.keys()].filter((k) => !b[k]?.retired);
-  if (unit && (c === "cpp" || c === "py")) { const f = keys.filter((k) => b[k].unit === unit); if (f.length) keys = f; }
-  if (c !== "en" && c !== "zh") return keys;
-  const r = rangeOf(c, l, range);
-  if (r === "orig") return keys;
-  const more = Object.entries(SRC_OF).filter(([p, [c2, l2]]) => c2 === c && l2 === l && SRC[p]).flatMap(([p]) => SRC[p].pool(r).map((x) => `${p}:${x}`));
-  if (r === "all") return keys.concat(more);
-  return more.length ? more : keys; // 選了級別但來源還沒載入：先出原本的題目
+  if (c === "cpp" || c === "py") {
+    if (unit) { const f = keys.filter((k) => b[k].unit === unit); if (f.length) return f; }
+    return d ? keys.filter((k) => unitDiff(b[k].unit) === d) : keys;
+  }
+  if (d === "hard") keys = []; // 原本的英文、中文題目都是簡單
+  const more = Object.entries(SRC_OF).filter(([p, [c2, l2]]) => c2 === c && l2 === l && SRC[p]).flatMap(([p]) => SRC[p].pool(d).map((x) => `${p}:${x}`));
+  return keys.concat(more);
 }
 
-/** 隨機出一題；avoid＝上一題的規格（避免連續同一題）；unit＝只出這個單元（程式題）；range＝範圍（英文） */
-export function randomSpec(c, l, avoid, rnd = Math.random, unit = "", range = "all") {
-  const keys = poolOf(c, l, range, unit);
+/** 隨機出一題；avoid＝上一題的規格（避免連續同一題）；unit＝只出這個單元（程式題）；diff＝難度（空字串＝全部） */
+export function randomSpec(c, l, avoid, rnd = Math.random, unit = "", diff = "") {
+  const keys = poolOf(c, l, diff, unit);
+  if (!keys.length) return null;
   if (l === "word") {
     const idx = [];
     let pool = keys.slice();
@@ -118,9 +184,9 @@ export function setNewsSource({ get, keys }) {
       const n = m && get(m[1]), t = n?.paras?.[+m[2]];
       return typeof t === "string" ? { t, news: n, para: +m[2] } : null;
     },
-    pool() {
+    pool(diff) {
       const out = [];
-      for (const key of keys()) { const n = get(key); (n?.paras || []).forEach((_, k) => out.push(`${key}:${k}`)); }
+      for (const key of keys()) { const n = get(key); if (n && diff && newsDiff(n) !== diff) continue; (n?.paras || []).forEach((_, k) => out.push(`${key}:${k}`)); }
       return out;
     },
   });

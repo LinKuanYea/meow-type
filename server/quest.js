@@ -232,7 +232,7 @@ const VLINK_DAYS = 7;
 export function initVlinks() {
   dbh().exec("CREATE TABLE IF NOT EXISTS vlinks (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, user_id INTEGER, payload TEXT NOT NULL)");
 }
-export function createVlink(user, b, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, unitOf, bossPiece }) {
+export function createVlink(user, b, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, DIFF_NAME, levelOfSpecs, unitOf, bossPiece }) {
   if (b.rule !== RULE || !Array.isArray(b.events)) return { status: 400, error: "格式不對" };
   let p;
   if (b.kind === "quest") {
@@ -258,11 +258,13 @@ export function createVlink(user, b, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, u
     if (!specs.length || (b.m === "full" && specs.length !== 1) || specs.some((x) => !x || x.c !== b.c || x.l !== b.l)) return { status: 400, error: "題目對不上" };
     const texts = specs.map(textOf);
     if (texts.some((t) => !t)) return { status: 400, error: "題目對不上" };
+    const d = levelOfSpecs(specs); // 難度由題目決定，同一局要同一個難度
+    if (!d || (b.d != null && b.d !== d)) return { status: 400, error: "難度對不上" };
     const limitMs = limitOf(b.m);
     const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs });
     if (!r.ok || r.flags.length) return { status: 400, error: "這一局不能做影片" };
-    const sub = `${CAT_NAME[b.c]}・${LEN_NAME[b.l]}・${MODE_NAME[b.m]}`;
-    p = { scene: "race", lang: b.c, texts, title: sub, sub, limitMs, unit: unitOf(b.c) };
+    const sub = `${CAT_NAME[b.c]}・${LEN_NAME[b.l]}・${MODE_NAME[b.m]}・${DIFF_NAME[d]}`;
+    p = { scene: "race", lang: b.c, d, texts, title: sub, sub, limitMs, unit: unitOf(b.c) };
   } else return { status: 400, error: "格式不對" };
   const st = user ? advState(user) : null;
   const u = user ? dbh().prepare("SELECT nick, banned FROM users WHERE id=?").get(user.id) : null;
