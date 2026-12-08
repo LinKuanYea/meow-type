@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-09",
+  "title": "NASA 羅曼太空望遠鏡公布第一批照片：一張照片就有三億顆星",
+  "topic": "太空天文",
+  "paras": [
+    "NASA has shared the first pictures from its new Nancy Grace Roman Space Telescope. They were shown on December 7 at a science meeting in San Francisco. One picture shows the center of our galaxy, the Milky Way, with about 300 million stars. Others show glowing clouds of gas and dust where new stars are born, such as the Orion Nebula.",
+    "Roman launched in August and now works about 1.5 million kilometers from Earth. Its main mirror is the same size as Hubble's, but it can see an area at least 100 times larger in one shot. Scientists hope it will find around 100,000 new planets around other stars. Its full science work begins next month."
+  ],
+  "vocab": [
+    {
+      "w": "galaxy",
+      "pos": "n.",
+      "zh": "星系",
+      "lv": 2,
+      "ex": "On a clear night in the mountains, we could see part of our galaxy in the sky.",
+      "exZh": "在山上晴朗的夜晚，我們看得到天空中我們星系的一部分。"
+    },
+    {
+      "w": "glowing",
+      "pos": "adj.",
+      "zh": "發光的",
+      "lv": 2,
+      "ex": "My little brother likes the glowing stars on his bedroom ceiling.",
+      "exZh": "我弟弟喜歡他房間天花板上會發光的星星。"
+    },
+    {
+      "w": "launch",
+      "pos": "v.",
+      "zh": "發射",
+      "lv": 2,
+      "ex": "Our science club will launch a small water rocket on the playground.",
+      "exZh": "我們的科學社要在操場發射一枚小水火箭。"
+    },
+    {
+      "w": "mirror",
+      "pos": "n.",
+      "zh": "鏡子；（望遠鏡的）反射鏡",
+      "lv": 1,
+      "ex": "She checked her hair in the mirror before leaving for school.",
+      "exZh": "她出門上學前照鏡子看了一下頭髮。"
+    },
+    {
+      "w": "in one shot",
+      "pos": "ph.",
+      "zh": "一次拍攝；一張照片裡",
+      "lv": 2,
+      "ex": "The photographer fit the whole class in one shot.",
+      "exZh": "攝影師把全班都拍進一張照片裡。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What does one of the first pictures show?",
+      "options": [
+        "The surface of Mars",
+        "The center of the Milky Way",
+        "A new planet with water",
+        "The far side of the Moon"
+      ],
+      "answer": 1,
+      "why": "第一段：其中一張照片拍的是銀河系中心，大約有三億顆星。"
+    },
+    {
+      "q": "How is Roman different from Hubble?",
+      "options": [
+        "It has a much smaller mirror",
+        "It only takes black and white photos",
+        "It can see a much larger area at once",
+        "It orbits close to the Moon"
+      ],
+      "answer": 2,
+      "why": "第二段：主鏡和哈伯一樣大，但一次能看的範圍至少大 100 倍。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Space.com",
+      "url": "https://www.space.com/astronomy/nasa-unveils-first-photos-nancy-grace-roman-space-telescope-stunning-images"
+    },
+    {
+      "name": "Al Jazeera",
+      "url": "https://www.aljazeera.com/news/2026/12/8/nasa-reveals-breathtaking-first-images-from-roman-space-telescope"
+    }
+  ]
+}

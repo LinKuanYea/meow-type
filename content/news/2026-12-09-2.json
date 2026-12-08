@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-09",
+  "title": "聯合國水資源大會在阿布達比開幕：全球還有 21 億人喝不到安全的水",
+  "topic": "水資源",
+  "paras": [
+    "The United Nations Water Conference opened in Abu Dhabi on December 8. The meeting is hosted by the United Arab Emirates and Senegal, and it lasts three days. It is only the third UN conference about water. The first one was held in Argentina in 1977.",
+    "Countries want to speed up a global goal: safe water and toilets for everyone by 2030. Today, about 2.1 billion people still have no safe drinking water. About 3.4 billion lack safe sanitation, which means clean toilets and ways to remove waste. UN chief Antonio Guterres warned that the world is moving much too slowly. Each year, water projects are short of more than 130 billion dollars."
+  ],
+  "vocab": [
+    {
+      "w": "conference",
+      "pos": "n.",
+      "zh": "（大型）會議",
+      "lv": 2,
+      "ex": "Our principal flew to Tokyo for a conference about teaching.",
+      "exZh": "我們校長飛去東京參加一場關於教學的會議。"
+    },
+    {
+      "w": "host",
+      "pos": "v.",
+      "zh": "主辦",
+      "lv": 2,
+      "ex": "Our school will host the city basketball games next spring.",
+      "exZh": "我們學校明年春天要主辦全市籃球賽。"
+    },
+    {
+      "w": "sanitation",
+      "pos": "n.",
+      "zh": "衛生設施（廁所、污水處理）",
+      "lv": 3,
+      "ex": "Good sanitation in the school keeps students from getting sick.",
+      "exZh": "學校良好的衛生設施能讓學生不容易生病。"
+    },
+    {
+      "w": "lack",
+      "pos": "v.",
+      "zh": "缺乏",
+      "lv": 2,
+      "ex": "Many students lack sleep during exam week.",
+      "exZh": "很多學生在考試週睡眠不足。"
+    },
+    {
+      "w": "warn",
+      "pos": "v.",
+      "zh": "警告",
+      "lv": 2,
+      "ex": "Mom warned me that the road would be slippery after the rain.",
+      "exZh": "媽媽警告我下雨後路會很滑。"
+    },
+    {
+      "w": "short of",
+      "pos": "ph.",
+      "zh": "缺少、不足",
+      "lv": 2,
+      "ex": "We are short of two players, so we cannot start the game.",
+      "exZh": "我們還少兩個球員，所以比賽沒辦法開始。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which countries are hosting the conference?",
+      "options": [
+        "Argentina and the United States",
+        "Senegal and the United Arab Emirates",
+        "Tajikistan and Senegal",
+        "Argentina and the United Arab Emirates"
+      ],
+      "answer": 1,
+      "why": "第一段：這次會議由阿拉伯聯合大公國和塞內加爾共同主辦。"
+    },
+    {
+      "q": "What is the global goal for 2030?",
+      "options": [
+        "Building new cities near rivers",
+        "Selling more bottled water",
+        "Safe water and toilets for everyone",
+        "Holding a water conference every year"
+      ],
+      "answer": 2,
+      "why": "第二段：各國想加快一個全球目標：在 2030 年前讓每個人都有安全的水和廁所。"
+    },
+    {
+      "q": "How many people still have no safe drinking water?",
+      "options": [
+        "About 2.1 billion",
+        "About 130 million",
+        "About 3.4 million",
+        "About 1,977 thousand"
+      ],
+      "answer": 0,
+      "why": "第二段：目前大約還有 21 億人沒有安全的飲用水（34 億人是缺乏衛生設施）。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "UN News",
+      "url": "https://news.un.org/en/story/2026/12/1168952"
+    },
+    {
+      "name": "Xinhua",
+      "url": "https://english.news.cn/20261208/cc18040a67004d5e8e05639217fc9a28/c.html"
+    }
+  ]
+}

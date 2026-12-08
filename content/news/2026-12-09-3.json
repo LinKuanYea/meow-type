@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-09",
+  "title": "F1 賽季落幕：20 歲的安東內利成為史上最年輕的世界冠軍",
+  "topic": "賽車運動",
+  "paras": [
+    "The 2026 Formula 1 season ended on December 6 with the Abu Dhabi Grand Prix. Max Verstappen won the final race after he passed Oscar Piastri near the end. But the biggest story of the year was Kimi Antonelli, a 20-year-old driver from Italy.",
+    "Antonelli had already won the title in November in Mexico City. That made him the youngest world champion in the history of the sport. The old record belonged to Sebastian Vettel, who was 23 when he became champion in 2010. Antonelli finished the season with 442 points, and his team, Mercedes, also won the team title. It was only his second year in Formula 1."
+  ],
+  "vocab": [
+    {
+      "w": "season",
+      "pos": "n.",
+      "zh": "（比賽的）賽季",
+      "lv": 1,
+      "ex": "Our baseball team won ten games this season.",
+      "exZh": "我們的棒球隊這個賽季贏了十場比賽。"
+    },
+    {
+      "w": "pass",
+      "pos": "v.",
+      "zh": "超過、超車",
+      "lv": 1,
+      "ex": "In the last lap of the race, Amy passed two runners.",
+      "exZh": "在賽跑的最後一圈，艾米超過了兩名跑者。"
+    },
+    {
+      "w": "title",
+      "pos": "n.",
+      "zh": "冠軍頭銜",
+      "lv": 2,
+      "ex": "Our volleyball team hopes to win the title this year.",
+      "exZh": "我們的排球隊希望今年拿下冠軍。"
+    },
+    {
+      "w": "record",
+      "pos": "n.",
+      "zh": "紀錄",
+      "lv": 1,
+      "ex": "He broke the school record for the 100-meter race.",
+      "exZh": "他打破了學校的百米賽跑紀錄。"
+    },
+    {
+      "w": "belong to",
+      "pos": "ph.",
+      "zh": "屬於",
+      "lv": 1,
+      "ex": "This blue water bottle belongs to my best friend.",
+      "exZh": "這個藍色水壺是我好朋友的。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Who won the final race of the season?",
+      "options": [
+        "Kimi Antonelli",
+        "Oscar Piastri",
+        "Sebastian Vettel",
+        "Max Verstappen"
+      ],
+      "answer": 3,
+      "why": "第一段：維斯塔潘在最後一場阿布達比大獎賽超越皮亞斯特里拿下勝利。"
+    },
+    {
+      "q": "Why is Antonelli's title special?",
+      "options": [
+        "He is the youngest champion ever",
+        "He won every race this year",
+        "He drove for a new team",
+        "He was 23 years old"
+      ],
+      "answer": 0,
+      "why": "第二段：他成為這項運動史上最年輕的世界冠軍，打破維泰爾 23 歲的紀錄。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Formula 1",
+      "url": "https://www.formula1.com/en/latest/article/f1s-youngest-world-champions-as-antonelli-smashes-the-record.4otUr4h4wmWd6VmIEaNjzV"
+    },
+    {
+      "name": "Sky Sports",
+      "url": "https://www.skysports.com/f1/news/13620685/abu-dhabi-gp-max-verstappen-wins-thrilling-2026-formula-1-season-finale-from-oscar-piastri-and-kimi-antonelli"
+    },
+    {
+      "name": "RaceFans",
+      "url": "https://www.racefans.net/2026/12/06/2026-abu-dhabi-grand-prix-race-result-and-final-championship-points/"
+    }
+  ]
+}
