@@ -1154,6 +1154,17 @@ try {
     const mt = await (await get("/api/me/tiers", DC)).json(), mh = await (await get("/api/me/history", DC)).json();
     ok(mt[d0.c].tier === tierOf(d0.c, dSum.speed) && mh.tiers[d0.c].tier === mt[d0.c].tier && mh.streak === 1, "我的紀錄：段位與連續天數");
     eq((await get("/api/me/tiers")).status, 401, "段位 API 沒登入不能用");
+    { // 段位：登入的人打完自動驗算升段（不用送出成績、不上排行榜）
+      const TC = { Cookie: "mt_sess=" + /mt_sess=([^;]+)/.exec((await fetch(base + "/auth/fake?sub=tier-auto-1", { redirect: "manual" })).headers.get("set-cookie"))[1] };
+      const tb = { c: t3.body.c, l: t3.body.l, m: t3.body.m, rule: "back", specs: t3.body.specs, events: t3.body.events, ms: t3.body.ms, speed: t3.body.speed };
+      eq((await postJ("/api/tier", tb)).status, 401, "自動段位：沒登入不能用");
+      const ta = await (await xAdvpost("/api/tier", tb, TC)).json();
+      ok(ta.ok && !ta.flagged && ta.tier.before === -1 && ta.tier.after === tierOf(tb.c, t3.sum.speed), "自動段位：打完驗算就升段 " + JSON.stringify(ta));
+      eq((await (await get("/api/me/tiers", TC)).json())[tb.c].tier, tierOf(tb.c, t3.sum.speed), "自動段位：我的紀錄看得到");
+      const bd = await (await get(`/api/board?c=${tb.c}&l=${tb.l}&m=${tb.m}&p=all`)).json();
+      ok(!bd.some((r) => r.name === "tier-auto-1"), "自動段位：不會上排行榜");
+      if (dBot) { const tf = await (await xAdvpost("/api/tier", { ...dBody, specs: [d0.spec], events: dBot, speed: replay({ texts: [dText], rule: "back", cat: d0.c, events: dBot }).sum.speed }, TC)).json(); ok(tf.flagged && tf.tier.after === tf.tier.before, "自動段位：可疑的成績不算 " + JSON.stringify(tf)); }
+    }
     const ab = await (await get(`/api/board?c=en&l=sent&m=t180&p=day`)).json();
     eq(ab[0].tier, tierOf("en", t3.sum.speed), "排行榜名字旁邊的段位");
     const dal = await fetch(base + "/admin/login", { method: "POST", headers: O, body: "password=pw", redirect: "manual" });

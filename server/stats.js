@@ -58,6 +58,7 @@ export function initStats(file) {
   // v0.34：每日挑戰。scores.daily＝挑戰的日期（一般成績是 NULL）；daily_plays＝每次打完挑戰（算參加人數、連續天數）；daily_picks＝當天的題目
   addCol("scores", "daily", "TEXT");
   db.exec(`
+    CREATE TABLE IF NOT EXISTS tier_best (user_id INTEGER NOT NULL, cat TEXT NOT NULL, best REAL NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (user_id, cat));
     CREATE TABLE IF NOT EXISTS daily_plays (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, cid TEXT, user_id INTEGER, cat TEXT, speed REAL, acc REAL, flag TEXT NOT NULL DEFAULT '');
     CREATE TABLE IF NOT EXISTS daily_picks (day TEXT PRIMARY KEY, spec TEXT NOT NULL, ts INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS daily_plays_day ON daily_plays(day);
@@ -167,10 +168,18 @@ function boardWhere(where, args, cat, me, limit, meUser) {
 const TIER_OK = "(flag='' OR approved=1) AND acc>=0.9 AND correct>=20";
 /** 一個人（登入的以帳號，沒登入的以瀏覽器編號）在某個題庫的最好速度；沒有回傳 null */
 export function bestOf(cat, userId, cid) {
-  const r = userId != null
-    ? db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id=? AND cat=? AND ${TIER_OK}`).get(userId, cat)
-    : cid ? db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id IS NULL AND cid=? AND cat=? AND ${TIER_OK}`).get(cid, cat) : null;
+  if (userId != null) { // 登入的人：排行榜成績和「打完自動驗算」的段位紀錄取比較快的
+    const a = db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id=? AND cat=? AND ${TIER_OK}`).get(userId, cat)?.s ?? null;
+    const b = db.prepare("SELECT best FROM tier_best WHERE user_id=? AND cat=?").get(userId, cat)?.best ?? null;
+    return a == null ? b : b == null ? a : Math.max(a, b);
+  }
+  const r = cid ? db.prepare(`SELECT MAX(speed) s FROM scores WHERE user_id IS NULL AND cid=? AND cat=? AND ${TIER_OK}`).get(cid, cat) : null;
   return r?.s ?? null;
+}
+/** 段位：登入的人打完自動驗算過的成績（不上排行榜），只留各題庫最快的一次 */
+export function recordTierBest(userId, cat, speed) {
+  db.prepare(`INSERT INTO tier_best (user_id, cat, best, ts) VALUES (?, ?, ?, ?)
+    ON CONFLICT(user_id, cat) DO UPDATE SET best=excluded.best, ts=excluded.ts WHERE excluded.best > tier_best.best`).run(userId, cat, speed, Date.now());
 }
 /** 登入的人四個題庫的最好速度與段位：{ cpp: { best, tier }, … } */
 export function userTiers(userId) {

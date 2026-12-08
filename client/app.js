@@ -34,7 +34,7 @@ const device = (() => {
 const online = /^https?:$/.test(location.protocol);
 function post(path, body) {
   if (!online) return Promise.resolve(null);
-  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: path !== "/api/score" })
+  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: path !== "/api/score" && path !== "/api/tier" })
     .then((r) => (r.status === 204 ? {} : r.json())).catch(() => null);
 }
 
@@ -246,7 +246,7 @@ function finish(ms) {
     ${S.cat !== "zh" ? `<div class="s"><small>字元／分</small><strong>${Math.round(cpm)}</strong></div>` : ""}</div>
    ${TR.html}
    ${DY ? `<p class="dres" id="dres">${dailyResText(null)}</p>` : ""}
-   ${canBoard ? (NF1.banned ? bannedNote() : `<form class="submit" id="sub"><label for="nick"><b>${DY ? "上今日挑戰排行榜" : "上排行榜"}</b></label>${NF1.html}<button class="main" type="submit">送出成績</button><p id="subMsg">${DY ? `今日挑戰（也會列入「${setName(S.cat, S.len, S.mode)}」排行榜）` : setName(S.cat, S.len, S.mode)}，每人只留最好的一次。${ME.user && TR.pending ? `送出後段位升到 ${TIERS[TR.pending].icon} ${TIERS[TR.pending].name}。` : ""}</p>${NF1.note}${loginHint()}</form>`)
+   ${canBoard ? (NF1.banned ? bannedNote() : `<form class="submit" id="sub"><label for="nick"><b>${DY ? "上今日挑戰排行榜" : "上排行榜"}</b></label>${NF1.html}<button class="main" type="submit">送出成績</button><p id="subMsg">${DY ? `今日挑戰（也會列入「${setName(S.cat, S.len, S.mode)}」排行榜）` : setName(S.cat, S.len, S.mode)}，每人只留最好的一次。</p>${NF1.note}${loginHint()}</form>`)
       : !R.drill && online ? `<div class="submit"><p>正確率 90% 以上、打對 ${needB} 個字以上才能上排行榜${needB > 20 ? `（${MODE_NAME[S.mode]}模式依時間放大）` : ""}。</p></div>` : ""}
    ${shareCard(!R.drill && online ? (A.acc >= 0.8 && A.correct >= needS ? (NF2.banned ? { can: false, reason: "你的帳號已被停權，不能分享。有問題請找老師。" } : { can: true, field: NF2, hint: loginHint() }) : { can: false, reason: `正確率 80% 以上、打對 ${needS} 個字以上，就能產生挑戰連結分享給朋友。` }) : { can: false, reason: R.drill ? "弱點練習不能分享，打一般題目再來炫耀吧。" : "要連上伺服器才能分享。" })}
    ${!R.drill && online && canMakeVideo() && A.acc >= 0.8 && A.correct >= needS ? `<div class="vid" id="vid"><button type="button" class="main" id="bVid">🎬 做成縮時影片</button><span class="hint">把剛剛打字的過程做成幾秒的直式影片，可以分享到 IG 限時動態。</span></div>` : ""}
@@ -274,6 +274,12 @@ function finish(ms) {
   });
   if (DY) dailyPlayed(DY, { specs: R.specs.slice(), events: R.ty.events.slice(), speed: sp });
   if (TR.up) promote(S.cat, TR.up);
+  // 登入的人：打完自動送去伺服器驗算段位（不上排行榜），確認後才升段
+  if (TR.pending) post("/api/tier", { c: S.cat, l: S.len, m: S.mode, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }).then(async (r) => {
+    if (!r || r.error || !r.tier) return;
+    await loadTiers();
+    if (r.tier.after > r.tier.before) promote(S.cat, r.tier.after); else refreshTierBox(S.cat);
+  });
   if (L) {
     const it0 = R.specs[0];
     learnLog = { c: S.cat, l: S.len, item: it0 ? it0.i.join(",") : "", quiz: /id="quiz"/.test(L.html) ? 1 : 0, answered: 0, correct: 0, skipped: 0, opened: 0,
@@ -304,8 +310,7 @@ function finish(ms) {
     msg.textContent = r.flagged ? "收到了，但這次的打字節奏不太像人打的，先不放上排行榜。"
       : DY ? (r.dailyRank ? `上榜了！今日挑戰第 ${r.dailyRank} 名。` : "收到了，但沒有比你今天之前的成績好，排行榜留最好的那次。")
       : r.rank ? `上榜了！今天第 ${r.rank} 名。` : "收到了，但沒有比你之前的成績好，排行榜留最好的那次。";
-    // 登入的人：段位以伺服器為準，送出後才升段
-    if (r.tier && ME.user) { await loadTiers(); if (r.tier.after > r.tier.before) promote(S.cat, r.tier.after); else refreshTierBox(S.cat); }
+    if (r.tier && ME.user) { await loadTiers(); refreshTierBox(S.cat); } // 段位打完已自動確認過，這裡只更新顯示
     loadBoard(); if (DY) loadDaily();
   };
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
@@ -340,7 +345,7 @@ function tierLine(c, best, extra = "") {
   if (!info) return `<span class="tier tnone">未定段</span><span>${CAT_NAME[c]}還沒有段位：正確率 90% 以上、打對 20 個字以上的成績就會定段。</span>${extra}`;
   return `${tierBadge(c, info.i)}<span>${CAT_NAME[c]}段位・最好 ${Math.round(best)} ${unitOf(c)}${info.next ? `・再快 ${info.next.need} ${unitOf(c)} 升到 ${info.next.icon} ${info.next.name}` : "・已經是最高段位了！"}</span>${extra}`;
 }
-/** 結算畫面的段位：這一局能不能算段位、有沒有升段（沒登入：直接升；登入：送出成績後伺服器確認才升） */
+/** 結算畫面的段位：這一局能不能算段位、有沒有升段（沒登入：直接升；登入：打完自動送伺服器驗算，確認後才升） */
 function tierResult(A) {
   if (R.drill) return { html: "" };
   // 跟伺服器一樣用判定引擎重播一次，被標成可疑的成績不算段位
@@ -356,7 +361,7 @@ function tierResult(A) {
     const after = tierOf(S.cat, Math.max(prev ?? 0, speed));
     if (after > before) { if (ME.user && TS) pending = after; else up = after; }
   }
-  const note = pending ? `<small>這次的速度可以升到 ${TIERS[pending].icon} ${TIERS[pending].name}：送出成績（上排行榜）後就升段（登入的人以伺服器的成績為準）。</small>`
+  const note = pending ? `<small>這次的速度可以升到 ${TIERS[pending].icon} ${TIERS[pending].name}，正在確認成績…</small>`
     : !elig && A.acc >= 0.9 && A.correct >= 20 && flags.length ? '<small>這次的打字節奏不太像人打的，不算段位。</small>' : "";
   return { up, pending, html: `<div class="tierbox" id="tierbox">${tierLine(S.cat, curBest(S.cat), note)}</div>` };
 }

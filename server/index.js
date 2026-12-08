@@ -20,7 +20,7 @@ import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
 import { shareImage } from "./ogimage.js";
 import { initBoss, bossState, bossHit, bossSeen, bossPiece } from "./boss.js";
-import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf } from "./stats.js";
+import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf, recordTierBest } from "./stats.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLIENT_DIR = path.join(ROOT, "client");
@@ -223,7 +223,7 @@ function readJson(req, limit) {
   });
 }
 async function handleApi(req, res, pathname) {
-  const body = await readJson(req, pathname === "/api/score" || pathname === "/api/share" || pathname === "/api/daily/play" || pathname === "/api/quest/clear" || pathname === "/api/boss/hit" || pathname === "/api/vlink" ? 512 * 1024 : 4096);
+  const body = await readJson(req, pathname === "/api/score" || pathname === "/api/tier" || pathname === "/api/share" || pathname === "/api/daily/play" || pathname === "/api/quest/clear" || pathname === "/api/boss/hit" || pathname === "/api/vlink" ? 512 * 1024 : 4096);
   if (body === "too-big") { res.writeHead(413, { Connection: "close" }); res.end(); res.on("finish", () => req.socket.destroy()); return; }
   if (!body || typeof body !== "object") return json(res, 400, { error: "格式不對" });
   const user = currentUser(req);
@@ -244,6 +244,7 @@ async function handleApi(req, res, pathname) {
     if (pathname === "/api/run") { recordRun(body, user?.id ?? null); return json(res, 204); }
     if (pathname === "/api/learn") { recordLearn(body, user?.id ?? null); return json(res, 204); }
     if (pathname === "/api/score") return handleScore(res, body, user);
+    if (pathname === "/api/tier") return handleTier(res, body, user);
     if (pathname === "/api/daily/play") return handleDailyPlay(res, body, user);
     if (pathname === "/api/vlink") { const r = createVlink(user, body, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, unitOf, bossPiece }); return r.error ? json(res, r.status, { error: r.error }) : json(res, 200, r); }
     const adv = { "/api/quest/clear": advClear, "/api/quest/buy": advBuy, "/api/quest/wear": advWear, "/api/quest/den/buy": denBuy, "/api/quest/den/save": denSave, "/api/boss/hit": bossHit, "/api/boss/seen": bossSeen }[pathname];
@@ -290,6 +291,17 @@ function verifyRun(b, { minAcc, minCorrect, what, needName = true }) {
   const flags = r.flags.slice();
   if (typeof b.speed !== "number" || Math.abs(b.speed - r.sum.speed) > 1) flags.push("mismatch");
   return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), sum: r.sum, flags };
+}
+
+/** 段位（Lin 12-08：登入的人打完自動升段，不用送出成績）：伺服器重播驗算，正確率 90%、打對 20 字以上、沒被標可疑才算；停權的人不算 */
+function handleTier(res, b, user) {
+  if (!user) return json(res, 401, { error: "要先登入" });
+  if (user.banned) return json(res, 403, { error: "帳號停權中" });
+  const v = verifyRun(b, { minAcc: 0.9, minCorrect: 20, what: "算段位", needName: false });
+  if (v.error) return json(res, 400, { error: v.error });
+  const before = bestOf(b.c, user.id, null);
+  if (!v.flags.length) recordTierBest(user.id, b.c, v.sum.speed);
+  json(res, 200, { ok: true, flagged: v.flags.length > 0, tier: { before: tierOf(b.c, before), after: tierOf(b.c, bestOf(b.c, user.id, null)) } });
 }
 
 function handleScore(res, b, user) {
