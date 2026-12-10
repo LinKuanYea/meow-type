@@ -7,7 +7,7 @@ import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
 import { newsLevel, NEWS_FISH, NEWS_TARGET } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
-import { dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
+import { VOCAB_BY_ID, dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
 import { Typist, summarize } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { ME, loadMe, onLogin, login, askLogin } from "/account.js";
@@ -365,7 +365,8 @@ async function renderVocabTop() {
     <div class="vbox"><h3>🎯 自選範圍（考試範圍）</h3><p class="hint">照單字書的順序（字母順序），選第幾個到第幾個，一次最多 ${CUSTOM_MAX_WORDS} 個。不給小魚乾。</p>
     <p class="row"><select id="vsL" aria-label="級別">${lvN.map(([l, t]) => `<option value="${l}">${t}（${wordsOfLevel(l).length} 個）</option>`).join("")}</select>
     第 <input type="number" id="vsA" min="1" value="1" aria-label="從第幾個"> ～ <input type="number" id="vsB" min="1" value="${UNIT_SIZE}" aria-label="到第幾個"> 個
-    <button type="button" id="vsGo">開始</button></p><p class="hint" id="vsInfo"></p></div>`;
+    <button type="button" id="vsGo">開始</button></p><p class="hint" id="vsInfo"></p></div>
+    <div class="vbox vfind"><h3>🔍 找單字在哪一關</h3><p class="row"><input type="search" id="vfQ" placeholder="輸入英文或中文，例如 apple、蘋果" aria-label="搜尋單字" autocomplete="off" spellcheck="false"></p><div id="vfR" aria-live="polite"></div></div>`;
   $("#chapters").prepend(box);
   const info = () => { const l = +$("#vsL").value, w = wordsOfLevel(l), a = +$("#vsA").value, b = +$("#vsB").value; $("#vsInfo").textContent = a >= 1 && b >= a && b <= w.length ? `${w[a - 1].t} ～ ${w[b - 1].t}（${b - a + 1} 個）` : `範圍是 1～${w.length}`; };
   ["vsL", "vsA", "vsB"].forEach((k) => $("#" + k).addEventListener("input", info)); info();
@@ -374,10 +375,41 @@ async function renderVocabTop() {
     if (!lv) return toast(`範圍不對：第 1～${wordsOfLevel(l).length} 個之間，一次最多 ${CUSTOM_MAX_WORDS} 個`);
     play(lv);
   };
+  $("#vfQ").addEventListener("input", () => vocabFind($("#vfQ").value));
+  $("#vfR").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-go]"); if (b) openLevel(b.dataset.go);
+    const s = e.target.closest("button[data-say]"); if (s) say(s.dataset.say, s);
+  });
   const r = await reviewBook();
   if (!$("#vrInfo")) return;
   $("#vrInfo").innerHTML = r.total ? `錯字本裡有 <b>${r.total}</b> 個字，今天要複習 <b>${r.due.length}</b> 個。${ST.login ? "" : "（沒登入：只存在這台電腦）"}` : "還沒有錯字。在「看中文拼英文」「例句填空」拼錯的字會自動收進來，隔 1、3、7、14、30 天再考一次。";
   if (r.due.length) { $("#vrGo").hidden = false; $("#vrGo").onclick = () => play(reviewLevel("vr-" + r.due.join("."))); }
+}
+/* ---------- 英文島：搜尋單字在哪一關（英文比開頭、中文比意思） ---------- */
+let VUNIT = null; // 單字 id → { lv（單元）, n（第幾個）, lvl（級別）, k（在級別裡第幾個）}
+function vocabUnits() {
+  if (VUNIT) return VUNIT;
+  VUNIT = new Map();
+  for (const lv of LEVELS.values()) if (lv.island === "en" && lv.vocab) lv.vocab.ids.forEach((id, n) => VUNIT.set(id, { lv, n }));
+  for (const l of [0, 1, 2, 3, 4, 5, 6]) wordsOfLevel(l).forEach((v, k) => { const u = VUNIT.get(v.id); if (u) Object.assign(u, { lvl: l, k: k + 1 }); });
+  return VUNIT;
+}
+function vocabFind(q) {
+  const out = $("#vfR"); q = q.trim();
+  if (!q) { out.innerHTML = ""; return; }
+  const U = vocabUnits(), en = /^[A-Za-z][A-Za-z '.-]*$/.test(q), ql = q.toLowerCase();
+  const all = [...U.keys()].map((id) => ({ ...U.get(id), v: VOCAB_BY_ID.get(id) })).filter((x) => x.v);
+  const hit = en
+    ? all.filter((x) => x.v.t.toLowerCase().startsWith(ql) || x.v.w.toLowerCase().split(/[\/(), ]+/).includes(ql)).sort((a, b) => (a.v.t.toLowerCase() !== ql) - (b.v.t.toLowerCase() !== ql) || a.v.t.length - b.v.t.length || a.v.t.localeCompare(b.v.t))
+    : all.filter((x) => x.v.zh.includes(q)).sort((a, b) => a.v.zh.length - b.v.zh.length);
+  const lvName = (l) => (l ? `第 ${l} 級` : "國中附錄");
+  if (!hit.length) { out.innerHTML = `<p class="hint">找不到「${esc(q)}」。${en ? "試試看只打前面幾個字母，或用原形（例如 go，不是 went）。" : "試試看換個說法。"}</p>`; return; }
+  out.innerHTML = `<ul class="vfind-list">${hit.slice(0, 12).map((x) => {
+    const st = ST.stars?.[x.lv.id] || 0;
+    return `<li><b>${esc(x.v.t)}</b> ${TTS ? `<button type="button" class="say" data-say="${esc(x.v.t)}" aria-label="念 ${esc(x.v.t)}">🔊</button>` : ""} <span class="vpos">${esc(x.v.pos)}</span> ${esc(x.v.zh)}
+      <br><small>在 <b>${lvName(x.lvl)}・第 ${x.lv.index + 1} 單元</b>（${esc(x.lv.name)}，單元裡第 ${x.n + 1} 個；單字書第 ${x.k} 個）${st ? " " + "★".repeat(st) : ""}${x.lv.login && !ST.login ? "・要登入" : ""}</small>
+      <button type="button" data-go="${esc(x.lv.id)}">去這一關</button> ${dictA(x.v.t)}</li>`;
+  }).join("")}</ul>${hit.length > 12 ? `<p class="hint">還有 ${hit.length - 12} 個，打長一點可以找得更準。</p>` : ""}`;
 }
 /* ---------- 英文島：每個字上面的提示（第 1 段看字打、第 2 段看中文、第 3 段例句填空） ---------- */
 function vocabPrompt() {

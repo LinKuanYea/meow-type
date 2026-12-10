@@ -492,3 +492,8 @@ p.dres{margin:0 0 12px;font-weight:700;color:var(--gin)}
 .tiers .tier{font-size:15px;padding:5px 11px 5px 8px}
 .tiers .hint{display:block;margin:0}
 @media(max-width:700px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.vfind input[type=search]{font:inherit;padding:6px 10px;border:2px solid var(--line);border-radius:8px;width:100%;box-sizing:border-box}
+.vfind-list{list-style:none;margin:6px 0 0;padding:0;max-height:340px;overflow:auto}
+.vfind-list li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.vfind-list li button[data-go]{font-size:.85em;padding:.1em .7em;margin-top:2px}
