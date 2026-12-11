@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { CATS, LENS, CAT_NAME, LEN_NAME, DIFF_NAME, isDiff, textOf, setNewsSource, levelOfSpecs, majorityLevel } from "../shared/bank.js";
 import "../shared/bank-vocab.js"; // 一般模式的英文單詞、句子（英文島字表）
 import "../shared/bank-people.js"; // 一般模式的中文句子、整段（中文島人物誌）
-import { replay, unitOf } from "../shared/judge.js";
+import { replay, unitOf, cleanInput, INPUTS } from "../shared/judge.js";
 import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
 import { tierOf } from "../shared/rank.js";
 import { dailyState, dailyCheck, recordDailyPlay, userStreak as userStreakOf } from "./daily.js";
@@ -102,7 +102,7 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/quest") return json(res, 200, advState(currentUser(req)));
     if (url.pathname === "/api/news") return json(res, 200, newsOverview(currentUser(req)));
     if (url.pathname === "/api/practice-news") return json(res, 200, practiceNews());
-    if (url.pathname === "/api/daily") return json(res, 200, dailyState(currentUser(req), cleanId(url.searchParams.get("me"))));
+    if (url.pathname === "/api/daily") return json(res, 200, dailyState(currentUser(req), cleanId(url.searchParams.get("me")), Date.now(), cleanInput(url.searchParams.get("i"))));
     if (url.pathname === "/api/me/tiers") { const u = currentUser(req); return u ? json(res, 200, userTiers(u.id)) : json(res, 401, { error: "要先登入" }); }
     const vm = /^\/api\/vlink\/([0-9A-Za-z]{8})$/.exec(url.pathname);
     if (vm) { const v = getVlink(vm[1]); return v ? json(res, 200, v) : json(res, 404, { error: "這個影片連結不存在或已經過期（7 天）" }); }
@@ -137,7 +137,7 @@ export const server = http.createServer(async (req, res) => {
     if (sm) { const sh = getShare(sm[1], true); return sh ? json(res, 200, sh) : json(res, 404, { error: "找不到這個挑戰，可能連結打錯了" }); }
     if (url.pathname === "/api/boards") {
       const p = ["day", "week", "all"].includes(url.searchParams.get("p")) ? url.searchParams.get("p") : "day";
-      return json(res, 200, boards(p, cleanId(url.searchParams.get("me")), 5, currentUser(req)?.id ?? null));
+      return json(res, 200, boards(p, cleanId(url.searchParams.get("me")), 5, currentUser(req)?.id ?? null, cleanInput(url.searchParams.get("i"))));
     }
     if (url.pathname === "/stats" || url.pathname === "/stats/export.json") { res.writeHead(302, { Location: url.pathname === "/stats" ? "/admin" : "/admin/export.json" }); res.end(); return; } // 舊網址
     if (url.pathname === "/healthz") return json(res, 200, { ok: true, version: APP_VERSION, label: VERSION_LABEL, node: process.versions.node, playing: playing(), online: onlineCount("") });
@@ -277,7 +277,8 @@ export const badName = (s) => { const t = s.toLowerCase().replace(/[\s._\-*]/g, 
  * 難度由題目編號決定（shared/bank.js 的 levelOfSpecs），同一局的題目要同一個難度，不然拒收；
  * 前端有送 d 的話要跟題目算出來的一樣（舊版前端沒送就用題目算的）。
  * mixedOk：今日挑戰（分難度以前存的題目可能混了兩種難度）就取多數。
- * 回傳 { error } 或 { cid, name, specs, d, sum, flags }
+ * input：輸入方式（kb／touch，前端宣稱的；觸控有速度上限，見 shared/judge.js 的 TOUCH_MAX_WPM）
+ * 回傳 { error } 或 { cid, name, specs, d, sum, flags, input }
  */
 function verifyRun(b, { minAcc, minCorrect, what, needName = true, mixedOk = false }) {
   const cid = cleanId(b.cid), name = cleanName(b.name);
@@ -292,13 +293,14 @@ function verifyRun(b, { minAcc, minCorrect, what, needName = true, mixedOk = fal
   const d = levelOfSpecs(specs) || (mixedOk ? majorityLevel(specs) : null);
   if (!d) return { error: "這一局的題目混了簡單和進階，不能算成績" };
   if (b.d != null && b.d !== d) return { error: "難度對不上" };
-  const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs: limitOf(b.m) });
+  const input = cleanInput(b.input);
+  const r = replay({ texts, rule: b.rule, cat: b.c, events: b.events, limitMs: limitOf(b.m), input });
   if (!r.ok) return { error: "成績驗算沒過：" + r.reason };
   const need = minCorrectOf(b.m, minCorrect); // 3、5 分鐘要打對的字數依時間放大
   if (r.sum.acc < minAcc || r.sum.correct < need) return { error: `正確率 ${Math.round(minAcc * 100)}% 以上、打對 ${need} 個字以上才能${what}` };
   const flags = r.flags.slice();
   if (typeof b.speed !== "number" || Math.abs(b.speed - r.sum.speed) > 1) flags.push("mismatch");
-  return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), d, sum: r.sum, flags };
+  return { cid, name, specs: specs.map((x) => ({ c: x.c, l: x.l, i: x.i })), d, sum: r.sum, flags, input };
 }
 
 /** 段位（Lin 12-08：登入的人打完自動升段，不用送出成績）：伺服器重播驗算，正確率 90%、打對 20 字以上、沒被標可疑才算；停權的人不算 */
@@ -308,7 +310,7 @@ function handleTier(res, b, user) {
   const v = verifyRun(b, { minAcc: 0.9, minCorrect: 20, what: "算段位", needName: false });
   if (v.error) return json(res, 400, { error: v.error });
   const before = bestOf(b.c, user.id, null);
-  if (!v.flags.length) recordTierBest(user.id, b.c, v.sum.speed);
+  if (!v.flags.length) recordTierBest(user.id, b.c, v.sum.speed, v.input);
   json(res, 200, { ok: true, flagged: v.flags.length > 0, tier: { before: tierOf(b.c, before), after: tierOf(b.c, bestOf(b.c, user.id, null)) } });
 }
 
@@ -326,11 +328,11 @@ function handleScore(res, b, user) {
   const nu = accountName(user, v); if (nu) return json(res, 403, { error: nu });
   const s = v.sum, flags = v.flags;
   const before = user ? bestOf(b.c, user.id, null) : null;
-  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(","), daily });
-  if (flags.length) console.warn(`[排行榜] 可疑成績（${flags.join(",")}）：${b.c}/${b.l}/${b.m}/${v.d} ${s.speed.toFixed(1)}`);
+  const out = recordScore({ cid: v.cid, userId: user?.id ?? null, name: v.name, specs: v.specs, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), flag: flags.join(","), daily, input: v.input });
+  if (flags.length) console.warn(`[排行榜] 可疑成績（${flags.join(",")}）：${b.c}/${b.l}/${b.m}/${v.d}/${v.input} ${s.speed.toFixed(1)}`);
   // 段位（登入的人以伺服器為準）：送出前後的段位，前端用來顯示升段
   const tier = user ? { before: tierOf(b.c, before), after: tierOf(b.c, bestOf(b.c, user.id, null)) } : null;
-  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, dailyRank: out.dailyRank, daily, d: v.d, speed: s.speed, acc: s.acc, tier });
+  json(res, 200, { ok: true, flagged: flags.length > 0, rank: out.rank, dailyRank: out.dailyRank, daily, d: v.d, i: v.input, speed: s.speed, acc: s.acc, tier });
 }
 
 /** 打完每日挑戰（不管有沒有上榜）：驗算後記一筆參加，回傳連續天數（登入的人） */
@@ -341,7 +343,7 @@ function handleDailyPlay(res, b, user) {
   if (d.error) return json(res, 400, { error: d.error });
   const v = verifyRun({ ...b, name: "" }, { minAcc: 0, minCorrect: 0, what: "記錄", needName: false, mixedOk: true });
   if (v.error) return json(res, 400, { error: v.error });
-  const r = recordDailyPlay({ day: d.day, cid: cleanId(b.cid), userId: user?.id ?? null, c: b.c, sum: v.sum, flags: v.flags });
+  const r = recordDailyPlay({ day: d.day, cid: cleanId(b.cid), userId: user?.id ?? null, c: b.c, sum: v.sum, flags: v.flags, input: v.input });
   json(res, 200, { ok: true, day: d.day, streak: r.streak, flagged: v.flags.length > 0 });
 }
 
@@ -364,16 +366,16 @@ function handleShareCreate(res, b, user) {
   if (v.flags.length) { console.warn(`[分享] 可疑成績不給分享（${v.flags.join(",")}）`); return json(res, 400, { error: "這次的打字節奏不太像人打的，不能分享" }); }
   const s = v.sum;
   const nu = accountName(user, v); if (nu) return json(res, 403, { error: nu });
-  const id = createShare({ cid: v.cid, userId: user?.id ?? null, name: v.name, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, specs: v.specs, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms) });
-  json(res, 200, { ok: true, id, d: v.d, speed: s.speed, acc: s.acc });
+  const id = createShare({ cid: v.cid, userId: user?.id ?? null, name: v.name, c: b.c, l: b.l, m: b.m, d: v.d, rule: b.rule, specs: v.specs, speed: s.speed, acc: s.acc, correct: s.correct, ms: Math.round(s.ms), input: v.input });
+  json(res, 200, { ok: true, id, d: v.d, i: v.input, speed: s.speed, acc: s.acc });
 }
 const SHARE_ID = /^[0-9A-Za-z]{8}$/;
 
-/** 排行榜：題庫 × 長度 × 模式 × 難度（d；舊版前端沒帶就當簡單） */
+/** 排行榜：題庫 × 長度 × 模式 × 難度（d；舊版前端沒帶就當簡單）× 輸入方式（i：kb／touch；沒帶就當實體鍵盤） */
 function handleBoard(req, res, q) {
-  const c = q.get("c"), l = q.get("l"), m = q.get("m"), d = q.get("d") ?? "easy", p = ["day", "week", "all"].includes(q.get("p")) ? q.get("p") : "day";
-  if (!CATS.includes(c) || !LENS.includes(l) || !MODES.includes(m) || !isDiff(d)) return json(res, 400, { error: "格式不對" });
-  json(res, 200, board(c, l, m, d, p, cleanId(q.get("me")), 20, currentUser(req)?.id ?? null).map(({ id, ...r }) => r));
+  const c = q.get("c"), l = q.get("l"), m = q.get("m"), d = q.get("d") ?? "easy", i = q.get("i") ?? "kb", p = ["day", "week", "all"].includes(q.get("p")) ? q.get("p") : "day";
+  if (!CATS.includes(c) || !LENS.includes(l) || !MODES.includes(m) || !isDiff(d) || !INPUTS.includes(i)) return json(res, 400, { error: "格式不對" });
+  json(res, 200, board(c, l, m, d, p, cleanId(q.get("me")), 20, currentUser(req)?.id ?? null, i).map(({ id, ...r }) => r));
 }
 
 server.listen(PORT, HOST, () => console.log(`喵打伺服器在 http://${HOST}:${server.address().port}`));

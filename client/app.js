@@ -7,7 +7,7 @@ import { catSVG, dressedSVG } from "/cat.js";
 import { TypeBox } from "/typebox.js";
 import { videoPanel, canMakeVideo } from "/vidui.js";
 import { shareCard, bindShare, drawResultImage, setText } from "/share.js";
-import { Typist, summarize, speedOf, unitOf, replay } from "/shared/judge.js";
+import { Typist, summarize, speedOf, unitOf, replay, INPUT_NAME, TOUCH_MAX_WPM } from "/shared/judge.js";
 import { MODE_NAME, limitOf, isTimed, minCorrectOf } from "/shared/modes.js";
 import { TIERS, tierOf, tierInfo, rankEligible } from "/shared/rank.js";
 import { WEEKDAY, sameSpec } from "/shared/daily.js";
@@ -161,7 +161,7 @@ function newRun(text, drill, spec) {
   const diff = drill ? null : levelOf(spec) || DF;
   // 今日挑戰：題目要跟今天的挑戰題一樣（換一題、弱點練習就不是挑戰了）
   if (daily && !(spec && sameSpec(spec, daily.spec) && S.mode === "full")) daily = null;
-  R = { ty: null, specs: spec ? [spec] : [], spec0: spec, diff, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(diff), null), rival: drill ? null : rival, daily };
+  R = { ty: null, touch: false, specs: spec ? [spec] : [], spec0: spec, diff, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(diff), null), rival: drill ? null : rival, daily };
   // 灰貓：挑戰對手的速度，沒有的話用這台電腦的最佳紀錄。速度換算成每分鐘打對幾個字元（WPM × 5）
   // 從分享連結挑戰：1 分鐘模式照對方的題目順序出
   R.queue = R.rival?.specs && spec && JSON.stringify(spec) === JSON.stringify(R.rival.specs[0]) ? R.rival.specs.slice(1).map((x) => ({ ...x })) : [];
@@ -182,7 +182,13 @@ const TB = TypeBox({ box, txt, ta, comp }, {
   isCode, cat: () => S.cat, rule: () => S.rule, event, pasted,
   escape: () => newRun(R.text0, R.drill, R.spec0),
   ime: () => { if (!R.ime) toast("輸入法在中文模式，請切到英數"); R.ime++; },
+  // 手機、平板：用喵打的螢幕鍵盤（中文照舊用系統鍵盤）；這一局只要有一下是觸控打的就算觸控成績
+  vkb: true, touch: () => { if (R && !R.ended) R.touch = true; }, toast,
 });
+/** 這一局的輸入方式：kb（實體鍵盤）／touch（觸控） */
+const inputOf = (run) => (run?.touch ? "touch" : "kb");
+let lastInput = null; // 最近打完的那一局的輸入方式（排行榜預設看這個）
+const myInput = () => lastInput || (TB.touch() ? "touch" : "kb");
 const build = () => TB.build(), paint = () => TB.paint();
 function now() { return performance.now(); }
 function event(ev) {
@@ -242,13 +248,14 @@ function runPayload(finished) {
   const s = summarize(R.ty, S.cat, ms || 1), c = classify(R.ty.keys.filter((k) => !k.after && !k.ok));
   return { cid: CID, sid: SID, device, c: S.cat, l: R.drill ? "drill" : S.len, m: S.mode, d: R.diff, rule: S.rule, drill: R.drill, ms: Math.round(ms), correct: s.correct, keys: s.keys, errs: s.errs,
     acc: s.acc, speed: s.speed, width: c.width.length, indent: c.indent.length, semi: c.semi.length, kase: c.kase.length, enter: c.enter.length,
-    backs: R.ty.backs, pastes: R.pastes, bursts: R.ty.bursts, ime: R.ime, finished };
+    backs: R.ty.backs, pastes: R.pastes, bursts: R.ty.bursts, ime: R.ime, input: inputOf(R), finished };
 }
 function sendRun(finished) { if (consent === true) post("/api/run", runPayload(finished)); }
 
 function finish(ms) {
   if (R.ended) return;
   R.ended = true; R.ms = ms; cancelAnimationFrame(raf); ta.blur(); box.classList.add("end");
+  const IN = inputOf(R); lastInput = IN; binp = null; dinp = null;
   post("/api/end", { sid: SID });
   setCat(me, 0, 0); setCat(gh, 1, 0); updLive(); paint();
   const A = analyze(R.ty, S.cat, ms), sp = speedOf(S.cat, A.correct, ms), cpm = A.correct / (ms / 60000 || 1);
@@ -262,10 +269,10 @@ function finish(ms) {
   const mx = Math.max(1, ...A.seg);
   const needB = minCorrectOf(S.mode, 20), needS = minCorrectOf(S.mode, 10); // 3、5 分鐘依時間放大
   const canBoard = !R.drill && A.acc >= 0.9 && A.correct >= needB && online;
-  const DY = R.daily, RD = R.diff, setNow = setName(S.cat, S.len, S.mode, RD);
+  const DY = R.daily, RD = R.diff, setNow = setName(S.cat, S.len, S.mode, RD) + (IN === "touch" ? `・${INPUT_NAME.touch}` : "");
   const TR = tierResult(A);
   $("#res").innerHTML = `<div class="res">
-   <h2>${R.drill ? "弱點練習結果" : DY ? "📅 今日挑戰的成績" : "這次的成績"} ${isPB ? '<span class="pb">新紀錄</span>' : ""}</h2>
+   <h2>${R.drill ? "弱點練習結果" : DY ? "📅 今日挑戰的成績" : "這次的成績"}${IN === "touch" ? ' <span class="inb" title="用觸控螢幕打的，排在觸控排行榜">📱 觸控</span>' : ""} ${isPB ? '<span class="pb">新紀錄</span>' : ""}</h2>
    ${R.rival ? `<p class="vs ${sp > R.rival.speed ? "win" : ""}">${sp > R.rival.speed ? `${R.rival.me ? "你超越了自己的紀錄" : `你贏了 ${esc(R.rival.name)}`}！（${Math.round(sp)} 比 ${Math.round(R.rival.speed)}）`
       : `還差 ${Math.max(1, Math.ceil(R.rival.speed - sp))} ${unitOf(S.cat)} 就追上${R.rival.me ? "自己的紀錄" : ` ${esc(R.rival.name)}`}，再試一次！`}</p>` : ""}
    <div class="big"><div><small>速度（${unitOf(S.cat)}）</small><strong>${Math.round(sp)}</strong></div>
@@ -298,13 +305,13 @@ function finish(ms) {
   }
   bindShare($("#res"), {
     toast,
-    create: (name) => { store.set("mt-nick", name); if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); } return post("/api/share", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }); },
+    create: (name) => { store.set("mt-nick", name); if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); } return post("/api/share", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, input: IN, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }); },
     imageData: { outfit: OUTFIT, c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, speed: sp, acc: A.acc, ms, correct: A.correct, ts: Date.now(), beat: won && !R.rival.me ? R.rival.name : null },
   });
-  if (DY) dailyPlayed(DY, { specs: R.specs.slice(), events: R.ty.events.slice(), speed: sp });
+  if (DY) dailyPlayed(DY, { specs: R.specs.slice(), events: R.ty.events.slice(), speed: sp, input: IN });
   if (TR.up) promote(S.cat, TR.up);
   // 登入的人：打完自動送去伺服器驗算段位（不上排行榜），確認後才升段
-  if (TR.pending) post("/api/tier", { c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }).then(async (r) => {
+  if (TR.pending) post("/api/tier", { c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, input: IN, specs: R.specs.slice(), events: R.ty.events.slice(), ms: Math.round(ms), speed: sp }).then(async (r) => {
     if (!r || r.error || !r.tier) return;
     await loadTiers();
     if (r.tier.after > r.tier.before) promote(S.cat, r.tier.after); else refreshTierBox(S.cat);
@@ -322,9 +329,9 @@ function finish(ms) {
   }
   const same = R.text0, drill = R.drill, specs = R.specs.slice(), events = R.ty.events.slice(), rule = S.rule;
   const spec0 = R.spec0;
-  $("#bAgain").onclick = () => newRun(same, drill, spec0);
-  $("#bNew").onclick = () => newRun();
-  if ($("#bDrill")) $("#bDrill").onclick = () => newRun(drillText(A, S.cat), true);
+  $("#bAgain").onclick = () => { newRun(same, drill, spec0); TB.engage(); };
+  $("#bNew").onclick = () => { newRun(); TB.engage(); };
+  if ($("#bDrill")) $("#bDrill").onclick = () => { newRun(drillText(A, S.cat), true); TB.engage(); };
   const f = $("#sub");
   if (f) f.onsubmit = async (e) => {
     e.preventDefault();
@@ -332,11 +339,11 @@ function finish(ms) {
     if (!name) { msg.textContent = "先填一個暱稱"; $("#nick").focus(); return; }
     store.set("mt-nick", name);
     f.querySelector("button").disabled = true; msg.textContent = "送出中…";
-    const r = await post("/api/score", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule, specs, events, ms: Math.round(ms), speed: sp, ...(DY ? { daily: DY.day } : {}) });
+    const r = await post("/api/score", { cid: ensureCid(), name, c: S.cat, l: S.len, m: S.mode, d: RD, rule, input: IN, specs, events, ms: Math.round(ms), speed: sp, ...(DY ? { daily: DY.day } : {}) });
     if (!r || r.error) { msg.textContent = r?.error || "送不出去，等一下再試"; f.querySelector("button").disabled = false; return; }
     if (ME.user && !ME.user.nick) { ME.user.nick = name; syncNickFields(); }
     msg.className = "msg";
-    msg.textContent = r.flagged ? "收到了，但這次的打字節奏不太像人打的，先不放上排行榜。"
+    msg.textContent = r.flagged ? (IN === "touch" && S.cat !== "zh" && sp > TOUCH_MAX_WPM ? `收到了，但觸控打到 ${Math.round(sp)} WPM 超過觸控排行榜的上限（${TOUCH_MAX_WPM}），先不放上排行榜。` : "收到了，但這次的打字節奏不太像人打的，先不放上排行榜。")
       : DY ? (r.dailyRank ? `上榜了！今日挑戰第 ${r.dailyRank} 名。` : "收到了，但沒有比你今天之前的成績好，排行榜留最好的那次。")
       : r.rank ? `上榜了！今天第 ${r.rank} 名。` : "收到了，但沒有比你之前的成績好，排行榜留最好的那次。";
     if (r.tier && ME.user) { await loadTiers(); refreshTierBox(S.cat); } // 段位打完已自動確認過，這裡只更新顯示
@@ -379,14 +386,17 @@ function tierResult(A) {
   if (R.drill) return { html: "" };
   // 跟伺服器一樣用判定引擎重播一次，被標成可疑的成績不算段位
   let r = null;
-  try { r = replay({ texts: R.specs.map(textOf), rule: S.rule, cat: S.cat, events: R.ty.events, limitMs: timed() ? LIMIT() : null }); } catch {}
+  try { r = replay({ texts: R.specs.map(textOf), rule: S.rule, cat: S.cat, events: R.ty.events, limitMs: timed() ? LIMIT() : null, input: inputOf(R) }); } catch {}
   const flags = r?.ok ? r.flags : ["replay"], speed = r?.ok ? r.sum.speed : 0;
   const elig = rankEligible({ mode: S.mode, drill: R.drill, acc: A.acc, correct: A.correct, flags });
   const prev = curBest(S.cat), before = tierOf(S.cat, prev);
   let up = 0, pending = 0;
   if (elig) {
     const lb = localBest();
-    if (!(lb[S.cat] >= speed)) { lb[S.cat] = Math.round(speed * 10) / 10; store.set("mt-tier-best", lb); }
+    if (!(lb[S.cat] >= speed)) {
+      lb[S.cat] = Math.round(speed * 10) / 10; store.set("mt-tier-best", lb);
+      const li = store.get("mt-tier-input", {}); li[S.cat] = inputOf(R); store.set("mt-tier-input", li); // 「我的紀錄」註明是觸控成績
+    }
     const after = tierOf(S.cat, Math.max(prev ?? 0, speed));
     if (after > before) { if (ME.user && TS) pending = after; else up = after; }
   }
@@ -417,13 +427,15 @@ const myStreak = () => (ME.user ? DS?.me?.streak ?? 0 : streakOf(localDays(), DS
 async function loadDaily() {
   if (!online) return;
   try {
-    const r = await fetch("/api/daily?" + new URLSearchParams({ me: CID || "" }), { cache: "no-store" });
+    const r = await fetch("/api/daily?" + new URLSearchParams({ me: CID || "", i: dayInput() }), { cache: "no-store" });
     DS = r.ok ? await r.json() : null;
     if (DS) DS.at = Date.now();
   } catch { DS = null; }
   renderDaily();
 }
 let dOpen = false;
+let dinp = null; // 今日挑戰排行看哪一種輸入方式（null＝跟著自己這次的輸入方式）
+const dayInput = () => dinp || myInput();
 function renderDaily() {
   const el = $("#daily");
   if (!DS || DS.error || !DS.spec) { el.hidden = true; return; }
@@ -434,14 +446,15 @@ function renderDaily() {
   el.innerHTML = `<div class="dh"><h2>📅 今日挑戰</h2><span class="dsub">${dayText(DS.day, DS.dow)}・${setName(DS.c, DS.l, "full")}</span><span class="dlv dlv-${DS.d === "hard" ? "hard" : "easy"}" title="今天的難度">${DIFF_NAME[DS.d] || DIFF_NAME.easy}</span><span class="dleft">${h ? `${h} 小時 ` : ""}${m} 分後換題</span></div>
    <p class="dnote">全站今天都打同一題，每人留最好的一次，沒登入也能上榜。${DS.people ? `今天已經有 ${DS.people} 人參加。` : "今天還沒有人參加，搶頭香！"}</p>
    <div class="dstats">
-    <div><small>我今天的名次</small><strong>${DS.me.rank ? `第 ${DS.me.rank} 名` : played ? "還沒上榜" : "還沒參加"}</strong><span>${DS.me.rank ? `共 ${DS.ranked} 人上榜` : played ? "送出成績就會上榜" : "打完就算參加"}</span></div>
+    <div><small>我今天的名次${DS.i === "touch" ? "（📱 觸控）" : ""}</small><strong>${DS.me.rank ? `第 ${DS.me.rank} 名` : played ? "還沒上榜" : "還沒參加"}</strong><span>${DS.me.rank ? `共 ${DS.ranked} 人上榜` : played ? "送出成績就會上榜" : "打完就算參加"}</span></div>
     <div><small>連續參加</small><strong>${st ? `🔥 ${st} 天` : "0 天"}</strong><span>${played ? "今天參加了" : st ? "今天打完就接上" : "今天打完開始算"}</span></div>
-    <div><small>今天最快</small><strong>${top ? `${Math.round(top.speed)} ${unitOf(DS.c)}` : "—"}</strong><span>${top ? esc(top.name) : "等你來"}</span></div>
+    <div><small>今天最快${DS.i === "touch" ? "（📱 觸控）" : ""}</small><strong>${top ? `${Math.round(top.speed)} ${unitOf(DS.c)}` : "—"}</strong><span>${top ? esc(top.name) : "等你來"}</span></div>
    </div>
    <div class="dbtns"><button class="main" type="button" id="dGo">${played ? "再挑戰一次" : "開始今日挑戰"}</button><button type="button" id="dTop" aria-expanded="${dOpen}" aria-controls="dList">${dOpen ? "收起排行" : "今天的排行"}</button></div>
-   <div id="dList"${dOpen ? "" : " hidden"}>${DS.rows.length ? boardTable(DS.rows, DS.c, DS.l, "full", DS.d, true) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>'}</div>`;
+   <div id="dList"${dOpen ? "" : " hidden"}><div class="seg dinp" role="group" aria-label="輸入方式">${["kb", "touch"].map((v) => `<button type="button" data-v="${v}" aria-pressed="${DS.i === v}">${INPUT_NAME[v]}</button>`).join("")}</div>${DS.rows.length ? boardTable(DS.rows, DS.c, DS.l, "full", DS.d, true) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>'}</div>`;
   $("#dGo").onclick = startDaily;
   $("#dTop").onclick = () => { dOpen = !dOpen; renderDaily(); $("#dTop").focus(); };
+  el.querySelectorAll(".dinp button").forEach((b) => b.onclick = async () => { dinp = b.dataset.v; await loadDaily(); el.querySelector(`.dinp button[data-v="${dinp}"]`)?.focus(); });
 }
 async function startDaily() {
   if (!DS?.spec) return;
@@ -454,7 +467,8 @@ async function startDaily() {
   daily = d;
   newRun(null, false, { ...d.spec });
   loadBoard();
-  $("#dbar").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  if (TB.touch()) TB.engage();
+  else $("#dbar").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 function dailyBar() {
   const bar = $("#dbar");
@@ -471,7 +485,7 @@ async function dailyPlayed(d, x) {
   if (!ME.user && el()) el().textContent = dailyResText(streakOf(localDays(), d.day));
   let r = null;
   if (online && (consent === true || ME.user)) {
-    r = await post("/api/daily/play", { cid: consent === true ? ensureCid() : CID, day: d.day, c: d.c, l: d.l, m: "full", d: d.d, rule: S.rule, specs: x.specs, events: x.events, speed: x.speed });
+    r = await post("/api/daily/play", { cid: consent === true ? ensureCid() : CID, day: d.day, c: d.c, l: d.l, m: "full", d: d.d, rule: S.rule, input: x.input, specs: x.specs, events: x.events, speed: x.speed });
   }
   if (el()) {
     if (r?.error) el().textContent = r.error;
@@ -488,6 +502,8 @@ setInterval(() => {
 /* ---------- 排行榜 ---------- */
 let per = store.get("mt-board-per", "day");
 let scope = store.get("mt-board-scope", "mine"); // mine＝目前的設定；all＝所有排行
+let binp = null; // 排行榜看哪一種輸入方式：kb 實體鍵盤／touch 觸控（null＝跟著自己這次的輸入方式）
+const boardInput = () => binp || myInput();
 /** 「英文・單詞・1 分鐘・進階」（d＝難度；弱點練習沒有難度） */
 const setName = (c, l, m, d) => `${CAT_NAME[c]}・${LEN_NAME[l]}・${MODE_NAME[m] || MODE_NAME.full}${DIFF_NAME[d] ? "・" + DIFF_NAME[d] : ""}`;
 let boardRows = []; // 給「挑戰他」按鈕用
@@ -503,24 +519,27 @@ function boardTable(rows, c, l, m, d, noChal = false) {
 async function loadBoard() {
   document.querySelectorAll("#bper button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === per));
   document.querySelectorAll("#bscope button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === scope));
-  const bd = DF; // 目前設定的難度
-  $("#bset").textContent = scope === "all" ? "每種設定（題庫・長度・模式・難度）的前 5 名" : `${setName(S.cat, S.len, S.mode, bd)}（${unitOf(S.cat)}）`;
+  const bd = DF, bi = boardInput(); // 目前設定的難度、輸入方式
+  document.querySelectorAll("#binp button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === bi));
+  $("#btitle").textContent = bi === "touch" ? "排行榜・📱 觸控" : "排行榜";
+  $("#bset").textContent = (scope === "all" ? "每種設定（題庫・長度・模式・難度）的前 5 名" : `${setName(S.cat, S.len, S.mode, bd)}（${unitOf(S.cat)}）`) + (bi === "touch" ? "・手機平板的觸控成績" : "");
   if (!online) { $("#blist").innerHTML = '<p class="empty">要連上伺服器才看得到排行榜。</p>'; return; }
   boardRows = [];
   try {
     if (scope === "all") {
-      const groups = await (await fetch("/api/boards?" + new URLSearchParams({ p: per, me: CID || "" }))).json();
+      const groups = await (await fetch("/api/boards?" + new URLSearchParams({ p: per, me: CID || "", i: bi }))).json();
       if (!Array.isArray(groups)) throw 0;
-      $("#blist").innerHTML = groups.length ? groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m, g.d)}</h3>${boardTable(g.rows, g.c, g.l, g.m, g.d)}`).join("")
+      $("#blist").innerHTML = groups.length ? groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m, g.d)}${g.i === "touch" ? "・📱 觸控" : ""}</h3>${boardTable(g.rows, g.c, g.l, g.m, g.d)}`).join("")
         : '<p class="empty">這段時間還沒有人上榜。</p>';
     } else {
-      const rows = await (await fetch("/api/board?" + new URLSearchParams({ c: S.cat, l: S.len, m: S.mode, d: bd, p: per, me: CID || "" }))).json();
+      const rows = await (await fetch("/api/board?" + new URLSearchParams({ c: S.cat, l: S.len, m: S.mode, d: bd, i: bi, p: per, me: CID || "" }))).json();
       if (!Array.isArray(rows)) throw 0;
       $("#blist").innerHTML = rows.length ? boardTable(rows, S.cat, S.len, S.mode, bd) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>';
     }
   } catch { $("#blist").innerHTML = '<p class="empty">排行榜暫時讀不到。</p>'; }
 }
 $("#bper").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; per = b.dataset.v; store.set("mt-board-per", per); loadBoard(); });
+$("#binp").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; binp = b.dataset.v; loadBoard(); });
 $("#bscope").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; scope = b.dataset.v; store.set("mt-board-scope", scope); loadBoard(); });
 $("#blist").addEventListener("click", (e) => {
   const b = e.target.closest(".chal"); if (!b) return;
@@ -542,7 +561,8 @@ async function challenge(r) {
   rival = { name: r.name, speed: r.speed, me: r.me, c: r.c, l: r.l, m: r.m, d: DF, specs };
   if (specs) newRun(null, false, { ...specs[0] }); else newRun();
   loadBoard();
-  scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (TB.touch()) TB.engage(); // 觸控：叫出螢幕鍵盤，自己捲到看得到打字的地方
+  else scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 function rivalBar() {
   const bar = $("#rival");
@@ -611,7 +631,7 @@ async function openChallenge() {
     $("#chalGo").hidden = true; box.hidden = false; $("#chalNo").focus(); return;
   }
   $("#chalTitle").textContent = `${sh.name} 向你挑戰！`;
-  $("#chalBody").innerHTML = `<p>${esc(sh.name)} 在「${setText(sh)}」打出 <b>${Math.round(sh.speed)} ${unitOf(sh.c)}</b>，正確率 ${Math.round(sh.acc * 100)}%。接受挑戰就會打同一題，跑道上的灰貓用 ${esc(sh.name)} 的速度跑。</p><img id="chalImg" alt="${esc(sh.name)} 的成績圖片">`;
+  $("#chalBody").innerHTML = `<p>${esc(sh.name)} 在「${setText(sh)}${sh.i === "touch" ? "・📱 觸控" : ""}」打出 <b>${Math.round(sh.speed)} ${unitOf(sh.c)}</b>，正確率 ${Math.round(sh.acc * 100)}%。接受挑戰就會打同一題，跑道上的灰貓用 ${esc(sh.name)} 的速度跑。</p><img id="chalImg" alt="${esc(sh.name)} 的成績圖片">`;
   box.hidden = false; $("#chalGo").focus();
   drawResultImage({ ...sh, url: null }).then((b) => { const img = $("#chalImg"); if (img) img.src = URL.createObjectURL(b); });
   $("#chalGo").onclick = async () => {
@@ -626,6 +646,7 @@ async function openChallenge() {
     if (!specs) toast(found ? `這個挑戰的題目混了簡單和進階，換一題${DIFF_NAME[DF]}的跟他比速度` : "這個挑戰的題目已經下架，換一題跟他比速度");
     rival = { name: sh.name, speed: sh.speed, c: sh.c, l: sh.l, m: sh.m, d: DF, share: sh.id, specs };
     if (specs) newRun(null, false, { ...specs[0] }); else newRun();
+    TB.engage();
     loadBoard();
   };
 }

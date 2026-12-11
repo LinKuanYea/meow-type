@@ -328,6 +328,8 @@ const TB = TypeBox({ box: $("#box"), txt: $("#txt"), ta: $("#ta"), comp: $("#com
   mask: (i) => !!R?.lv.vocab && R.seg > 0 && hiddenAt(R.ty.text, i), // 英文島第 2、3 段：只給首尾字母
   reveal: (i) => !!R && R.ty.keys.some((k) => k.chunk === R.ty.chunk && k.i === i && !k.ok && !k.after), // 這個字母打錯過或按過提示
   tab: () => vocabHint(),
+  // 手機、平板：喵打的螢幕鍵盤（中文島照舊用系統鍵盤）；英文島第 2、3 段鍵盤上多一個「💡 提示」鍵
+  vkb: true, toast, hintOk: () => !!R?.lv.vocab && R.seg > 0 && !R.ended,
 });
 /** 英文島提示：亮出下一個字母（算一次錯，這個字會收進錯字本） */
 function vocabHint() {
@@ -458,6 +460,7 @@ function play(lv, seg = segDone(lv)) {
   frame();
   TB.focus();
   scrollTo({ top: 0 });
+  TB.engage(); // 觸控裝置：叫出螢幕鍵盤，捲到看得到游標
 }
 function frame() {
   raf = requestAnimationFrame(() => {

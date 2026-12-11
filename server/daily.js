@@ -5,6 +5,7 @@ import { dbh, dailyBoard } from "./stats.js";
 import { textOf, majorityLevel } from "../shared/bank.js";
 import { dailyOf, dailyKind, sameSpec, DAILY_GRACE, DAY } from "../shared/daily.js";
 import { twDate, addDays, streakOf } from "../shared/news.js";
+import { cleanInput } from "../shared/judge.js";
 
 const TZ = 8 * 3600000;
 /** 台灣時間某一天 00:00 的時間戳 */
@@ -39,9 +40,9 @@ export function dailyCheck(day, specs, now = Date.now()) {
 }
 
 /** 記一次打完挑戰（不管有沒有上榜）；回傳連續天數（登入的人） */
-export function recordDailyPlay({ day, cid, userId, c, sum, flags }, now = Date.now()) {
-  dbh().prepare("INSERT INTO daily_plays (ts, day, cid, user_id, cat, speed, acc, flag) VALUES (?,?,?,?,?,?,?,?)")
-    .run(now, day, cid || null, userId ?? null, c, sum.speed, sum.acc, (flags || []).join(","));
+export function recordDailyPlay({ day, cid, userId, c, sum, flags, input }, now = Date.now()) {
+  dbh().prepare("INSERT INTO daily_plays (ts, day, cid, user_id, cat, speed, acc, flag, input) VALUES (?,?,?,?,?,?,?,?,?)")
+    .run(now, day, cid || null, userId ?? null, c, sum.speed, sum.acc, (flags || []).join(","), cleanInput(input));
   return { streak: userId != null ? userStreak(userId, now) : null };
 }
 
@@ -51,18 +52,20 @@ export function userStreak(userId, now = Date.now()) {
   return streakOf(days, twDate(now));
 }
 
-/** 今日挑戰的狀態：題目、排行榜前幾名、參加人數、我的名次與連續天數 */
-export function dailyState(user, cid, now = Date.now()) {
+/** 今日挑戰的狀態：題目、排行榜前幾名、參加人數、我的名次與連續天數。
+ *  排行榜（rows、ranked、我的名次）是 input 那個輸入方式的（實體鍵盤 kb／觸控 touch 分開）；參加人數不分 */
+export function dailyState(user, cid, now = Date.now(), input = "kb") {
+  const inp = cleanInput(input);
   const day = twDate(now), pick = dailyPick(day, now);
   if (!pick) return { day, error: "今天的挑戰題出不來" };
   const db = dbh(), uid = user?.id ?? null;
-  const all = dailyBoard(day, pick.c, cid, 1000, uid), k = all.findIndex((r) => r.me);
-  const rows = dailyBoard(day, pick.c, cid, 20, uid).map(({ id, specs, ...r }) => r);
+  const all = dailyBoard(day, pick.c, cid, 1000, uid, inp), k = all.findIndex((r) => r.me);
+  const rows = dailyBoard(day, pick.c, cid, 20, uid, inp).map(({ id, specs, ...r }) => r);
   const people = db.prepare("SELECT COUNT(DISTINCT COALESCE('u' || user_id, cid)) n FROM daily_plays WHERE day=?").get(day).n;
   const played = uid != null ? !!db.prepare("SELECT 1 FROM daily_plays WHERE day=? AND user_id=?").get(day, uid)
     : cid ? !!db.prepare("SELECT 1 FROM daily_plays WHERE day=? AND cid=? AND user_id IS NULL").get(day, cid) : false;
   return {
-    day, dow: pick.dow, c: pick.c, l: pick.l, d: pick.d, spec: pick.spec, next: dayStart(addDays(day, 1)) - now, people, ranked: all.length, rows,
+    day, dow: pick.dow, c: pick.c, l: pick.l, d: pick.d, spec: pick.spec, next: dayStart(addDays(day, 1)) - now, people, ranked: all.length, rows, i: inp,
     me: { rank: k >= 0 ? k + 1 : null, best: k >= 0 ? all[k].speed : null, played, streak: uid != null ? userStreak(uid, now) : null },
   };
 }
