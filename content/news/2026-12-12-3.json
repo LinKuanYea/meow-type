@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-12",
+  "title": "2027 女足世界盃分組抽籤出爐：首度在南美洲舉行，地主巴西在 A 組",
+  "topic": "足球",
+  "paras": [
+    "The groups for the 2027 FIFA Women's World Cup were drawn on December 11 in Rio de Janeiro, Brazil. Thirty-two teams were divided into eight groups of four. The tournament will run from June 24 to July 25, 2027, and it will be the first Women's World Cup held in South America.",
+    "Host nation Brazil leads Group A, along with New Zealand and North Korea. Defending champion Spain will face Australia, Argentina and Malawi in Group C. The United States, which has won the title four times, is in Group H with Sweden, Ireland and the Philippines. The final will be played at the famous Maracana Stadium in Rio."
+  ],
+  "vocab": [
+    {
+      "w": "tournament",
+      "pos": "n.",
+      "zh": "錦標賽；聯賽",
+      "lv": 2,
+      "ex": "Our class won second place in the school volleyball tournament last week.",
+      "exZh": "我們班上週在全校排球錦標賽拿到第二名。"
+    },
+    {
+      "w": "divided",
+      "pos": "v.",
+      "zh": "分成（divide 的過去分詞）",
+      "lv": 2,
+      "ex": "The teacher divided us into five groups for the science project.",
+      "exZh": "老師把我們分成五組做科學專題。"
+    },
+    {
+      "w": "host",
+      "pos": "n.",
+      "zh": "主辦者；地主",
+      "lv": 2,
+      "ex": "Our school was the host of the city speech contest this year.",
+      "exZh": "我們學校是今年全市演講比賽的主辦學校。"
+    },
+    {
+      "w": "defending champion",
+      "pos": "ph.",
+      "zh": "衛冕冠軍",
+      "lv": 2,
+      "ex": "As the defending champion, our relay team practiced every day after school.",
+      "exZh": "身為衛冕冠軍，我們的接力隊每天放學都在練習。"
+    },
+    {
+      "w": "face",
+      "pos": "v.",
+      "zh": "對上；面對（比賽對手）",
+      "lv": 1,
+      "ex": "In the next round, our badminton team will face the best school in the city.",
+      "exZh": "下一輪我們的羽球隊要對上全市最強的學校。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why is the 2027 Women's World Cup special?",
+      "options": [
+        "It is the first one with only eight teams",
+        "It will be held in South America for the first time",
+        "It will be played in winter in Europe",
+        "It is the first one without a final match"
+      ],
+      "answer": 1,
+      "why": "第一段：這會是第一屆在南美洲舉行的女足世界盃。"
+    },
+    {
+      "q": "Which team is the defending champion?",
+      "options": [
+        "Brazil",
+        "The United States",
+        "Sweden",
+        "Spain"
+      ],
+      "answer": 3,
+      "why": "第二段：衛冕冠軍是西班牙，分在 C 組。美國拿過四次冠軍，但不是上一屆的冠軍。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "CBS Sports",
+      "url": "https://www.cbssports.com/soccer/news/fifa-womens-world-cup-draw-full-results-uswnt-to-face-ireland-philippines-sweden-in-group-h/live/"
+    },
+    {
+      "name": "Bleacher Report",
+      "url": "https://bleacherreport.com/articles/25540074-womens-world-cup-draw-2027-results-groups-bracket-and-schedule-revealed"
+    }
+  ]
+}

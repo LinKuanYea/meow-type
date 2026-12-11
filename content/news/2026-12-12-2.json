@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-12",
+  "title": "兩萬年來最快！全球湖泊暖化速度大約是過去平均的十倍",
+  "topic": "氣候變遷",
+  "paras": [
+    "Lakes around the world are getting warmer at a speed not seen in the past 20,000 years, according to a new study in the journal Science Advances. A team led by scientists in China and Wales studied mud from the bottoms of lakes. Chemical clues left by tiny living things in this mud show how warm the water was long ago.",
+    "Over the last century, the average lake surface became about 1.2 degrees Celsius warmer. That is roughly ten times faster than the average rate over the past 20,000 years. Lakes closer to the North and South Poles are warming the fastest. The researchers warn that fish and other lake life may not have enough time to adjust."
+  ],
+  "vocab": [
+    {
+      "w": "surface",
+      "pos": "n.",
+      "zh": "表面",
+      "lv": 2,
+      "ex": "Small leaves were floating on the surface of the school swimming pool this morning.",
+      "exZh": "今天早上學校游泳池的水面上漂著一些小葉子。"
+    },
+    {
+      "w": "clue",
+      "pos": "n.",
+      "zh": "線索",
+      "lv": 2,
+      "ex": "The muddy shoes by the door were a clue that my brother had come home.",
+      "exZh": "門邊沾滿泥巴的鞋子是我弟弟已經回家的線索。"
+    },
+    {
+      "w": "century",
+      "pos": "n.",
+      "zh": "世紀；一百年",
+      "lv": 1,
+      "ex": "Our school library has a few books that are more than a century old.",
+      "exZh": "我們學校圖書館有幾本超過一百年的書。"
+    },
+    {
+      "w": "rate",
+      "pos": "n.",
+      "zh": "速率；比率",
+      "lv": 2,
+      "ex": "If you read at this rate, you will finish the novel before the weekend.",
+      "exZh": "如果你照這個速度讀，週末前就能讀完這本小說。"
+    },
+    {
+      "w": "adjust",
+      "pos": "v.",
+      "zh": "適應；調整",
+      "lv": 2,
+      "ex": "It took me two weeks to adjust to my new class and my new teachers.",
+      "exZh": "我花了兩個星期才適應新班級和新老師。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How did the scientists learn about lake temperatures from long ago?",
+      "options": [
+        "By reading old fishing diaries",
+        "By studying mud from lake bottoms",
+        "By measuring ice on mountain tops",
+        "By asking people who live nearby"
+      ],
+      "answer": 1,
+      "why": "第一段：研究團隊研究湖底的泥巴，裡面微小生物留下的化學線索能看出以前水有多溫暖。"
+    },
+    {
+      "q": "Which lakes are warming the fastest?",
+      "options": [
+        "Lakes closer to the North and South Poles",
+        "Lakes near the equator",
+        "Lakes in big cities",
+        "Lakes that are very deep"
+      ],
+      "answer": 0,
+      "why": "第二段：越靠近南北極的湖泊暖化得最快。"
+    },
+    {
+      "q": "Why are the researchers worried about fish and other lake life?",
+      "options": [
+        "The lakes are becoming too salty",
+        "People are catching too many fish",
+        "They may not have time to adjust",
+        "The lakes are slowly drying up"
+      ],
+      "answer": 2,
+      "why": "第二段：研究人員警告，暖化太快，魚和其他湖中生物可能來不及適應。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Inside Climate News",
+      "url": "https://insideclimatenews.org/news/11122026/global-lakes-warming-at-unprecedented-rate/"
+    },
+    {
+      "name": "AAAS news release (BrightSurf)",
+      "url": "https://www.brightsurf.com/news/80E0MK38/lake-surface-temperature-has-been-in-fast-forward-mode-since-the-last-century.html"
+    }
+  ]
+}

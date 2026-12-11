@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-12",
+  "title": "小行星的灰塵裡有生命的「零件」？貝努樣本發現跟 DNA、ATP 一樣的磷化學",
+  "topic": "太空化學",
+  "paras": [
+    "Scientists have found important life-related chemistry in dust from asteroid Bennu. NASA's OSIRIS-REx spacecraft collected 121.6 grams of material from this small space rock and brought it back to Earth in 2023. Two research teams have now studied tiny pieces of it.",
+    "They discovered phosphorus joined to carbon-based molecules in the same way it is joined in living things. One compound was a chain of three phosphates, the energy-carrying part of ATP, a molecule our cells use for power. Another kind of bond is the same one that forms the backbone of DNA and RNA. No life was needed to make them. They probably formed long ago when salty water dried up inside a larger body that Bennu came from."
+  ],
+  "vocab": [
+    {
+      "w": "asteroid",
+      "pos": "n.",
+      "zh": "小行星",
+      "lv": 2,
+      "ex": "In the movie, a huge asteroid was flying toward Earth, and everyone in the theater held their breath.",
+      "exZh": "電影裡有一顆巨大的小行星朝地球飛來，整個戲院的人都屏住呼吸。"
+    },
+    {
+      "w": "spacecraft",
+      "pos": "n.",
+      "zh": "太空船；太空探測器",
+      "lv": 2,
+      "ex": "Our science club built a paper model of a spacecraft for the school fair.",
+      "exZh": "我們科學社為了校慶園遊會做了一個太空船的紙模型。"
+    },
+    {
+      "w": "compound",
+      "pos": "n.",
+      "zh": "化合物",
+      "lv": 3,
+      "ex": "In chemistry class, we learned that water is a compound made of hydrogen and oxygen.",
+      "exZh": "化學課上我們學到水是由氫和氧組成的化合物。"
+    },
+    {
+      "w": "molecule",
+      "pos": "n.",
+      "zh": "分子",
+      "lv": 2,
+      "ex": "The teacher used colored balls to show us what a sugar molecule looks like.",
+      "exZh": "老師用彩色的球讓我們看糖分子長什麼樣子。"
+    },
+    {
+      "w": "backbone",
+      "pos": "n.",
+      "zh": "骨架；主幹",
+      "lv": 3,
+      "ex": "Our captain is the backbone of the basketball team, so we all listen to her.",
+      "exZh": "我們隊長是籃球隊的支柱，所以大家都聽她的。"
+    },
+    {
+      "w": "dried up",
+      "pos": "ph.",
+      "zh": "乾掉；乾涸（dry up 的過去式）",
+      "lv": 2,
+      "ex": "We forgot to water the plant during the summer vacation, and the soil dried up.",
+      "exZh": "暑假我們忘了幫植物澆水，土都乾掉了。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How did the Bennu material get to Earth?",
+      "options": [
+        "It fell to Earth as a meteorite",
+        "A NASA spacecraft brought it back",
+        "Astronauts collected it on the Moon",
+        "A telescope pulled it from space"
+      ],
+      "answer": 1,
+      "why": "第一段：NASA 的 OSIRIS-REx 太空船從貝努收集了 121.6 公克的樣本，在 2023 年帶回地球。"
+    },
+    {
+      "q": "How did the phosphorus compounds most likely form?",
+      "options": [
+        "Tiny living things on Bennu made them",
+        "They formed in a lab on Earth by mistake",
+        "Salty water dried up inside a larger body",
+        "They came from the engine of the spacecraft"
+      ],
+      "answer": 2,
+      "why": "第二段：不需要生命就能形成，很可能是很久以前貝努所來自的較大天體裡，鹹水乾掉時產生的。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "University of Arizona news release (BrightSurf)",
+      "url": "https://www.brightsurf.com/news/8Y4GOX6L/bennu-sample-reveals-lifes-phosphorus-chemistry-answering-a-question-u-of-a-scientists-have-pursued-for-nearly-30-years.html"
+    },
+    {
+      "name": "Nature Asia press release",
+      "url": "https://www.natureasia.com/en/info/press-releases/detail/9493"
+    }
+  ]
+}
