@@ -157,7 +157,7 @@ export function replay({ texts, rule, cat, events, limitMs, endMs }) {
   const ms = limitMs ? limitMs : Math.max(1, Math.min(endMs ?? prev, prev + 2000));
   const sum = summarize(ty, cat, ms);
   const flags = [];
-  if (ty.bursts) flags.push("burst");
+  if (ty.bursts >= 3) flags.push("burst"); // 被擋下的一次多字本來就不算分；手機鍵盤偶爾點到建議字不算可疑，常常湧進才算
   const gaps = ty.keys.filter((k) => !k.ime && !k.tab && k.gap > 0 && k.gap < 3000).map((k) => k.gap);
   if (gaps.length >= 20) {
     const fast = gaps.filter((g) => g < 12).length / gaps.length;

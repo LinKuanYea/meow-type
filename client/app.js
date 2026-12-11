@@ -193,7 +193,7 @@ function event(ev) {
   ev[0] = Math.round(t0 - R.start);
   R.endT = ev[0];
   const r = R.ty.apply(ev);
-  if (r.rejected) toast("一次湧進太多字，已擋下");
+  if (r.rejected) toast(matchMedia("(pointer: coarse)").matches ? "一次湧進太多字，已擋下：手機請關掉鍵盤的「預測文字／建議字」，一個一個字母打" : "一次湧進太多字，已擋下");
   if (r.trip) trip();
   if (!R.ended) { paint(); updLive(); }
 }

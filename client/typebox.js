@@ -10,6 +10,23 @@ import { show, esc } from "/shared/analyze.js";
  */
 export function TypeBox({ box, txt, ta, comp }, h) {
   let spans = [], composing = false, lastComp = { t: 0, d: "" };
+  // 手機鍵盤（Android 的 Gboard 等）打英文也會用「組字」：一個字還沒打完就是一段組字。
+  // latin＝這段組字是英文字母，邊組字邊把新多出來的字母當成一個一個按鍵送出去（時間才對，也不會被當成一次湧進很多字）
+  let latin = false, sent = "", imeWarned = false;
+  const ASCII = /^[\x20-\x7e]*$/;
+  // 手機輸入的特殊情況記到伺服器 log（每頁最多 8 筆），方便查「為什麼被判定貼上」
+  let reports = 0;
+  const report = (kind, detail) => {
+    if (reports++ >= 8) return;
+    try { fetch("/api/client-error", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({ v: document.documentElement.getAttribute("data-v") || "", msg: `[手機輸入] ${kind} ${String(detail).slice(0, 80)}`, ua: navigator.userAgent }) }); } catch {}
+  };
+  /** 組字內容從 sent 變成 d：刪掉不一樣的部分、送出新多的字母（每個字母算一個按鍵） */
+  function diffTo(d) {
+    let p = 0; while (p < sent.length && p < d.length && sent[p] === d[p]) p++;
+    for (let k = sent.length; k > p; k--) h.event([0, "b"]);
+    for (const c of d.slice(p)) h.event([0, "i", c, 0]);
+    sent = d;
+  }
 
   function build() {
     const ty = h.ty();
@@ -62,25 +79,39 @@ export function TypeBox({ box, txt, ta, comp }, h) {
     if (t === "insertText") {
       const d = e.data || "";
       if (Date.now() - lastComp.t < 80 && d === lastComp.d) return;
+      if (Array.from(d).length > 3) report("一次多字 insertText", `${d.length} 字`); // 多半是手機鍵盤的建議字（預測文字）
       h.event([0, "i", d, 0]);
     } else if (t === "insertLineBreak" || t === "insertParagraph") h.event([0, "i", "\n", 0]);
     else if (t === "deleteContentBackward") h.event([0, "b"]);
     else if (t.startsWith("delete") && t.endsWith("Backward")) h.event([0, "w"]);
-    else if (t.startsWith("insertFrom")) h.pasted();
+    else if (t.startsWith("insertFrom")) { report("被當成貼上 " + t, (e.data || "").length + " 字"); h.pasted(); }
+    else if (t) report("沒處理的輸入 " + t, (e.data || "").length + " 字");
   });
   ta.addEventListener("compositionstart", () => {
-    composing = true;
+    composing = true; sent = ""; imeWarned = false;
+    latin = h.cat() !== "zh"; // 中文題一定是注音／倉頡等輸入法；其他題庫先當成手機鍵盤打英文，出現中文才改
     // 開始組字就開始計時（不然注音整句組好再按 Enter，時間幾乎是 0，速度會變成好幾百）
     if (h.active() && !h.started()) h.event([0, "c"]);
-    // 程式題的字串裡可能有中文：下一個要打的字是中文就不提醒
-    const ty = h.ty(), next = (ty && ty.text[ty.typed.length]) || "";
-    if (h.cat() !== "zh" && h.active() && !/[　-鿿＀-￯]/.test(next)) h.ime();
   });
-  ta.addEventListener("compositionupdate", (e) => { comp.textContent = e.data || ""; });
+  /** 組字裡出現中文（注音、拼音選字）：打程式、英文時提醒切換成英文輸入（字串裡本來就要打中文的不提醒） */
+  function imeCheck() {
+    if (imeWarned || h.cat() === "zh" || !h.active()) return;
+    const ty = h.ty(), next = (ty && ty.text[ty.typed.length]) || "";
+    if (!/[　-鿿＀-￯]/.test(next)) { imeWarned = true; h.ime(); }
+  }
+  ta.addEventListener("compositionupdate", (e) => {
+    const d = e.data || "";
+    if (latin && ASCII.test(d)) { comp.textContent = ""; if (h.active()) diffTo(d); return; }
+    if (latin) { if (h.active()) diffTo(""); latin = false; } // 原來是輸入法在選字：剛剛送出的字母收回來，等選好字再一次送
+    comp.textContent = d; imeCheck();
+  });
   ta.addEventListener("compositionend", (e) => {
     composing = false; comp.textContent = "";
     const d = e.data || ""; lastComp = { t: Date.now(), d };
     setTimeout(() => { ta.value = ""; }, 0);
+    if (latin && ASCII.test(d)) { if (h.active()) diffTo(d); sent = ""; return; }
+    if (latin && sent) diffTo("");
+    latin = false; sent = "";
     if (d) h.event([0, "i", d, 1]);
   });
   ta.addEventListener("input", () => { if (!composing) ta.value = ""; });

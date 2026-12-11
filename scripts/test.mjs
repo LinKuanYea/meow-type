@@ -297,7 +297,9 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
   ok(!replay({ texts: [text], rule: "back", cat: "cpp", events: evs.slice(0, -5), limitMs: null }).ok, "沒打完：不收");
   ok(!replay({ texts: [text], rule: "back", cat: "cpp", events: [[5, "i", "a"], [1, "i", "b"]], limitMs: null }).ok, "時間倒流：不收");
   const paste = [[100, "i", text.slice(0, 30), 0], ...evs];
-  ok(replay({ texts: [text], rule: "back", cat: "cpp", events: paste, limitMs: null }).flags.includes("burst"), "一次湧進一大段：標成可疑");
+  ok(!replay({ texts: [text], rule: "back", cat: "cpp", events: paste, limitMs: null }).flags.includes("burst"), "一次湧進一大段（擋下了、不算分）：偶爾一次不算可疑（手機鍵盤的建議字）");
+  const paste3 = [[100, "i", text.slice(0, 30), 0], [110, "i", text.slice(0, 30), 0], [120, "i", text.slice(0, 30), 0], ...evs.map(([t, ...r]) => [t + 200, ...r])];
+  ok(replay({ texts: [text], rule: "back", cat: "cpp", events: paste3, limitMs: null }).flags.includes("burst"), "一次湧進一大段三次以上：標成可疑");
 }
 {
   // 中文：注音組好一整句才按 Enter。計時要從開始組字（"c"）算起，不是從第一次送出字

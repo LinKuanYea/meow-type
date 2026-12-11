@@ -474,7 +474,7 @@ function event(ev) {
   if (!R.start) R.start = t0;
   ev[0] = Math.round(t0 - R.start); R.endT = ev[0];
   const r = R.ty.apply(ev);
-  if (r.rejected) toast("一次湧進太多字，已擋下");
+  if (r.rejected) toast(matchMedia("(pointer: coarse)").matches ? "一次湧進太多字，已擋下：手機請關掉鍵盤的「預測文字／建議字」，一個一個字母打" : "一次湧進太多字，已擋下");
   battle.key(t0);
   const c = R.ty.totalCorrect(), d = Math.max(0, c - R.lastC);
   R.lastC = Math.max(R.lastC, c);
