@@ -16,6 +16,12 @@
 export const RULES = ["block", "back", "free"];
 export const MAX_AHEAD = 10;
 export const MAX_BURST = 3; // 非輸入法一次輸入超過這麼多字＝疑似貼上或自動打字
+// 輸入方式：kb＝實體鍵盤；touch＝觸控螢幕（喵打的螢幕鍵盤，或手機、平板的系統鍵盤）。排行榜依輸入方式分開
+export const INPUTS = ["kb", "touch"];
+export const cleanInput = (x) => (x === "touch" ? "touch" : "kb");
+export const INPUT_NAME = { kb: "⌨️ 鍵盤", touch: "📱 觸控" };
+// 觸控的速度上限（WPM）：超過就當成拿實體鍵盤的成績假裝觸控，標成可疑（中文是手機的注音選字，不設上限）
+export const TOUCH_MAX_WPM = 120;
 
 export class Typist {
   constructor(rule, onChunkDone) {
@@ -135,9 +141,10 @@ export function summarize(ty, cat, ms) {
 /**
  * 伺服器重播：用題目文字和按鍵紀錄重算成績，並檢查像不像真人在打。
  * texts：依序的題目文字（1 分鐘模式會有好幾段）；limitMs：計時模式的上限（整題模式給 null）
+ * input：輸入方式（"touch" 有自己的速度上限，見 TOUCH_MAX_WPM）
  * 回傳 { ok, reason, sum, flags }，ok=false 表示資料不合理（不收）；flags 有東西表示可疑（收下但不上榜）
  */
-export function replay({ texts, rule, cat, events, limitMs, endMs }) {
+export function replay({ texts, rule, cat, events, limitMs, endMs, input }) {
   if (!Array.isArray(texts) || !texts.length || !Array.isArray(events) || events.length > 20000) return { ok: false, reason: "格式不對" };
   let n = 0;
   const ty = new Typist(rule, (t) => { if (n + 1 < texts.length) { n++; t.setText(texts[n]); } });
@@ -167,5 +174,6 @@ export function replay({ texts, rule, cat, events, limitMs, endMs }) {
     if (gaps.length >= 50 && sd / mean < 0.18) flags.push("too-regular");
   }
   if (sum.speed > (cat === "zh" ? 260 : 220)) flags.push("too-fast");
+  if (input === "touch" && cat !== "zh" && sum.speed > TOUCH_MAX_WPM) flags.push("touch-too-fast");
   return { ok: true, sum, flags, typist: ty };
 }

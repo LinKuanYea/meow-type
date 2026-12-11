@@ -12,18 +12,20 @@ const setName = (c, l, m) => `${CAT_NAME[c] || c}・${LEN_NAME[l] || l}・${MODE
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } } };
 
 /* ---------- 打字段位（門檻在 shared/rank.js）：best＝{ cpp: 最好速度, … }；streak＝今日挑戰連續參加天數 ---------- */
-function tiersHTML(best, streak, note) {
+// touch＝{ cpp: true, … }：最好的那次是觸控打的（段位不分輸入方式、取最快的，這裡註明一下）
+function tiersHTML(best, streak, note, touch = {}) {
   const card = (c) => {
     const b = best[c], t = tierInfo(c, b);
     if (!t) return `<div><small>${CAT_NAME[c]}</small><strong><span class="tier tnone">未定段</span></strong><span class="hint">打一局正確率 90% 以上的就會定段</span></div>`;
     return `<div><small>${CAT_NAME[c]}</small><strong><span class="tier t${t.i}">${t.icon}<i>${t.name}</i></span></strong>
-      <span class="hint">最好 ${Math.round(b)} ${unitOf(c)}${t.next ? `・再快 ${t.next.need} 升 ${t.next.icon}${t.next.name}` : "・最高段位"}</span></div>`;
+      <span class="hint">最好 ${Math.round(b)} ${unitOf(c)}${touch[c] ? "（📱 觸控）" : ""}${t.next ? `・再快 ${t.next.need} 升 ${t.next.icon}${t.next.name}` : "・最高段位"}</span></div>`;
   };
   return `<section class="band2 board"><div class="bh"><h2>打字段位</h2><span class="hint">📅 今日挑戰連續參加 <b>${streak} 天</b></span></div>
     <div class="tiers">${CATS.map(card).join("")}</div>
     <p class="hint">${note} 門檻：程式、英文 ${TIERS.map((x, i) => `${x.icon}${x.name} ${TIER_MIN.wpm[i]}`).slice(1).join("・")} WPM；中文 ${TIERS.map((x, i) => `${x.icon}${x.name} ${TIER_MIN.zh[i]}`).slice(1).join("・")} 字/分。</p></section>`;
 }
-const localTiers = () => tiersHTML(store.get("mt-tier-best", {}), streakOf(store.get("mt-daily-days", []), twDate()), "這是這個瀏覽器的紀錄（沒登入）。");
+const localTiers = () => tiersHTML(store.get("mt-tier-best", {}), streakOf(store.get("mt-daily-days", []), twDate()), "這是這個瀏覽器的紀錄（沒登入）。",
+  Object.fromEntries(Object.entries(store.get("mt-tier-input", {})).map(([c, i]) => [c, i === "touch"])));
 const tw = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const fmtTime = (ts) => { const d = new Date(ts); return `${d.getMonth() + 1} 月 ${d.getDate()} 日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const pct = (x) => (x == null ? "—" : Math.round(x * 100) + "%");
@@ -109,7 +111,8 @@ async function main() {
       <div class="s"><small>預測輸出答對</small><strong>${d.learn.answered ? `${d.learn.correct}/${d.learn.answered}` : "—"}</strong></div>
     </div>
   </section>
-  ${tiersHTML(Object.fromEntries(Object.entries(d.tiers || {}).map(([c, x]) => [c, x.best])), d.streak || 0, "以上排行榜（含今日挑戰）的成績計算：打完一題或計時模式、正確率 90% 以上、打對 20 個字以上、沒被標成可疑。")}
+  ${tiersHTML(Object.fromEntries(Object.entries(d.tiers || {}).map(([c, x]) => [c, x.best])), d.streak || 0, "以上排行榜（含今日挑戰）的成績計算：打完一題或計時模式、正確率 90% 以上、打對 20 個字以上、沒被標成可疑；實體鍵盤和觸控（📱）的成績取最快的。",
+    Object.fromEntries(Object.entries(d.tiers || {}).map(([c, x]) => [c, !!x.touch])))}
   ${T.length ? `<section class="band2 board"><h2>給你的建議</h2><p class="hint">把你所有練習（一般模式）加起來看；打完一局的建議只看那一局。</p>
     <ul class="tips">${T.map(([h, b]) => `<li><b>${esc(h)}</b>${esc(b)}</li>`).join("")}</ul></section>` : ""}
   ${questHTML(q)}

@@ -9,7 +9,7 @@ import { VOCAB_POOL_SIZE } from "../shared/bank-vocab.js";
 import { PEOPLE_POOL_SIZE, zhSentences } from "../shared/bank-people.js";
 import { PEOPLE } from "../shared/people.js";
 import { CODE } from "../shared/bank-code.js";
-import { Typist, replay, summarize, MAX_AHEAD } from "../shared/judge.js";
+import { Typist, replay, summarize, MAX_AHEAD, TOUCH_MAX_WPM } from "../shared/judge.js";
 import { analyze, tips, classify, drillText } from "../shared/analyze.js";
 import { ISLANDS, LEVELS, starsOf, fishFor, FISH, withSegs, segmentsOf, mergeSums, etaMin, SEG_MAX } from "../shared/quest.js";
 import { ITEMS, ITEM, cleanOutfit } from "../shared/items.js";
@@ -1432,6 +1432,73 @@ try {
     ok(/setNewsSource\([^\n]+\n[^\n]*\nmigrateScoreDiffs\(\);/.test(idxSrc), "伺服器啟動時（來源登記好之後）遷移舊成績的難度");
   }
   // 指法入門頁（課程內容的測試在檔案尾端「指法入門」區塊）
+  /* ---------- 輸入方式（v0.37）：實體鍵盤 kb／觸控 touch 分開排行 ---------- */
+  {
+    const sp0 = { c: "en", l: "sent", i: [5] }, tx0 = textOf(sp0);
+    const mkI = (cidCh, name, gap, seed, extra = {}) => { const ev = human([tx0], { seed, gap }).evs, rr = replay({ texts: [tx0], rule: "back", cat: "en", events: ev });
+      return { cid: cidCh.repeat(24), name, c: "en", l: "sent", m: "full", d: "easy", rule: "back", specs: [sp0], events: ev, ms: rr.sum.ms, speed: rr.sum.speed, ...extra }; };
+    const bdI = async (i, p = "all") => (await (await get(`/api/board?c=en&l=sent&m=full&d=easy&p=${p}${i ? "&i=" + i : ""}`)).json()).map((r) => r.name);
+    const tq = await (await postJ("/api/score", mkI("a1".slice(0, 1), "觸控喵", [150, 400], 61, { input: "touch" }))).json();
+    ok(tq.ok && !tq.flagged && tq.i === "touch" && tq.rank === 1, "觸控成績：送出、名次算在觸控排行榜 " + JSON.stringify(tq));
+    const kq = await (await postJ("/api/score", mkI("f", "鍵盤喵", [150, 400], 62))).json();
+    ok(kq.ok && kq.i === "kb", "沒帶輸入方式（舊版前端）：當實體鍵盤");
+    const [bT, bK, bK0] = [await bdI("touch"), await bdI("kb"), await bdI(null)];
+    ok(bT.includes("觸控喵") && !bT.includes("鍵盤喵") && bK.includes("鍵盤喵") && !bK.includes("觸控喵") && JSON.stringify(bK0) === JSON.stringify(bK), "排行榜依輸入方式分開；沒帶 i 就是實體鍵盤榜");
+    eq((await get("/api/board?c=en&l=sent&m=full&d=easy&p=all&i=xx")).status, 400, "排行榜：不認得的輸入方式不收");
+    const gT = await (await get("/api/boards?p=all&i=touch")).json(), gK = await (await get("/api/boards?p=all")).json();
+    ok(gT.length && gT.every((g) => g.i === "touch" && g.rows.every((r) => r.name !== "鍵盤喵")) && gT.some((g) => g.rows.some((r) => r.name === "觸控喵"))
+      && gK.every((g) => g.i === "kb" && g.rows.every((r) => r.name !== "觸控喵")), "所有排行也依輸入方式分開");
+    // 舊成績（加欄位以前存的，沒有 input）當實體鍵盤
+    { const { DatabaseSync } = await import("node:sqlite"); const db = new DatabaseSync(path.join(dir, "t.db"));
+      const cols = db.prepare("PRAGMA table_info(scores)").all().map((x) => x.name);
+      db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,diff) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)").run(Date.now(), "9".repeat(24), "舊成績喵", "en", "sent", "full", "back", 20, 1, 40, 60000, "", "easy");
+      const row = db.prepare("SELECT input FROM scores WHERE name='舊成績喵'").get(); db.close();
+      ok(cols.includes("input") && row.input === "kb", "舊成績的輸入方式是 kb"); }
+    ok((await bdI("kb")).includes("舊成績喵") && !(await bdI("touch")).includes("舊成績喵"), "舊成績在實體鍵盤排行榜");
+    // 觸控速度上限（中文不適用）
+    const fast = mkI("e", "快手喵", [30, 130], 63);
+    ok(fast.speed > TOUCH_MAX_WPM && fast.speed < 200, `測試用的快速成績 ${Math.round(fast.speed)} WPM 超過觸控上限`);
+    const fT = await (await postJ("/api/score", { ...fast, input: "touch" })).json(), fK = await (await postJ("/api/score", { ...fast, cid: "d".repeat(23) + "e", name: "快手鍵盤" })).json();
+    ok(fT.flagged && !fK.flagged, "觸控速度超過上限：標成可疑；同樣的速度用實體鍵盤不算可疑 " + JSON.stringify([fT.flagged, fK.flagged]));
+    ok(!(await bdI("touch")).includes("快手喵") && (await bdI("kb")).includes("快手鍵盤"), "超過觸控上限的成績不上觸控榜");
+    const rz = replay({ texts: ["一二三"], rule: "back", cat: "zh", events: [[0, "c"], [50, "i", "一二三", 1]], input: "touch" });
+    ok(!rz.flags.includes("touch-too-fast") && replay({ texts: [tx0], rule: "back", cat: "en", events: fast.events, input: "touch" }).flags.includes("touch-too-fast"), "觸控上限：判定在 shared/judge.js，中文不適用");
+    // 分享帶輸入方式
+    const shT = await (await postJ("/api/share", { ...mkI("b", "觸控分享", [150, 400], 64), input: "touch" })).json();
+    eq([shT.i, (await (await get("/api/share/" + shT.id)).json()).i], ["touch", "touch"], "分享挑戰帶輸入方式");
+    // 今日挑戰排行也分開
+    const today = twDate(), dd = await (await get("/api/daily")).json(), dTx = textOf(dd.spec);
+    const dEv = dd.c === "zh" ? zhEvents(dTx) : human([dTx], { seed: 65, gap: [150, 400] }).evs, dS = replay({ texts: [dTx], rule: "back", cat: dd.c, events: dEv }).sum;
+    const dB = { cid: "5".repeat(24), name: "觸控每日", c: dd.c, l: dd.l, m: "full", rule: "back", specs: [dd.spec], events: dEv, ms: dS.ms, speed: dS.speed, daily: today, input: "touch" };
+    const dr = await (await postJ("/api/score", dB)).json();
+    ok(dr.ok && !dr.flagged && dr.dailyRank === 1, "今日挑戰：觸控成績是觸控排行第 1 名 " + JSON.stringify(dr));
+    const dT = await (await get("/api/daily?i=touch&me=" + "5".repeat(24))).json(), dK = await (await get("/api/daily?me=" + "5".repeat(24))).json();
+    ok(dT.i === "touch" && dT.rows.some((r) => r.name === "觸控每日") && dT.me.rank === 1 && dK.i === "kb" && !dK.rows.some((r) => r.name === "觸控每日") && dK.me.rank === null, "今日挑戰排行依輸入方式分開");
+    const pl = await (await postJ("/api/daily/play", { ...dB, day: today })).json();
+    ok(pl.ok, "今日挑戰：觸控也記參加");
+    // 段位：不分輸入方式、取最快的（我的紀錄註明是觸控）
+    const UC = { Cookie: "mt_sess=" + /mt_sess=([^;]+)/.exec((await fetch(base + "/auth/fake?sub=input-tier-1", { redirect: "manual" })).headers.get("set-cookie"))[1] };
+    const pj = (p, b) => fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json", ...UC }, body: JSON.stringify(b) });
+    const slow = mkI("1", "段位喵", [250, 500], 66), quick = mkI("1", "段位喵", [120, 260], 67, { input: "touch" });
+    ok(quick.speed > slow.speed, "測試用：觸控那次比較快");
+    await pj("/api/score", slow);
+    const t1 = await (await get("/api/me/tiers", UC)).json();
+    ok(Math.abs(t1.en.best - slow.speed) < 0.2 && !t1.en.touch, "段位：先用實體鍵盤的成績 " + JSON.stringify(t1.en));
+    const tr = await (await pj("/api/tier", { ...quick, name: undefined })).json();
+    const t2 = await (await get("/api/me/tiers", UC)).json();
+    ok(tr.ok && !tr.flagged && Math.abs(t2.en.best - quick.speed) < 0.2 && t2.en.touch === true && t2.en.tier === tierOf("en", quick.speed), "段位：觸控比較快就取觸控的，並註明是觸控 " + JSON.stringify(t2.en));
+    await pj("/api/score", mkI("1", "段位喵", [70, 160], 68));
+    const t3b = await (await get("/api/me/tiers", UC)).json();
+    ok(t3b.en.best > quick.speed && t3b.en.touch === false, "段位：之後鍵盤更快就取鍵盤的 " + JSON.stringify(t3b.en));
+    // 前端：螢幕鍵盤的檔案、打字框有用、指法入門不用
+    const vk = await get("/vkb.js"), tbJs = await (await get("/typebox.js")).text(), kJs = await (await get("/keys.js")).text();
+    ok(vk.status === 200 && tbJs.includes('from "/vkb.js?v=abc1234"') && !/vkb:\s*true/.test(kJs) && /vkb:\s*true/.test(await (await get("/app.js")).text()) && /vkb:\s*true/.test(await (await get("/quest.js")).text()), "螢幕鍵盤：一般練習、冒險模式用，指法入門不用");
+    const { VKB_LAYERS } = await import("../client/vkb.js");
+    const keysOf = new Set(Object.values(VKB_LAYERS).flat(2).filter((x) => typeof x === "string").join("") + ",.'");
+    const need = "abcdefghijklmnopqrstuvwxyz0123456789;(){}[]<>=+-*/%&|!?\"'_#:,.\\~^`@$";
+    ok([...need].every((ch) => keysOf.has(ch)), "螢幕鍵盤：英文字母、數字和程式常用符號都打得出來（少了：" + [...need].filter((ch) => !keysOf.has(ch)).join(" ") + "）");
+    ok(!/\b(adv|ad-|banner|sponsor)/.test(readFileSync(path.join(ROOT, "client/vkb.js"), "utf8").match(/class(Name)?\s*=\s*"[^"]*"/g).join(" ")), "螢幕鍵盤：class 名稱不會被廣告阻擋外掛擋掉");
+  }
   { const kr = await get("/keys"), kh = await kr.text(); ok(kr.status === 200 && kh.includes("keys.js") && !kh.includes("__APP_VERSION") && /script-src 'self'/.test(kr.headers.get("content-security-policy") || ""), "/keys 指法入門頁（版本號、CSP）"); eq([(await get("/keys.js")).status, (await get("/keys.css")).status, (await get("/shared/keys.js")).status], [200, 200, 200], "指法入門的程式與樣式"); ok((await (await get("/")).text()).includes('href="/keys"'), "首頁有指法入門的入口"); }
 } catch (e) { fail++; console.log("✗ 伺服器測試出錯：" + e.stack + "\n" + log.slice(-600)); }
 finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }

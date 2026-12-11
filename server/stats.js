@@ -7,6 +7,7 @@ import { CATS, LENS, CAT_NAME, LEN_NAME, itemOf, DIFFS, DIFF_NAME, isDiff, major
 import { MODES, MODE_NAME } from "../shared/modes.js";
 import { tierOf } from "../shared/rank.js";
 import { outfitOf, readWardrobe } from "../shared/items.js";
+import { cleanInput } from "../shared/judge.js";
 
 let db = null;
 const ID = /^[0-9a-f]{24}$/;
@@ -72,6 +73,8 @@ export function initStats(file) {
   // shares.diff 舊資料不補，讀的時候用題目推算；runs.diff＝練習時選的難度（弱點練習、舊資料是 NULL）
   for (const t of ["scores", "shares", "runs"]) addCol(t, "diff", "TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS scores_board_diff ON scores(cat, len, mode, diff, ts)");
+  // v0.37：輸入方式（kb＝實體鍵盤、touch＝觸控螢幕），排行榜依輸入方式分開；舊資料都當實體鍵盤
+  for (const t of ["scores", "shares", "daily_plays", "tier_best"]) addCol(t, "input", "TEXT NOT NULL DEFAULT 'kb'");
 }
 
 /**
@@ -143,8 +146,8 @@ export function createShare(x) {
   for (let k = 0; k < 5; k++) {
     const id = Array.from(randomBytes(8), (b) => B62[b % 62]).join("");
     try {
-      db.prepare("INSERT INTO shares (id,ts,cid,name,cat,len,mode,rule,specs,speed,acc,correct,ms,user_id,diff) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .run(id, Date.now(), x.cid, x.name, x.c, x.l, x.m, x.rule, JSON.stringify(x.specs), x.speed, x.acc, x.correct, x.ms, x.userId ?? null, isDiff(x.d) ? x.d : majorityLevel(x.specs));
+      db.prepare("INSERT INTO shares (id,ts,cid,name,cat,len,mode,rule,specs,speed,acc,correct,ms,user_id,diff,input) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .run(id, Date.now(), x.cid, x.name, x.c, x.l, x.m, x.rule, JSON.stringify(x.specs), x.speed, x.acc, x.correct, x.ms, x.userId ?? null, isDiff(x.d) ? x.d : majorityLevel(x.specs), cleanInput(x.input));
       return id;
     } catch (e) { if (!/UNIQUE|PRIMARY/.test(e.message)) throw e; }
   }
@@ -156,7 +159,7 @@ export function getShare(id, count) {
   if (!r) return null;
   if (count) db.prepare("UPDATE shares SET views=views+1 WHERE id=?").run(id);
   const specs = JSON.parse(r.specs);
-  return { outfit: r.user_id != null ? userOutfit(r.user_id) : null, id: r.id, ts: r.ts, name: r.name_hidden ? HIDDEN_NAME : r.name, login: r.user_id != null, c: r.cat, l: r.len, m: r.mode, d: isDiff(r.diff) ? r.diff : majorityLevel(specs), rule: r.rule, specs, speed: r.speed, acc: r.acc, correct: r.correct, ms: r.ms };
+  return { outfit: r.user_id != null ? userOutfit(r.user_id) : null, id: r.id, ts: r.ts, name: r.name_hidden ? HIDDEN_NAME : r.name, login: r.user_id != null, c: r.cat, l: r.len, m: r.mode, d: isDiff(r.diff) ? r.diff : majorityLevel(specs), rule: r.rule, specs, speed: r.speed, acc: r.acc, correct: r.correct, ms: r.ms, i: cleanInput(r.input) };
 }
 /** 登入的人目前的裝扮（分享圖片上的貓穿這套）；只留下真的擁有的 */
 function userOutfit(uid) {
@@ -182,13 +185,13 @@ export function periodStart(p, now = Date.now()) {
 /** 排行榜：每人只留最好的一次。登入的人以帳號算（換電腦也是同一個人），沒登入的以瀏覽器編號算 */
 export const HIDDEN_NAME = "（暱稱不雅，已隱藏）";
 const SHOWN = "(flag='' OR approved=1) AND (user_id IS NULL OR user_id NOT IN (SELECT id FROM users WHERE banned=1))";
-/** 一般排行榜：題庫 × 長度 × 模式 × 難度（d：easy／hard） */
-export function board(c, l, m, d, p, me, limit = 20, meUser = null) {
-  return boardWhere("cat=? AND len=? AND mode=? AND diff=? AND ts>=?", [c, l, m, d, periodStart(p)], c, me, limit, meUser);
+/** 一般排行榜：題庫 × 長度 × 模式 × 難度（d：easy／hard）× 輸入方式（i：kb／touch） */
+export function board(c, l, m, d, p, me, limit = 20, meUser = null, i = "kb") {
+  return boardWhere("cat=? AND len=? AND mode=? AND diff=? AND input=? AND ts>=?", [c, l, m, d, cleanInput(i), periodStart(p)], c, me, limit, meUser);
 }
-/** 每日挑戰當天的排行榜（每人只留最好的一次，規則同一般排行榜） */
-export function dailyBoard(day, c, me, limit = 20, meUser = null) {
-  return boardWhere("daily=?", [day], c, me, limit, meUser);
+/** 每日挑戰當天的排行榜（每人只留最好的一次，規則同一般排行榜；實體鍵盤和觸控分開） */
+export function dailyBoard(day, c, me, limit = 20, meUser = null, i = "kb") {
+  return boardWhere("daily=? AND input=?", [day, cleanInput(i)], c, me, limit, meUser);
 }
 function boardWhere(where, args, cat, me, limit, meUser) {
   // 登入的人顯示目前的帳號暱稱（改暱稱後排行榜跟著變）；被標記不雅的成績遮住暱稱
@@ -218,32 +221,40 @@ export function bestOf(cat, userId, cid) {
   return r?.s ?? null;
 }
 /** 段位：登入的人打完自動驗算過的成績（不上排行榜），只留各題庫最快的一次 */
-export function recordTierBest(userId, cat, speed) {
-  db.prepare(`INSERT INTO tier_best (user_id, cat, best, ts) VALUES (?, ?, ?, ?)
-    ON CONFLICT(user_id, cat) DO UPDATE SET best=excluded.best, ts=excluded.ts WHERE excluded.best > tier_best.best`).run(userId, cat, speed, Date.now());
+export function recordTierBest(userId, cat, speed, input = "kb") {
+  db.prepare(`INSERT INTO tier_best (user_id, cat, best, ts, input) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_id, cat) DO UPDATE SET best=excluded.best, ts=excluded.ts, input=excluded.input WHERE excluded.best > tier_best.best`).run(userId, cat, speed, Date.now(), cleanInput(input));
 }
-/** 登入的人四個題庫的最好速度與段位：{ cpp: { best, tier }, … } */
+/** 最好的那次是不是觸控打的（段位不分輸入方式、取最快的；「我的紀錄」用來註明是觸控成績） */
+function bestIsTouch(cat, userId) {
+  const a = db.prepare(`SELECT speed, input FROM scores WHERE user_id=? AND cat=? AND ${TIER_OK} ORDER BY speed DESC LIMIT 1`).get(userId, cat);
+  const b = db.prepare("SELECT best speed, input FROM tier_best WHERE user_id=? AND cat=?").get(userId, cat);
+  const top = !a ? b : !b ? a : b.speed > a.speed ? b : a;
+  return top?.input === "touch";
+}
+/** 登入的人四個題庫的最好速度與段位：{ cpp: { best, tier, touch }, … }（touch＝最好的那次是觸控） */
 export function userTiers(userId) {
-  return Object.fromEntries(CATS.map((c) => { const best = bestOf(c, userId, null); return [c, { best: best == null ? null : Math.round(best * 10) / 10, tier: tierOf(c, best) }]; }));
+  return Object.fromEntries(CATS.map((c) => { const best = bestOf(c, userId, null); return [c, { best: best == null ? null : Math.round(best * 10) / 10, tier: tierOf(c, best), touch: best != null && bestIsTouch(c, userId) }]; }));
 }
 
-/** 所有設定的排行榜：每種「題庫×長度×模式×難度」的前幾名（依題庫、長度、模式、難度排序） */
-export function boards(p, me, limit = 5, meUser = null) {
-  const combos = db.prepare(`SELECT DISTINCT cat, len, mode, diff FROM scores WHERE ts>=? AND diff IS NOT NULL AND ${SHOWN}`).all(periodStart(p));
+/** 所有設定的排行榜：某個輸入方式（i）每種「題庫×長度×模式×難度」的前幾名（依題庫、長度、模式、難度排序） */
+export function boards(p, me, limit = 5, meUser = null, i = "kb") {
+  const inp = cleanInput(i);
+  const combos = db.prepare(`SELECT DISTINCT cat, len, mode, diff FROM scores WHERE ts>=? AND diff IS NOT NULL AND input=? AND ${SHOWN}`).all(periodStart(p), inp);
   const ord = (r) => CATS.indexOf(r.cat) * 1000 + LENS.indexOf(r.len) * 100 + MODES.indexOf(r.mode) * 10 + DIFFS.indexOf(r.diff);
-  return combos.sort((a, b) => ord(a) - ord(b)).map((r) => ({ c: r.cat, l: r.len, m: r.mode, d: r.diff, rows: board(r.cat, r.len, r.mode, r.diff, p, me, limit, meUser).map(({ id, ...x }) => x) }));
+  return combos.sort((a, b) => ord(a) - ord(b)).map((r) => ({ c: r.cat, l: r.len, m: r.mode, d: r.diff, i: inp, rows: board(r.cat, r.len, r.mode, r.diff, p, me, limit, meUser, inp).map(({ id, ...x }) => x) }));
 }
-/** 存一筆成績；回傳今天的名次（這次比之前好才有名次）。s.daily＝每日挑戰的日期：另外回傳當天挑戰的名次；s.d＝難度（沒給就用題目推算） */
+/** 存一筆成績；回傳今天的名次（這次比之前好才有名次）。s.daily＝每日挑戰的日期：另外回傳當天挑戰的名次；s.d＝難度（沒給就用題目推算）；s.input＝輸入方式（名次算在那個輸入方式的排行榜） */
 export function recordScore(s) {
-  const d = isDiff(s.d) ? s.d : majorityLevel(s.specs);
-  const info = db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,specs,user_id,daily,diff) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .run(s.ts ?? Date.now(), s.cid, s.name, s.c, s.l, s.m, s.rule, s.speed, s.acc, s.correct, s.ms, s.flag || "", s.specs ? JSON.stringify(s.specs) : null, s.userId ?? null, s.daily || null, d);
+  const d = isDiff(s.d) ? s.d : majorityLevel(s.specs), inp = cleanInput(s.input);
+  const info = db.prepare("INSERT INTO scores (ts,cid,name,cat,len,mode,rule,speed,acc,correct,ms,flag,specs,user_id,daily,diff,input) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .run(s.ts ?? Date.now(), s.cid, s.name, s.c, s.l, s.m, s.rule, s.speed, s.acc, s.correct, s.ms, s.flag || "", s.specs ? JSON.stringify(s.specs) : null, s.userId ?? null, s.daily || null, d, inp);
   if (s.flag) return { rank: null, dailyRank: null };
   const id = Number(info.lastInsertRowid);
-  const day = board(s.c, s.l, s.m, d, "day", s.cid, 1000, s.userId ?? null);
+  const day = board(s.c, s.l, s.m, d, "day", s.cid, 1000, s.userId ?? null, inp);
   const i = day.findIndex((r) => r.id === id);
   let dailyRank = null;
-  if (s.daily) { const k = dailyBoard(s.daily, s.c, s.cid, 1000, s.userId ?? null).findIndex((r) => r.id === id); dailyRank = k >= 0 ? k + 1 : null; }
+  if (s.daily) { const k = dailyBoard(s.daily, s.c, s.cid, 1000, s.userId ?? null, inp).findIndex((r) => r.id === id); dailyRank = k >= 0 ? k + 1 : null; }
   return { rank: i >= 0 ? i + 1 : null, dailyRank };
 }
 
@@ -286,7 +297,7 @@ const pct = (x) => (x == null ? "—" : Math.round(x * 100) + "%");
 const r1 = (x) => (x == null ? "—" : (Math.round(x * 10) / 10).toString());
 const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${head.length}">還沒有資料</td></tr>`}</tbody></table>`;
 const dayExpr = "date((ts/1000) + 8*3600, 'unixepoch')";
-export const FLAG = { burst: "一次湧進很多字", "too-fast-keys": "按鍵間隔太短", "too-regular": "節奏太規律", "too-fast": "速度超過上限", mismatch: "前端成績和驗算不同" };
+export const FLAG = { burst: "一次湧進很多字", "too-fast-keys": "按鍵間隔太短", "too-regular": "節奏太規律", "too-fast": "速度超過上限", mismatch: "前端成績和驗算不同", "touch-too-fast": "觸控速度超過上限" };
 export const RULE = { block: "擋下", back: "要倒退修", free: "可以帶錯" };
 
 /** 統計（放在管理頁裡） */
@@ -342,8 +353,8 @@ export function renderStatsBody() {
 <div class="wrap">${table(["日期", "分享", "被打開", "接受挑戰", "挑戰者贏", "挑戰者輸"], shDaily.map((r) => [r.d, r.n, r.v, r.a, r.w, r.l]))}</div>
 <h2>打錯時的規則</h2><div class="wrap">${table(["規則", "局數", "正確率", "平均速度"], rules.map((r) => [RULE[r.rule] || esc(r.rule), r.n, pct(r.acc), r1(r.sp)]))}</div>
 <h2>裝置</h2><div class="wrap">${table(["裝置", "造訪"], dev.map((r) => [({ desktop: "電腦", tablet: "平板", mobile: "手機" })[r.device] || esc(r.device), r.n]))}</div>
-<h2>最近的排行榜成績</h2><div class="wrap">${table(["時間", "暱稱", "題庫", "長度", "模式", "難度", "規則", "速度", "正確率", "狀態"],
-    recent.map((r) => [tw(r.ts), esc(r.name), CAT_NAME[r.cat] || "", LEN_NAME[r.len] || "", (MODE_NAME[r.mode] || esc(r.mode)) + (r.daily ? "（每日挑戰）" : ""), diffName(r.diff), RULE[r.rule] || "", r1(r.speed), pct(r.acc),
+<h2>最近的排行榜成績</h2><p class="n">📱＝觸控（手機、平板的螢幕鍵盤），排行榜和實體鍵盤分開。</p><div class="wrap">${table(["時間", "暱稱", "題庫", "長度", "模式", "難度", "規則", "速度", "正確率", "狀態"],
+    recent.map((r) => [tw(r.ts), esc(r.name), CAT_NAME[r.cat] || "", LEN_NAME[r.len] || "", (MODE_NAME[r.mode] || esc(r.mode)) + (r.daily ? "（每日挑戰）" : "") + (r.input === "touch" ? " 📱" : ""), diffName(r.diff), RULE[r.rule] || "", r1(r.speed), pct(r.acc),
       r.flag ? "可疑：" + r.flag.split(",").map((f) => FLAG[f] || esc(f)).join("、") : "上榜"]))}</div>
 `;
 }
