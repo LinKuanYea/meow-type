@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-13",
+  "title": "世衛報告：富國政府為每個人花的醫療費，是最窮國家的 300 多倍",
+  "topic": "全球健康",
+  "paras": [
+    "A new report from the World Health Organization (WHO) shows a huge gap in health spending around the world. In 2024, governments in rich countries spent about 2,814 US dollars on health for each person. In the poorest countries, the amount was only about 9 dollars. That means rich countries spent more than 300 times as much.",
+    "Since 2010, rich countries have added about 650 dollars per person, but spending in poor countries has hardly changed. As a result, families in poor countries pay almost half of their medical bills by themselves. Many of these governments also spend more on interest for their debts than on health. The WHO says leaders must choose to make health a priority."
+  ],
+  "vocab": [
+    {
+      "w": "gap",
+      "pos": "n.",
+      "zh": "差距",
+      "lv": 2,
+      "ex": "There is a big gap between my math score and my English score.",
+      "exZh": "我的數學成績和英文成績差距很大。"
+    },
+    {
+      "w": "government",
+      "pos": "n.",
+      "zh": "政府",
+      "lv": 1,
+      "ex": "The government built a new park near our school last year.",
+      "exZh": "政府去年在我們學校附近蓋了一座新公園。"
+    },
+    {
+      "w": "hardly",
+      "pos": "adv.",
+      "zh": "幾乎不；幾乎沒有",
+      "lv": 2,
+      "ex": "I was so tired after practice that I could hardly keep my eyes open.",
+      "exZh": "練習完我累到眼睛幾乎睜不開。"
+    },
+    {
+      "w": "medical bills",
+      "pos": "ph.",
+      "zh": "醫療費用",
+      "lv": 2,
+      "ex": "Insurance helped my family pay the medical bills after my brother broke his arm.",
+      "exZh": "我弟弟手臂骨折後，保險幫我們家付了醫藥費。"
+    },
+    {
+      "w": "interest",
+      "pos": "n.",
+      "zh": "利息",
+      "lv": 2,
+      "ex": "If you put money in the bank, you can earn a little interest each year.",
+      "exZh": "把錢存在銀行，每年可以賺一點利息。"
+    },
+    {
+      "w": "priority",
+      "pos": "n.",
+      "zh": "優先的事",
+      "lv": 3,
+      "ex": "During exam week, studying is my top priority, not video games.",
+      "exZh": "考試週的時候，讀書才是我最優先的事，不是電玩。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "About how much did governments in the poorest countries spend on health per person in 2024?",
+      "options": [
+        "About 2,814 dollars",
+        "About 9 dollars",
+        "About 650 dollars",
+        "About 300 dollars"
+      ],
+      "answer": 1,
+      "why": "第一段：最窮國家的政府每人醫療支出只有大約 9 美元。"
+    },
+    {
+      "q": "What does the WHO want leaders to do?",
+      "options": [
+        "Stop paying all of their debts",
+        "Move health money into other plans",
+        "Ask rich families to pay medical bills",
+        "Choose to make health a priority"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：世衛組織說，各國領導人必須選擇把健康列為優先。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "UN News",
+      "url": "https://news.un.org/en/story/2026/12/1168993"
+    },
+    {
+      "name": "Channel Africa",
+      "url": "https://www.channelafrica.co.za/channelafrica/news/who-warns-health-spending-gap-between-rich-poor-countries-exceeds-300-times/"
+    }
+  ]
+}

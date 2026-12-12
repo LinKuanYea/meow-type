@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-13",
+  "title": "沒有大腦也會規劃路線！黏菌解「旅行推銷員問題」的祕密藏在脈動裡",
+  "topic": "生物運算",
+  "paras": [
+    "A slime mold is a simple yellow organism with no brain, yet it can solve hard puzzles. Researchers at Howard University gave one a famous math challenge called the traveling salesperson problem. The goal is to find the shortest route that visits every city once. Even computers struggle with it when there are many cities.",
+    "In the lab, the slime mold spread its branches into lanes, and each lane stood for a choice in the route. Because it dislikes light, a computer shined light on some lanes to block bad choices. The team found that branches on the final route pulsed slowly, strongly and in step with each other. In 41 tests, this rhythm revealed the answer halfway through."
+  ],
+  "vocab": [
+    {
+      "w": "organism",
+      "pos": "n.",
+      "zh": "生物；有機體",
+      "lv": 3,
+      "ex": "In biology class, we looked at a tiny organism that lives in pond water.",
+      "exZh": "生物課上我們觀察了一種住在池塘水裡的微小生物。"
+    },
+    {
+      "w": "challenge",
+      "pos": "n.",
+      "zh": "挑戰；難題",
+      "lv": 2,
+      "ex": "Running five kilometers without stopping was a real challenge for me.",
+      "exZh": "不停下來跑完五公里對我來說真的是個挑戰。"
+    },
+    {
+      "w": "route",
+      "pos": "n.",
+      "zh": "路線",
+      "lv": 2,
+      "ex": "The bus changed its route because the main road was closed for repairs.",
+      "exZh": "因為主要道路封閉整修，公車改了路線。"
+    },
+    {
+      "w": "struggle",
+      "pos": "v.",
+      "zh": "吃力；難以應付",
+      "lv": 2,
+      "ex": "Many students struggle with math when they miss a few classes.",
+      "exZh": "很多學生缺了幾堂課之後，數學就學得很吃力。"
+    },
+    {
+      "w": "in step",
+      "pos": "ph.",
+      "zh": "步調一致；同步",
+      "lv": 2,
+      "ex": "The band members marched in step during the school parade.",
+      "exZh": "校慶遊行時，樂隊成員踏著一致的步伐前進。"
+    },
+    {
+      "w": "rhythm",
+      "pos": "n.",
+      "zh": "節奏；規律",
+      "lv": 2,
+      "ex": "We clapped to the rhythm of the song at the class party.",
+      "exZh": "班上派對時，我們跟著歌曲的節奏拍手。"
+    },
+    {
+      "w": "reveal",
+      "pos": "v.",
+      "zh": "揭露；顯示出",
+      "lv": 2,
+      "ex": "The teacher will reveal the test scores at the end of class.",
+      "exZh": "老師會在下課前公布考試成績。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is the goal of the traveling salesperson problem?",
+      "options": [
+        "To find the city with the most people",
+        "To find the fastest way to sell a product",
+        "To find the shortest route that visits every city once",
+        "To find the best place to build a new road"
+      ],
+      "answer": 2,
+      "why": "第一段：這個問題的目標是找出每個城市都只經過一次的最短路線。"
+    },
+    {
+      "q": "What helped the scientists know the answer early?",
+      "options": [
+        "The way the branches on the route pulsed",
+        "The color of the slime mold changed",
+        "The computer guessed the answer first",
+        "The slime mold stopped growing"
+      ],
+      "answer": 0,
+      "why": "第二段：在最終路線上的分支會緩慢、強烈而且同步地脈動，41 次實驗中，這個節奏在進行到一半時就透露了答案。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EurekAlert! (Howard University news release)",
+      "url": "https://www.eurekalert.org/news-releases/1154738"
+    },
+    {
+      "name": "Science Advances",
+      "url": "https://www.science.org/doi/10.1126/sciadv.aeh5542"
+    }
+  ]
+}
