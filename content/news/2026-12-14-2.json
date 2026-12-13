@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-14",
+  "title": "少了牠們，森林長不回來？研究：瀕危的吃果實鳥類是熱帶森林復原的關鍵",
+  "topic": "森林生態",
+  "paras": [
+    "In tropical forests, almost 90 percent of woody plants depend on animals, especially birds, to spread their seeds. A bird eats a fruit, flies away and drops the seed somewhere new, where a young tree may grow. A team led by the National University of Singapore studied 2,463 kinds of fruit-eating birds around the world.",
+    "Using computer models, the researchers imagined what would happen if threatened species disappeared. Large birds such as hornbills can swallow big fruits that smaller birds cannot. When they are gone, no other bird can do their job. Many of these birds live where forests most need to recover after logging or farming, so protecting them really matters."
+  ],
+  "vocab": [
+    {
+      "w": "tropical",
+      "pos": "adj.",
+      "zh": "熱帶的",
+      "lv": 2,
+      "ex": "We bought some tropical fruit, like mangoes and pineapples, at the night market.",
+      "exZh": "我們在夜市買了芒果、鳳梨等熱帶水果。"
+    },
+    {
+      "w": "depend on",
+      "pos": "ph.",
+      "zh": "依靠；依賴",
+      "lv": 2,
+      "ex": "Many students depend on the school bus to get home every day.",
+      "exZh": "很多學生每天都靠校車回家。"
+    },
+    {
+      "w": "threatened",
+      "pos": "adj.",
+      "zh": "受威脅的；瀕危的",
+      "lv": 2,
+      "ex": "Our biology teacher showed us photos of threatened animals in Taiwan.",
+      "exZh": "生物老師給我們看了台灣瀕危動物的照片。"
+    },
+    {
+      "w": "swallow",
+      "pos": "v.",
+      "zh": "吞下",
+      "lv": 2,
+      "ex": "Chew your food well before you swallow it.",
+      "exZh": "食物要嚼爛再吞下去。"
+    },
+    {
+      "w": "recover",
+      "pos": "v.",
+      "zh": "恢復；復原",
+      "lv": 2,
+      "ex": "It took my knee two weeks to recover after I fell in gym class.",
+      "exZh": "我在體育課跌倒後，膝蓋花了兩週才復原。"
+    },
+    {
+      "w": "logging",
+      "pos": "n.",
+      "zh": "伐木",
+      "lv": 3,
+      "ex": "The hill looked empty because of logging, so our club planted new trees there.",
+      "exZh": "那座山丘因為伐木變得光禿禿的，所以我們社團去那裡種了新樹。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How do birds help new trees grow?",
+      "options": [
+        "They dig holes for young trees",
+        "They drop seeds in new places",
+        "They keep insects away from trees",
+        "They bring water to dry forests"
+      ],
+      "answer": 1,
+      "why": "第一段：鳥吃了果實飛走後，把種子帶到新的地方，小樹就可能在那裡長出來。"
+    },
+    {
+      "q": "What makes large birds like hornbills special?",
+      "options": [
+        "They can fly much farther",
+        "They eat only small fruits",
+        "They can swallow big fruits",
+        "They live only on farms"
+      ],
+      "answer": 2,
+      "why": "第二段：犀鳥這類大型鳥能吞下小型鳥吞不下的大果實，牠們消失了就沒有別的鳥能取代。"
+    },
+    {
+      "q": "How many kinds of fruit-eating birds did the team study?",
+      "options": [
+        "2,463",
+        "90",
+        "246",
+        "24,630"
+      ],
+      "answer": 0,
+      "why": "第一段：研究團隊分析了全世界 2,463 種吃果實的鳥。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EurekAlert! (National University of Singapore news release)",
+      "url": "https://www.eurekalert.org/news-releases/1155596"
+    },
+    {
+      "name": "Nature Communications",
+      "url": "https://doi.org/10.1038/s41467-026-79697-x"
+    }
+  ]
+}

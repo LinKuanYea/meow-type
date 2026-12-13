@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-14",
+  "title": "生病少練兩個月也能贏！義大利名將戈賈拿下滑雪世界盃首場女子超級大曲道",
+  "topic": "滑雪",
+  "paras": [
+    "Italian skier Sofia Goggia won the first women's super-G race of the World Cup season on December 13. The race took place on the famous Birds of Prey course in Beaver Creek, Colorado, in the United States. Super-G is a fast race in which skiers speed down a mountain and turn around a series of gates.",
+    "Goggia finished just 0.15 seconds ahead of her teammate Marta Bassino, and Ariane Raedler of Austria came third. Because of illness, Goggia had missed two months of training and had only a few good days on skis before the race. American AJ Hurt started 50th but finished fourth, and star Mikaela Shiffrin placed in the top ten."
+  ],
+  "vocab": [
+    {
+      "w": "series",
+      "pos": "n.",
+      "zh": "一連串；一系列",
+      "lv": 2,
+      "ex": "Our team won a series of games and reached the school final.",
+      "exZh": "我們隊連贏了好幾場比賽，打進校內決賽。"
+    },
+    {
+      "w": "gates",
+      "pos": "n.",
+      "zh": "（滑雪比賽的）旗門",
+      "lv": 2,
+      "ex": "In a ski race on TV, I watched the skiers turn quickly around the red and blue gates.",
+      "exZh": "我在電視上看滑雪比賽，選手們很快地繞過紅色和藍色的旗門。"
+    },
+    {
+      "w": "ahead of",
+      "pos": "ph.",
+      "zh": "在……前面；領先",
+      "lv": 2,
+      "ex": "She finished the race two seconds ahead of everyone else in our class.",
+      "exZh": "她比班上其他人早兩秒跑完。"
+    },
+    {
+      "w": "teammate",
+      "pos": "n.",
+      "zh": "隊友",
+      "lv": 2,
+      "ex": "My teammate passed me the ball, and I scored the winning point.",
+      "exZh": "隊友把球傳給我，我得到致勝的一分。"
+    },
+    {
+      "w": "illness",
+      "pos": "n.",
+      "zh": "疾病；生病",
+      "lv": 2,
+      "ex": "Because of a long illness, Tom missed a month of school.",
+      "exZh": "因為生了一場久病，湯姆一個月沒來上學。"
+    },
+    {
+      "w": "placed",
+      "pos": "v.",
+      "zh": "名列；取得（名次）",
+      "lv": 2,
+      "ex": "Our class placed second in the singing contest this year.",
+      "exZh": "今年我們班在合唱比賽得到第二名。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How far behind Goggia did Marta Bassino finish?",
+      "options": [
+        "1.5 seconds",
+        "5 seconds",
+        "0.50 seconds",
+        "0.15 seconds"
+      ],
+      "answer": 3,
+      "why": "第二段：戈賈只比隊友巴西諾快 0.15 秒。"
+    },
+    {
+      "q": "Why did Goggia have little training before the race?",
+      "options": [
+        "She was busy with school",
+        "She had been ill",
+        "The snow had melted",
+        "She changed her team"
+      ],
+      "answer": 1,
+      "why": "第二段：她因為生病少練了兩個月，賽前只有幾天練得比較好。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "FIS",
+      "url": "https://www.fis-ski.com/alpine-skiing/news/2026-27/brilliant-goggia-wins-in-beaver-creek-after-wildest-super-g-of-her-life-"
+    },
+    {
+      "name": "ABC News (Associated Press)",
+      "url": "https://abcnews.com/Sports/wireStory/sofia-goggia-wins-season-opening-world-cup-super-138890396"
+    }
+  ]
+}

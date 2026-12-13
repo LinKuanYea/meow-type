@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-14",
+  "title": "拍下宇宙的「十年電影」：魯賓天文台在智利正式啟用",
+  "topic": "天文觀測",
+  "paras": [
+    "On December 11, a giant new observatory was officially opened on Cerro Pachon, a mountain in northern Chile. The Vera C. Rubin Observatory is run by two United States science agencies, and Chile's president joined the opening event. It is named after Vera Rubin, an American astronomer whose work gave early evidence for dark matter, an invisible kind of matter in space.",
+    "Its 8.4-meter telescope carries a camera with 3.2 billion pixels, the largest ever built for astronomy. Over ten years, it will photograph each part of the southern sky about 800 times. By comparing the pictures, scientists can spot exploding stars, moving asteroids and other changes. Some people call the project the first movie of the universe."
+  ],
+  "vocab": [
+    {
+      "w": "observatory",
+      "pos": "n.",
+      "zh": "天文台",
+      "lv": 3,
+      "ex": "Our class took a night trip to an observatory to look at the moon.",
+      "exZh": "我們班晚上去天文台參觀，看了月亮。"
+    },
+    {
+      "w": "agencies",
+      "pos": "n.",
+      "zh": "（政府）機構（agency 的複數）",
+      "lv": 2,
+      "ex": "Several government agencies worked together to keep the city clean.",
+      "exZh": "好幾個政府機構一起合作，讓城市保持乾淨。"
+    },
+    {
+      "w": "evidence",
+      "pos": "n.",
+      "zh": "證據",
+      "lv": 2,
+      "ex": "The muddy shoes by the door were evidence that my brother went outside.",
+      "exZh": "門邊沾滿泥巴的鞋子，證明我弟弟出去過。"
+    },
+    {
+      "w": "invisible",
+      "pos": "adj.",
+      "zh": "看不見的",
+      "lv": 2,
+      "ex": "The air around us is invisible, but we need it to live.",
+      "exZh": "我們周圍的空氣看不見，但我們需要它才能活。"
+    },
+    {
+      "w": "comparing",
+      "pos": "v.",
+      "zh": "比較（compare 的 -ing 形）",
+      "lv": 2,
+      "ex": "Comparing prices at different stores helps me save money on new shoes.",
+      "exZh": "比較不同店家的價格，幫我買新鞋時省了錢。"
+    },
+    {
+      "w": "spot",
+      "pos": "v.",
+      "zh": "發現；認出",
+      "lv": 2,
+      "ex": "I could spot my best friend in the crowd because of her red jacket.",
+      "exZh": "因為她穿紅外套，我在人群中一眼就認出我最好的朋友。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How many times will the observatory photograph each part of the southern sky?",
+      "options": [
+        "About 10 times",
+        "About 100 times",
+        "About 800 times",
+        "About 3,200 times"
+      ],
+      "answer": 2,
+      "why": "第二段：十年內會把南半球天空的每個區域拍大約 800 次。"
+    },
+    {
+      "q": "Why do scientists compare the pictures?",
+      "options": [
+        "To make the photos look brighter",
+        "To find changes like exploding stars",
+        "To measure the size of the mountain",
+        "To choose the best photo for a movie"
+      ],
+      "answer": 1,
+      "why": "第二段：比較不同時間的照片，就能找出爆炸的恆星、移動的小行星等變化。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "U.S. National Science Foundation",
+      "url": "https://www.nsf.gov/news/doe-nsf-mark-inauguration-vera-c-rubin-observatory-chile"
+    },
+    {
+      "name": "Pauta (Chile)",
+      "url": "https://www.pauta.cl/actualidad/2026/12/11/la-primera-pelicula-del-universo-tendra-a-chile-como-escenario-presidente-kast-inaugura-observatorio-rubin.html"
+    }
+  ]
+}
