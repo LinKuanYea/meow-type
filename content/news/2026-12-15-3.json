@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-15",
+  "title": "一千年前的「山寨名劍」？芬蘭研究：一把拼錯名字的維京劍，金屬成分也跟別人不一樣",
+  "topic": "考古科學",
+  "paras": [
+    "About a thousand years ago, during the Viking Age, the best swords in northern Europe carried the name Ulfberht on their blades. These expensive swords were probably made in the Rhineland, an area in today's Germany, and about 170 of them are known. Because they were so valuable, some people made cheaper copies.",
+    "Researchers at the University of Helsinki studied the chemicals in 14 Viking swords found in Finland. One sword, found in Poytya in southwest Finland, has the name spelled wrong. Its metal was also clearly different from the others, so it was probably a copy. Other results suggest that many swords used iron from the same region, so they did not all come from a few big workshops."
+  ],
+  "vocab": [
+    {
+      "w": "blades",
+      "pos": "n.",
+      "zh": "刀刃；刀身（blade 的複數）",
+      "lv": 2,
+      "ex": "Be careful, because the blades of these scissors are very sharp.",
+      "exZh": "小心，這把剪刀的刀刃很利。"
+    },
+    {
+      "w": "valuable",
+      "pos": "adj.",
+      "zh": "貴重的；有價值的",
+      "lv": 2,
+      "ex": "My grandfather's old watch is the most valuable thing in our house.",
+      "exZh": "爺爺的舊手錶是我們家最貴重的東西。"
+    },
+    {
+      "w": "copies",
+      "pos": "n.",
+      "zh": "仿製品；複本（copy 的複數）",
+      "lv": 1,
+      "ex": "The teacher made thirty copies of the worksheet for our class.",
+      "exZh": "老師為我們班印了三十份學習單。"
+    },
+    {
+      "w": "chemicals",
+      "pos": "n.",
+      "zh": "化學物質；化學成分",
+      "lv": 2,
+      "ex": "We wear gloves in the science lab when we use strong chemicals.",
+      "exZh": "在實驗室使用強烈的化學物質時，我們會戴手套。"
+    },
+    {
+      "w": "suggest",
+      "pos": "v.",
+      "zh": "顯示；暗示",
+      "lv": 2,
+      "ex": "The dark clouds suggest that it will rain before school ends.",
+      "exZh": "烏雲顯示放學前可能會下雨。"
+    },
+    {
+      "w": "region",
+      "pos": "n.",
+      "zh": "地區",
+      "lv": 2,
+      "ex": "This region of Taiwan is famous for its tea and mountains.",
+      "exZh": "台灣的這個地區以茶和山聞名。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why do the researchers think the Poytya sword was a copy?",
+      "options": [
+        "It was found far away from Germany",
+        "Its name was spelled wrong and its metal was different",
+        "It was much shorter than the other swords",
+        "It was made of gold instead of iron"
+      ],
+      "answer": 1,
+      "why": "第二段：這把劍上的名字拼錯了，金屬成分也跟其他劍明顯不同，所以可能是仿製品。"
+    },
+    {
+      "q": "How many swords from Finland did the researchers study?",
+      "options": [
+        "14",
+        "170",
+        "1,000",
+        "4"
+      ],
+      "answer": 0,
+      "why": "第二段：研究人員分析了芬蘭出土的 14 把維京劍；170 是已知的 Ulfberht 劍總數。"
+    },
+    {
+      "q": "What do the results suggest about where swords were made?",
+      "options": [
+        "Only one workshop made every sword",
+        "All swords came from Finland",
+        "They did not all come from a few big workshops",
+        "Swords were made only in the Rhineland"
+      ],
+      "answer": 2,
+      "why": "第二段最後一句：許多劍用的鐵來自同一地區，代表劍並不是都出自少數幾個大工坊。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "University of Helsinki",
+      "url": "https://www.helsinki.fi/en/news/culture/viking-age-knock-metal-analysis-points-copied-ulfberht-sword-finland"
+    },
+    {
+      "name": "Phys.org",
+      "url": "https://phys.org/news/2026-12-viking-age-knockoff-metal-analysis.html"
+    }
+  ]
+}
