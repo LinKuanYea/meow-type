@@ -1,7 +1,7 @@
 // 喵打冒險模式：地圖、戰鬥、結算、換裝
 import { analyze } from "/shared/analyze.js";
 import { analysisHTML } from "/report.js";
-import "/online.js";
+import { setDoing, nudge, onPick } from "/online.js";
 import { ISLANDS, LEVELS, starsOf, unlocked, STAR_RULE, FISH, learnItem, withSegs, mergeSums, etaMin, SEG_MAX } from "/shared/quest.js";
 import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
@@ -81,24 +81,28 @@ function renderMap() {
   $("#chapters").innerHTML = is.chapters.map((ch, ci) => {
     const need = ch.login && !ST.login;
     const doneN = ch.levels.filter((lv) => ST.stars[lv.id]).length;
-    if (ch.vocabLevel != null) return `<details class="chap"${ci === 0 ? " open" : ""}><summary><h3>${esc(ch.name)}（${ch.levels.length} 個單元，打過 ${doneN} 個）${need ? '<span class="lock">要登入</span>' : ""}</h3></summary><ol class="lvls">${ch.levels.map((lv) => {
+    const crowd = `<span class="crowd" data-crowd="${ch.id}" hidden></span>`;
+    // 關卡卡片：下面多一個「🏆 排行」（有人過關才出現，見 fillCrowd）
+    const card = (lv, inner, open) => `<li><div class="lvwrap"><button type="button" class="lvl${lv.big ? " big" : ""}${ST.stars[lv.id] ? " done" : ""}" data-lv="${lv.id}"${open ? "" : " disabled"}>${inner}<span class="lvc" data-lvc="${lv.id}"></span></button><button type="button" class="lvbtn" data-lvb="${lv.id}" hidden>🏆 這一關的排行</button></div></li>`;
+    if (ch.vocabLevel != null) return `<details class="chap" id="ch-${ch.id}"${ci === 0 ? " open" : ""}><summary><h3>${esc(ch.name)}（${ch.levels.length} 個單元，打過 ${doneN} 個）${need ? '<span class="lock">要登入</span>' : ""}${crowd}</h3></summary><ol class="lvls">${ch.levels.map((lv) => {
       const s = ST.stars[lv.id] || 0, open = !need;
-      return `<li><button type="button" class="lvl${lv.big ? " big" : ""}${s ? " done" : ""}" data-lv="${lv.id}"${open ? "" : " disabled"}><span class="lvn">Unit ${lv.index + 1}</span><span class="lvt">${esc(lv.name)}</span><span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}</button></li>`;
+      return card(lv, `<span class="lvn">Unit ${lv.index + 1}</span><span class="lvt">${esc(lv.name)}</span><span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}`, open);
     }).join("")}</ol></details>`;
-    return `<div class="chap"><h3>${esc(ch.name)}${need ? '<span class="lock">要登入</span>' : ""}</h3><ol class="lvls">${ch.levels.map((lv) => {
+    return `<div class="chap" id="ch-${ch.id}"><h3>${esc(ch.name)}${need ? '<span class="lock">要登入</span>' : ""}${crowd}</h3><ol class="lvls">${ch.levels.map((lv) => {
       const s = ST.stars[lv.id] || 0, open = !need && unlocked(lv, ST.stars);
-      return `<li><button type="button" class="lvl${lv.big ? " big" : ""}${s ? " done" : ""}" data-lv="${lv.id}"${open ? "" : " disabled"}>
-        <span class="lvn">${lv.chapter.split("-")[1]}-${lv.index + 1}</span><span class="lvt">${esc(lv.name)}</span>
-        <span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}${lv.drop ? `<span class="lvd">掉落：${esc(ITEM.get(lv.drop).name)}</span>` : ""}</button></li>`;
+      return card(lv, `<span class="lvn">${lv.chapter.split("-")[1]}-${lv.index + 1}</span><span class="lvt">${esc(lv.name)}</span>
+        <span class="lvs" aria-label="${s} 顆星">${open ? starsTxt(s) : "🔒"}</span>${open ? etaHTML(lv, leftChars(lv)) : ""}${lv.drop ? `<span class="lvd">掉落：${esc(ITEM.get(lv.drop).name)}</span>` : ""}`, open);
     }).join("")}</ol></div>`;
   }).join("");
   if (is.id === "en") renderVocabTop();
+  fillCrowd(); loadCrowd();
 }
 $("#islands").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   island = b.dataset.v; store.set("mt-adv-island", island); renderMap();
 });
 $("#chapters").addEventListener("click", (e) => {
+  const lb = e.target.closest("[data-lvb]"); if (lb) return openBoard({ type: "level", level: lb.dataset.lvb });
   const b = e.target.closest("[data-lv]"); if (b && !b.disabled) return play(LEVELS.get(b.dataset.lv));
   const nl = e.target.closest("[data-nlearn]"); if (nl) return showNewsLearn(nl.dataset.nlearn);
   const n = e.target.closest("[data-news]"); if (n) return playNews(n.dataset.news);
@@ -440,7 +444,7 @@ function play(lv, seg = segDone(lv)) {
   show("play");
   if (seg >= lv.segs.length) seg = 0;
   const texts = lv.segs[seg], nSeg = lv.segs.length;
-  R = { lv, seg, texts, rule: rule(), ty: null, part: 0, start: 0, ended: false, endT: 0, lastC: 0, pend: 0, combo: 0 };
+  R = { lv, seg, texts, rule: rule(), ty: null, lastKey: 0, part: 0, start: 0, ended: false, endT: 0, lastC: 0, pend: 0, combo: 0 };
   R.ty = new Typist(R.rule, (ty) => {
     if (R.part + 1 < texts.length) { R.part++; ty.setText(texts[R.part]); TB.build(); vocabPrompt(); return; }
     queueMicrotask(finish);
@@ -474,7 +478,8 @@ function frame() {
 function event(ev) {
   if (!R || R.ended) return;
   const t0 = now();
-  if (!R.start) R.start = t0;
+  if (!R.start) { R.start = t0; R.lastKey = t0; nudge(); } // 開始打：馬上告訴「大家正在打什麼」
+  R.lastKey = t0;
   ev[0] = Math.round(t0 - R.start); R.endT = ev[0];
   const r = R.ty.apply(ev);
   if (r.rejected) toast(matchMedia("(pointer: coarse)").matches ? "一次湧進太多字，已擋下：手機請關掉鍵盤的「預測文字／建議字」，一個一個字母打" : "一次湧進太多字，已擋下");
@@ -504,6 +509,7 @@ async function finish() {
   if (R.ended) return;
   const lv = R.lv;
   R.ended = true; R.endedAt = now(); $("#ta").blur(); $("#box").classList.add("end");
+  nudge(); CROWD = null; // 打完了＝閒置；地圖上的人數重新讀
   if (R.pend) battle.damage(now(), 0, R.pend, false);
   live(); TB.paint();
   let sum = summarize(R.ty, lv.lang, Math.max(1, R.endT));
@@ -590,6 +596,7 @@ function renderResult(lv, sum, out, prev) {
     ${CH && CH.level === lv.id && !out.error ? vsHTML(sum) : ""}
     ${!out.flagged && !out.error && out.events ? `<div class="chalbox" id="chal"><button type="button" id="bChal">⚔️ 挑戰朋友</button><span class="hint">產生這一關的連結，朋友打開就直接打同一關、跟你比。</span></div>` : ""}
     ${anlHTML(lv, lv.segs.length > 1 ? "打字分析（最後這一段）" : "打字分析")}
+    ${LEVELS.has(lv.id) ? '<div class="board lvbd" id="lvBoard"><p class="empty">這一關的排行載入中…</p></div>' : ""}
     ${L ? L.html : ""}${lv.vocab ? vocabResult(lv) : ""}${lv.custom && !lv.vocab ? '<div class="board" id="setBoard"><p class="empty">排行榜載入中…</p></div>' : ""}
     <div class="btns">${canNext ? '<button class="main" id="bNext" type="button">下一關</button>' : ""}<button${canNext ? "" : ' class="main"'} id="bAgain" type="button">再打一次</button><button id="bMap" type="button">回地圖</button></div></div>`;
   if (out.drops?.length) { const c = $("#dropCv").getContext("2d"); c.imageSmoothingEnabled = false; drawDressed(c, 8, 0, 9, 0, { ...ST.outfit, [ITEM.get(out.drops[0]).slot]: out.drops[0] }); }
@@ -602,6 +609,7 @@ function renderResult(lv, sum, out, prev) {
   if (lv.news) $("#bMap").textContent = "回新聞列表";
   if (lv.custom && !lv.vocab) { $("#bMap").textContent = "去冒險地圖"; showSetBoard(lv.custom.id); }
   if (canNext) $("#bNext").onclick = () => play(nx);
+  if (LEVELS.has(lv.id)) levelBoardBox($("#lvBoard"), lv.id, "all");
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 /** 英文島結算：這個單元的單字表（這次拼錯的標出來） */
@@ -702,6 +710,7 @@ async function startFromUrl() {
   }
   if (q.has("lv")) return openLevel(q.get("lv"));
   if (q.has("boss")) return openLevel("boss");
+  if (q.has("map")) return openMap(q.get("map"));
   return false;
 }
 function videoUI(lv, out) {
@@ -712,7 +721,7 @@ function videoUI(lv, out) {
   });
 }
 $("#restart0").onclick = () => { if (R) play(R.lv, 0); };
-$("#back").onclick = () => { R = null; cancelAnimationFrame(raf); renderMap(); };
+$("#back").onclick = () => { R = null; cancelAnimationFrame(raf); nudge(); renderMap(); };
 
 /* ---------- 換裝與圖鑑 ---------- */
 function bossOf(levelId) { if (String(levelId).startsWith("boss:")) return `世界 Boss「${BOSS.get(levelId.slice(5))?.name || ""}」`; const lv = LEVELS.get(levelId); return lv ? `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.boss.name}` : ""; }
@@ -810,7 +819,7 @@ addEventListener("resize", () => { if (R && !$("#play").hidden) TB.paint(); });
 (async () => {
   await loadMe();
   await loadState();
-  const fromUrl = /[?&](ch|lv|boss)\b/.test(location.search);
+  const fromUrl = /[?&](ch|lv|boss|map)\b/.test(location.search);
   if (SET_PATH) { await playSet(SET_PATH[1]); askLogin("（登入才會上這個題組的排行榜）"); }
   else if (fromUrl) { await startFromUrl(); history.replaceState(null, "", "/quest"); }
   else { renderMap(); askLogin("（沒登入只能玩第 1 章）"); }
@@ -818,3 +827,117 @@ addEventListener("resize", () => { if (R && !$("#play").hidden) TB.paint(); });
   window.__mtReady = true;
 })();
 onLogin(async () => { await loadState(); if (!$("#map").hidden) renderMap(); else if (!$("#closet").hidden) renderCloset(); else if (!$("#den").hidden) den(); if (ME.user) toast("登入了！進度和小魚乾會存在你的帳號"); });
+
+/* ---------- 大家正在打什麼（client/online.js） ---------- */
+// 正在打（開始打了、還沒打完、60 秒內有按鍵）才回報；地圖、結算畫面都算閒置
+setDoing(() => (R && R.start && !R.ended && now() - R.lastKey < 60000 ? (R.lv.world ? { kind: "boss" } : { kind: "quest", level: R.lv.id }) : null));
+/** 打開某一章（或每日新聞、英文島）的地圖，捲到那一章 */
+function openMap(id) {
+  if (R && !R.ended && R.start && !confirm("要離開這一關嗎？")) return;
+  R = null; cancelAnimationFrame(raf);
+  const ch = ISLANDS.flatMap((is) => is.chapters.map((c) => ({ is, c }))).find((x) => x.c.id === id);
+  island = id === "news" ? "news" : ch ? ch.is.id : ISLANDS.some((is) => is.id === id) ? id : island;
+  store.set("mt-adv-island", island);
+  renderMap();
+  const el = ch && document.getElementById("ch-" + id);
+  if (el) {
+    if (el.tagName === "DETAILS") el.open = true;
+    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+}
+onPick((g) => {
+  const m = /^\/quest\?map=(.+)$/.exec(g.go || "");
+  if (m) { openMap(decodeURIComponent(m[1])); return true; }
+  if (g.kind === "boss") { if (R && !R.ended && R.start && !confirm("要離開這一關嗎？")) return true; R = null; cancelAnimationFrame(raf); island = "boss"; renderMap(); return true; }
+  return false;
+});
+
+/* ---------- 地圖上的人數：每章「🐾 N 人在這裡」、每關「M 人過關」（伺服器快取 1 分鐘） ---------- */
+let CROWD = null, crowdAt = 0, crowdLoading = false;
+async function loadCrowd() {
+  if (!online || crowdLoading || (CROWD && Date.now() - crowdAt < 60000)) return;
+  crowdLoading = true;
+  const r = await api("/api/quest/crowd");
+  crowdLoading = false;
+  if (r.error) return;
+  CROWD = r; crowdAt = Date.now();
+  fillCrowd();
+}
+function fillCrowd() {
+  if (!CROWD) return;
+  document.querySelectorAll("[data-crowd]").forEach((el) => { const n = CROWD.chapters[el.dataset.crowd] || 0; el.hidden = !n; el.textContent = n ? `🐾 ${n} 人在這裡` : ""; el.title = "最遠進度停在這一章的登入玩家"; });
+  document.querySelectorAll("[data-lvc]").forEach((el) => {
+    const n = CROWD.levels[el.dataset.lvc] || 0, k = CROWD.mine?.[el.dataset.lvc];
+    el.innerHTML = n ? `${n} 人過關${k ? `・<b>我第 ${k} 名</b>` : ""}` : "";
+  });
+  document.querySelectorAll("[data-lvb]").forEach((b) => { b.hidden = !CROWD.levels[b.dataset.lvb]; });
+}
+
+/* ---------- 冒險模式排行榜：進度榜（星星數）、成績榜（每一關） ---------- */
+const QB = { type: "progress", island: "all", p: "week", level: "" };
+const ISL = ISLANDS.filter((is) => is.open);
+const lvLabel = (lv) => (lv.vocab ? `Unit ${lv.index + 1} ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`);
+const boardRule = (b) => (b.type === "progress"
+  ? (b.p === "week" ? "本週（台灣時間週一 00:00 起）新拿到的星星數；同分時先拿到的排前面。每週一重新開始，新同學也有機會上榜！" : "到現在的總星星數；同分時先達到的排前面。")
+  : (b.by === "acc" ? "每人最好的一次。單字關卡的星星看拼得對不對，所以先比正確率、再比速度（正確率 90% 以上才算）。" : "每人最好的一次，比速度（正確率 90% 以上、節奏正常才算）。"));
+function boardTableHTML(b, short = false) {
+  const unit = b.type === "level" ? unitTxt(LEVELS.get(b.level)) : "";
+  const rows = short ? b.rows.slice(0, 5) : b.rows;
+  const me = b.me ? (rows.some((r) => r.me) && !short ? "" : `<p class="qbme">你是第 ${b.me.rank} 名（共 ${b.total} 人）${b.type === "progress" ? `・${b.me.stars} 顆星` : `・${Math.round(b.me.speed)} ${unit}・${Math.round(b.me.acc * 100)}%`}</p>`)
+    : `<p class="qbme">${ST.login ? (b.type === "progress" ? (b.p === "week" ? "你這週還沒拿到新的星星。" : "你還沒有星星。") : "你還沒上這一關的榜（正確率 90% 以上過關就會上榜）。") : `<button type="button" class="link dologin">用 Google 登入</button>的人才會上榜。`}</p>`;
+  if (!rows.length) return `<p class="empty">${b.p === "week" ? "這週還沒有人上榜，搶第一！" : "還沒有人上榜。"}</p>${me}`;
+  return `<table class="lb"><thead><tr><th>名次</th><th>暱稱</th>${b.type === "progress" ? '<th class="n">星星</th>' : `<th class="n">速度（${unit}）</th><th class="n">正確率</th>`}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.me ? "me" : ""}"><td class="rk">${r.rank}</td><td>${esc(r.name)}${r.me ? "（你）" : ""}</td>${b.type === "progress" ? `<td class="n">★ ${r.stars}</td>` : `<td class="n">${Math.round(r.speed)}</td><td class="n">${Math.round(r.acc * 100)}%</td>`}</tr>`).join("")}</tbody></table>${me}`;
+}
+/** 結算畫面：這一關的排行（前 5 名＋我的名次） */
+async function levelBoardBox(el, level, p) {
+  if (!el) return;
+  const b = online ? await api(`/api/quest/board?type=level&level=${encodeURIComponent(level)}&p=${p}`) : { error: "要連上伺服器" };
+  if (!el.isConnected) return;
+  if (b.error) { el.innerHTML = `<p class="empty">${esc(b.error)}</p>`; return; }
+  el.innerHTML = `<h4>🏆 這一關的排行</h4><div class="seg" role="group" aria-label="時間範圍">${[["week", "本週"], ["all", "全部"]].map(([v, t]) => `<button type="button" data-p="${v}" aria-pressed="${p === v}">${t}</button>`).join("")}</div>
+    ${boardTableHTML(b, true)}<p class="qbrule">${boardRule(b)}</p><button type="button" class="lvbtn" id="lvBoardAll">看完整排行</button>`;
+  el.querySelectorAll("[data-p]").forEach((x) => x.addEventListener("click", () => levelBoardBox(el, level, x.dataset.p)));
+  el.querySelector("#lvBoardAll").onclick = () => openBoard({ type: "level", level, p });
+}
+/** 🏆 排行榜（可切換進度／成績、島、本週／全部） */
+function openBoard(opt = {}) {
+  Object.assign(QB, opt);
+  if (QB.type === "level") { const lv = LEVELS.get(QB.level); if (lv) QB.island = lv.island; }
+  if (QB.type === "level" && !LEVELS.has(QB.level)) { const is = ISL.find((x) => x.id === QB.island) || ISL[0]; QB.island = is.id; QB.level = is.chapters[0].levels[0].id; }
+  document.querySelector("#qbOv")?.remove();
+  const ov = document.createElement("div");
+  ov.className = "ov"; ov.id = "qbOv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "冒險模式排行榜");
+  ov.innerHTML = `<div class="panel qbpanel"><h2>🏆 冒險模式排行榜</h2><div id="qbCtl"></div><div id="qbBody"><p class="empty">載入中…</p></div><div class="btns"><button type="button" id="qbClose">關閉</button></div></div>`;
+  document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); $("#goBoard")?.focus(); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
+  ov.querySelector("#qbClose").onclick = close;
+  ov.querySelector("#qbCtl").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-k]"); if (!b) return;
+    QB[b.dataset.k] = b.dataset.v;
+    if (b.dataset.k === "island" && QB.type === "level") { const is = ISL.find((x) => x.id === QB.island) || ISL[0]; if (LEVELS.get(QB.level)?.island !== is.id) QB.level = is.chapters[0].levels[0].id; }
+    if (b.dataset.k === "type" && QB.type === "level") { if (QB.island === "all") QB.island = ISL[0].id; if (LEVELS.get(QB.level)?.island !== QB.island) QB.level = (ISL.find((x) => x.id === QB.island) || ISL[0]).chapters[0].levels[0].id; }
+    drawBoard();
+  });
+  ov.querySelector("#qbCtl").addEventListener("change", (e) => { if (e.target.id === "qbLevel") { QB.level = e.target.value; drawBoard(); } });
+  drawBoard();
+  ov.querySelector("#qbCtl button[aria-pressed=true]")?.focus();
+}
+async function drawBoard() {
+  const ctl = $("#qbCtl"); if (!ctl) return;
+  const seg = (k, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${QB[k] === v}">${t}</button>`).join("")}</div>`;
+  const isl = QB.type === "level" ? ISL : [{ id: "all", name: "全部島" }, ...ISL];
+  const is = ISL.find((x) => x.id === QB.island);
+  ctl.innerHTML = `<div class="qbrow">${seg("type", [["progress", "進度榜（星星）"], ["level", "成績榜（每一關）"]], "排行榜種類")}${seg("p", [["week", "本週"], ["all", "全部"]], "時間範圍")}</div>
+    <div class="qbrow">${seg("island", isl.map((x) => [x.id, x.name]), "島")}</div>
+    ${QB.type === "level" && is ? `<div class="qbrow"><label for="qbLevel" class="sr">關卡</label><select id="qbLevel">${is.chapters.map((ch) => `<optgroup label="${esc(ch.name)}">${ch.levels.map((lv) => `<option value="${lv.id}"${lv.id === QB.level ? " selected" : ""}>${esc(lvLabel(lv))}</option>`).join("")}</optgroup>`).join("")}</select></div>` : ""}`;
+  const want = JSON.stringify(QB);
+  const url = QB.type === "level" ? `/api/quest/board?type=level&level=${encodeURIComponent(QB.level)}&p=${QB.p}` : `/api/quest/board?type=progress&island=${QB.island}&p=${QB.p}`;
+  const b = online ? await api(url) : { error: "要連上伺服器" };
+  if (!$("#qbBody") || JSON.stringify(QB) !== want) return;
+  $("#qbBody").innerHTML = b.error ? `<p class="empty">${esc(b.error)}</p>` : boardTableHTML(b) + `<p class="qbrule">${boardRule(b)}${ST.login ? "" : "要登入才會上榜。"}暱稱被標記不雅的不會顯示出來。</p>`;
+}
+$("#goBoard").onclick = () => openBoard();

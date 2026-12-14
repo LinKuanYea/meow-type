@@ -1,5 +1,5 @@
 // 喵打：前端
-import "/online.js";
+import { setDoing, nudge, sendNow, onPick, groupOf } from "/online.js";
 import { CAT_NAME, LEN_NAME, CODE_UNITS, randomSpec, textOf, setNewsSource, newsKeysOf, DIFF_NAME, isDiff, diffsOf, effDiff, levelOf, levelOfSpecs, unitDiff } from "/shared/bank.js";
 import { learnCard } from "/learn.js";
 import { ME, loadMe, onLogin, loginHint, nickField, bannedNote, askLogin } from "/account.js";
@@ -161,7 +161,7 @@ function newRun(text, drill, spec) {
   const diff = drill ? null : levelOf(spec) || DF;
   // 今日挑戰：題目要跟今天的挑戰題一樣（換一題、弱點練習就不是挑戰了）
   if (daily && !(spec && sameSpec(spec, daily.spec) && S.mode === "full")) daily = null;
-  R = { ty: null, touch: false, specs: spec ? [spec] : [], spec0: spec, diff, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(diff), null), rival: drill ? null : rival, daily };
+  R = { rid: Math.random().toString(36).slice(2, 12).padEnd(10, "0"), lastKey: 0, ty: null, touch: false, specs: spec ? [spec] : [], spec0: spec, diff, start: 0, ended: false, endT: 0, pastes: 0, ime: 0, drill: !!drill, text0: text, pb: drill ? null : store.get(pbKey(diff), null), rival: drill ? null : rival, daily };
   // 灰貓：挑戰對手的速度，沒有的話用這台電腦的最佳紀錄。速度換算成每分鐘打對幾個字元（WPM × 5）
   // 從分享連結挑戰：1 分鐘模式照對方的題目順序出
   R.queue = R.rival?.specs && spec && JSON.stringify(spec) === JSON.stringify(R.rival.specs[0]) ? R.rival.specs.slice(1).map((x) => ({ ...x })) : [];
@@ -176,6 +176,7 @@ function newRun(text, drill, spec) {
   const cjk = isCode() && /[\u3000-\u9fff\uff00-\uffef]/.test(text);
   $("#hint").textContent = (isCode() ? "Tab 縮排（補到 4 的倍數）・" : "") + "Esc 重來同一題・不能貼上" + (S.cat === "zh" ? "・用注音或其他中文輸入法打" : "") + (cjk ? "・字串裡的中文要切回中文輸入法，打完再切回英數" : "");
   ta.value = ""; ta.focus({ preventScroll: true });
+  nudge(); // 換了一局：上一局（如果正在打）不算了
 }
 const TB = TypeBox({ box, txt, ta, comp }, {
   ty: () => R && R.ty, active: () => !!R && !R.ended, started: () => !!R && !!R.start,
@@ -194,7 +195,8 @@ function now() { return performance.now(); }
 function event(ev) {
   if (!R || R.ended) return;
   const t0 = now();
-  if (!R.start) { R.start = t0; post("/api/start", { sid: SID }); loop(); }
+  if (!R.start) { R.start = t0; post("/api/start", { sid: SID }); loop(); R.lastKey = t0; nudge(); }
+  R.lastKey = t0;
   if (timed() && t0 - R.start >= LIMIT()) { finish(LIMIT()); return; }
   ev[0] = Math.round(t0 - R.start);
   R.endT = ev[0];
@@ -257,6 +259,7 @@ function finish(ms) {
   R.ended = true; R.ms = ms; cancelAnimationFrame(raf); ta.blur(); box.classList.add("end");
   const IN = inputOf(R); lastInput = IN; binp = null; dinp = null;
   post("/api/end", { sid: SID });
+  { const d = doingOf(R); if (d?.kind === "practice") sendNow({ ...d, n: R.ty.totalCorrect(), ms: Math.round(ms), done: true }); else nudge(); } // 打完：告訴伺服器最後的速度，之後算閒置
   setCat(me, 0, 0); setCat(gh, 1, 0); updLive(); paint();
   const A = analyze(R.ty, S.cat, ms), sp = speedOf(S.cat, A.correct, ms), cpm = A.correct / (ms / 60000 || 1);
   let isPB = false;
@@ -273,7 +276,7 @@ function finish(ms) {
   const TR = tierResult(A);
   $("#res").innerHTML = `<div class="res">
    <h2>${R.drill ? "弱點練習結果" : DY ? "📅 今日挑戰的成績" : "這次的成績"}${IN === "touch" ? ' <span class="inb" title="用觸控螢幕打的，排在觸控排行榜">📱 觸控</span>' : ""} ${isPB ? '<span class="pb">新紀錄</span>' : ""}</h2>
-   ${R.rival ? `<p class="vs ${sp > R.rival.speed ? "win" : ""}">${sp > R.rival.speed ? `${R.rival.me ? "你超越了自己的紀錄" : `你贏了 ${esc(R.rival.name)}`}！（${Math.round(sp)} 比 ${Math.round(R.rival.speed)}）`
+   ${R.rival?.live ? `<p class="vs${sp > R.rival.speed && R.rival.speed > 0 ? " win" : ""}" id="liveVs" aria-live="polite">${liveVsText(sp)}</p>` : R.rival ? `<p class="vs ${sp > R.rival.speed ? "win" : ""}">${sp > R.rival.speed ? `${R.rival.me ? "你超越了自己的紀錄" : `你贏了 ${esc(R.rival.name)}`}！（${Math.round(sp)} 比 ${Math.round(R.rival.speed)}）`
       : `還差 ${Math.max(1, Math.ceil(R.rival.speed - sp))} ${unitOf(S.cat)} 就追上${R.rival.me ? "自己的紀錄" : ` ${esc(R.rival.name)}`}，再試一次！`}</p>` : ""}
    <div class="big"><div><small>速度（${unitOf(S.cat)}）</small><strong>${Math.round(sp)}</strong></div>
     <div class="s"><small>正確率</small><strong>${Math.round(A.acc * 100)}%</strong></div>
@@ -295,6 +298,7 @@ function finish(ms) {
    <div class="btns"><button class="main" id="bAgain" type="button">同一題再一次</button><button id="bNew" type="button">換一題</button>${A.E.length ? '<button id="bDrill" type="button">針對弱點練習</button>' : ""}</div></div>`;
   $("#res").hidden = false;
   const won = R.rival && sp > R.rival.speed;
+  if (R.rival?.live) { R.rival.mine = sp; livePoll(); }
   if (R.rival?.share && !R.rival.reported) { R.rival.reported = true; post(`/api/share/${R.rival.share}/${won ? "win" : "lose"}`, {}); }
   if ($("#bVid")) {
     const vd = { c: S.cat, l: S.len, m: S.mode, d: RD, rule: S.rule, specs: R.specs.slice(), events: R.ty.events.slice() };
@@ -568,9 +572,86 @@ function rivalBar() {
   const bar = $("#rival");
   if (!rival) { bar.hidden = true; return; }
   bar.hidden = false;
+  if (rival.live) { bar.querySelector("span").textContent = `👥 跟另一位同學打同一題：他${rival.done ? "打完是" : rival.gone ? "離開前是" : "目前"} ${Math.round(rival.speed)} ${unitOf(rival.c)}・${setName(rival.c, rival.l, rival.m, rival.d)}（灰貓）`; return; }
   bar.querySelector("span").textContent = `${rival.me ? "挑戰自己的紀錄" : `挑戰 ${rival.name}`}：${Math.round(rival.speed)} ${unitOf(rival.c)}・${setName(rival.c, rival.l, rival.m, rival.d)}`;
 }
 $("#rivalOff").addEventListener("click", () => { rival = null; newRun(); });
+
+/* ---------- 大家正在打什麼（client/online.js）：回報自己在打什麼、點一組加入 ---------- */
+// 正在打（開始打了、還沒打完、60 秒內有按鍵）才回報；選單、結算畫面都算閒置。弱點練習沒有難度，不回報。
+const doingOf = (run) => {
+  if (!run || !run.start || run.drill) return null;
+  if (run.daily) return { kind: "daily" };
+  return { kind: "practice", c: S.cat, l: S.len, m: S.mode, d: run.diff, i: inputOf(run), spec: run.spec0, run: run.rid, n: run.ty.totalCorrect(), ms: Math.round((run.ended ? run.ms : now() - run.start) || 0) };
+};
+setDoing(() => (R && R.start && !R.ended && now() - R.lastKey < 60000 ? doingOf(R) : null));
+/** 加入一組一般練習：有人正在打某一題就打同一題（灰貓＝他的即時速度），沒有就用同樣的設定隨機出題 */
+async function joinGroup(g) {
+  const sm = g.same;
+  Object.assign(S, { cat: g.c, len: g.l, mode: sm ? sm.m : g.m || "full", unit: "", diff: g.d });
+  store.set("mt-settings", S); syncSeg(); syncUnit();
+  rival = null; daily = null;
+  if (!(await start(sm ? sourcesForSpecs([sm.spec]) : undefined))) return;
+  if (sm && textOf(sm.spec) && levelOfSpecs([sm.spec]) === DF) {
+    rival = { name: "另一位同學", speed: sm.speed || 0, c: g.c, l: g.l, m: sm.m, d: DF, specs: [sm.spec], live: sm.token, done: false, gone: false };
+    newRun(null, false, { ...sm.spec });
+    toast("跟另一位同學打同一題！灰貓是他的速度");
+    livePoll();
+  } else toast(`現在沒有人正在打同一題，先用「${setName(S.cat, S.len, S.mode, DF)}」出一題`);
+  loadBoard();
+  if (TB.touch()) TB.engage();
+  else scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+/** 結算畫面：跟另一位同學比（他還在打就用目前的速度，打完再更新） */
+function liveVsText(mine) {
+  const rv = R?.rival || rival; if (!rv) return "";
+  const u = unitOf(rv.c), a = Math.round(mine), b = Math.round(rv.speed);
+  if (!(rv.speed > 0)) return `另一位同學還沒開始打，他打完會在這裡更新。（你 ${a} ${u}）`;
+  const st = rv.done ? "" : rv.gone ? "（他沒打完就離開了，用他離開前的速度比）" : "（他還在打，這是他目前的速度，打完會更新）";
+  return (a > b ? `你比另一位同學快！` : a === b ? "你跟另一位同學一樣快！" : `另一位同學比你快 ${b - a} ${u}。`) + `（你 ${a}，他 ${b} ${u}）${st}`;
+}
+/** 每 5 秒問一次那一局的速度：更新灰貓、上面的提示列、結算的比較；他打完或離開、或 3 分鐘後停 */
+let liveT = 0;
+function livePoll() {
+  clearTimeout(liveT);
+  const rv = rival; if (!rv?.live || rv.done || rv.gone) return;
+  rv.until ||= Date.now() + 10 * 60000;
+  liveT = setTimeout(async () => {
+    if (rival !== rv || Date.now() > rv.until) return;
+    if (R?.ended && !rv.mine) return; // 結算了但不是這一局（換題等）
+    try {
+      const r = await fetch("/api/online/run?t=" + encodeURIComponent(rv.live), { cache: "no-store" });
+      if (r.ok) {
+        const x = await r.json();
+        if (x.speed > 0) rv.speed = x.speed;
+        rv.done = !!x.done; rv.gone = !!x.gone;
+      } else rv.gone = true;
+    } catch {}
+    if (R?.rival === rv && R.ghost && !R.ended) R.ghost.cpm = rv.c === "zh" ? rv.speed : rv.speed * 5;
+    if (R?.rival === rv) { gh.style.display = rv.speed > 0 ? "" : "none"; if (!R.ghost && rv.speed > 0) R.ghost = { cpm: rv.c === "zh" ? rv.speed : rv.speed * 5 }; }
+    rivalBar();
+    const el = $("#liveVs");
+    if (el && rv.mine != null) { el.textContent = liveVsText(rv.mine); el.classList.toggle("win", rv.speed > 0 && rv.mine > rv.speed); }
+    livePoll();
+  }, 5000);
+}
+// 面板上點一組：一般練習在這一頁直接開；今日挑戰直接開始；其他的換頁
+onPick((g) => {
+  if (g.kind === "practice") { joinGroup(g); return true; }
+  if (g.kind === "daily" && DS?.spec) { startDaily(); return true; }
+  return false;
+});
+/** 從別的頁面點進來：/?join=分組、/?daily=1 */
+async function joinFromUrl() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("join") && !q.has("daily")) return;
+  history.replaceState(null, "", "/");
+  if (q.has("daily")) { await loadDaily(); return startDaily(); }
+  const key = q.get("join"), m = /^p:(cpp|py|en|zh):(word|sent|para):(easy|hard)$/.exec(key || "");
+  if (!m) return;
+  const g = await groupOf(key);
+  joinGroup(g || { kind: "practice", c: m[1], l: m[2], d: m[3], m: S.mode });
+}
 
 /* ---------- 輸入事件 ---------- */
 let tt;
@@ -680,4 +761,5 @@ onLogin(async () => {
   if (ME.user) toast("登入了！之後的練習會記在「我的紀錄」");
 });
 if (consent === null && online) showConsent(); else { visit(); openChallenge(); }
+joinFromUrl();
 window.__mtReady = true;

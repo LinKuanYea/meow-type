@@ -397,7 +397,41 @@ code,pre,.ln code{font-variant-ligatures:none;font-feature-settings:"liga" 0,"ca
 #vgo{margin:18px 0}
 #vgo a{display:inline-block;padding:12px 22px;border-radius:12px;background:var(--gin);color:#fff;font-weight:700;text-decoration:none}
 .chbar{margin:6px 0 10px;padding:8px 14px;border-radius:10px;background:light-dark(#fff1dc,#4a3520);border:2px solid var(--gin);font-weight:700}
-.online{margin:4px 0 0;font-size:14px;color:var(--grass);font-weight:700}
+.online{margin:4px 0 0;font-size:14px;color:var(--grass);font-weight:700;position:relative}
+/* 線上人數＋大家正在打什麼（client/online.js） */
+.online .onl-btn{font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:2px 12px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--grass);cursor:pointer;display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 6px;text-align:left}
+.online .onl-btn:hover,.online .onl-btn[aria-expanded=true]{border-color:var(--grass)}
+.onl-p{color:var(--ink)}
+.onl-more{color:var(--todo);font-weight:400;font-size:13px}
+.onl-panel{position:absolute;z-index:30;left:0;top:calc(100% + 6px);width:min(420px,calc(100vw - 28px));background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px #0003}
+.onl-panel h3{margin:0 0 8px;font-size:16px;color:var(--ink)}
+.onl-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.onl-g{width:100%;display:flex;align-items:center;gap:10px;font:inherit;font-size:15px;text-align:left;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.onl-g:hover{border-color:var(--gin)}
+.onl-g.off{cursor:default;opacity:.75}
+.onl-ic{font-size:20px;flex:none}
+.onl-t{flex:1;display:flex;flex-direction:column;font-weight:700;line-height:1.3}
+.onl-t small{font-weight:400;color:var(--todo);font-size:12px}
+.onl-n{flex:none;color:var(--gin);white-space:nowrap}
+.onl-empty{margin:4px 0;color:var(--todo);font-weight:400}
+.onl-note{margin:8px 0 0;font-size:12px;color:var(--todo);font-weight:400}
+/* 冒險地圖：大家走到哪裡、排行榜 */
+.crowd{display:inline-block;margin-left:8px;font-size:13px;font-weight:700;color:var(--grass);background:light-dark(#eaf6e2,#25381d);border-radius:999px;padding:1px 10px;vertical-align:middle}
+.lvc{display:block;font-size:12px;color:var(--todo)}
+.lvc b{color:var(--gin)}
+.chap.flash{animation:chflash 1.6s}
+@keyframes chflash{0%,60%{box-shadow:0 0 0 4px var(--grass)}100%{box-shadow:none}}
+.qbtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.qbpanel{max-width:640px}
+.qbpanel .seg{flex-wrap:wrap}
+.qbpanel select{font:inherit;font-size:15px;min-height:38px;padding:0 8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+.qbpanel .qbrow{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.qbme{margin:8px 0 0;font-weight:700}
+.qbrule{font-size:13px;color:var(--todo);margin:6px 0 0}
+.lvbd{margin-top:14px}
+.lvbtn{font:inherit;font-size:12px;font-weight:700;min-height:30px;padding:0 10px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--gin);cursor:pointer;align-self:flex-start}
+.lvbtn:hover{border-color:var(--gin)}
+.lvwrap{display:flex;flex-direction:column;gap:4px}
 .ncard{display:flex;flex-direction:column;gap:4px}
 .ncard .nlearn{font:inherit;font-size:14px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-align:center}
 .ncard .nlearn:hover{border-color:var(--gin)}
