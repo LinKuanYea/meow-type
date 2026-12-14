@@ -14,12 +14,14 @@ import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/mo
 import { tierOf } from "../shared/rank.js";
 import { dailyState, dailyCheck, recordDailyPlay, userStreak as userStreakOf } from "./daily.js";
 import { handleAdmin } from "./admin.js";
-import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview } from "./quest.js";
+import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview, questWhere } from "./quest.js";
 import { initDen, denState, denBuy, denSave } from "./den.js";
 import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
 import { shareImage } from "./ogimage.js";
 import { initBoss, bossState, bossHit, bossSeen, bossPiece } from "./boss.js";
+import { report as onlineReport, onlineCount, doingGroups, runLive, setQuestWhere } from "./together.js";
+import { questCrowd, progressBoard, levelBoard } from "./questboard.js";
 import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf, recordTierBest, migrateScoreDiffs } from "./stats.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,15 +69,8 @@ const PATCHED = { 22: [22, 23, 4], 24: [24, 22, 1], 26: [26, 12, 1] };
 /* ---------- 正在打字的人（auto-update.sh 用來判斷能不能更新） ---------- */
 const active = new Map(); // sid → 開始時間
 const ACTIVE_MS = 3 * 60000;
-/* ---------- 線上人數（每個頁面每 40 秒報到；只放記憶體，90 秒沒報到就不算） ---------- */
-const onlineSeen = new Map(); // 瀏覽器代號 → 最後報到時間
-const ONLINE_MS = 90000;
-function onlineCount(id) {
-  const t = Date.now();
-  if (id && (onlineSeen.has(id) || onlineSeen.size < 20000)) onlineSeen.set(id, t);
-  for (const [k, v] of onlineSeen) if (t - v > ONLINE_MS) onlineSeen.delete(k);
-  return onlineSeen.size;
-}
+/* ---------- 線上人數、大家正在打什麼（server/together.js：只放記憶體，90 秒沒報到就不算） ---------- */
+setQuestWhere(questWhere);
 function playing() { const t = Date.now(); for (const [k, v] of active) if (t - v > ACTIVE_MS) active.delete(k); return active.size; }
 
 /* ---------- 靜態檔案 ---------- */
@@ -100,6 +95,14 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/quest/den") return json(res, 200, denState(currentUser(req)));
     if (url.pathname === "/api/boss") return json(res, 200, bossState(currentUser(req)));
     if (url.pathname === "/api/quest") return json(res, 200, advState(currentUser(req)));
+    if (url.pathname === "/api/quest/crowd") return json(res, 200, questCrowd(currentUser(req)));
+    if (url.pathname === "/api/quest/board") {
+      const q = url.searchParams, u = currentUser(req);
+      const r = q.get("type") === "level" ? levelBoard(q.get("level") || "", q.get("p"), u) : progressBoard(q.get("island") || "all", q.get("p"), u);
+      return r ? json(res, 200, r) : json(res, 404, { error: "找不到這個排行榜" });
+    }
+    if (url.pathname === "/api/online/doing") return json(res, 200, doingGroups(url.searchParams.get("me") || ""));
+    if (url.pathname === "/api/online/run") { const r = runLive(url.searchParams.get("t")); return r ? json(res, 200, r) : json(res, 404, { error: "這一局已經結束很久了" }); }
     if (url.pathname === "/api/news") return json(res, 200, newsOverview(currentUser(req)));
     if (url.pathname === "/api/practice-news") return json(res, 200, practiceNews());
     if (url.pathname === "/api/daily") return json(res, 200, dailyState(currentUser(req), cleanId(url.searchParams.get("me")), Date.now(), cleanInput(url.searchParams.get("i"))));
@@ -140,7 +143,7 @@ export const server = http.createServer(async (req, res) => {
       return json(res, 200, boards(p, cleanId(url.searchParams.get("me")), 5, currentUser(req)?.id ?? null, cleanInput(url.searchParams.get("i"))));
     }
     if (url.pathname === "/stats" || url.pathname === "/stats/export.json") { res.writeHead(302, { Location: url.pathname === "/stats" ? "/admin" : "/admin/export.json" }); res.end(); return; } // 舊網址
-    if (url.pathname === "/healthz") return json(res, 200, { ok: true, version: APP_VERSION, label: VERSION_LABEL, node: process.versions.node, playing: playing(), online: onlineCount("") });
+    if (url.pathname === "/healthz") return json(res, 200, { ok: true, version: APP_VERSION, label: VERSION_LABEL, node: process.versions.node, playing: playing(), online: onlineCount() });
     if (url.pathname === "/version") return json(res, 200, { version: APP_VERSION, label: VERSION_LABEL });
     const imgId = /^\/c\/([0-9A-Za-z]{8})\.png$/.exec(url.pathname)?.[1];
     if (imgId) return sendShareImage(res, imgId);
@@ -241,7 +244,7 @@ async function handleApi(req, res, pathname) {
     }
     if (pathname === "/api/start") { const s = cleanId(body.sid); if (s && active.size < 5000) active.set(s, Date.now()); return json(res, 204); }
     if (pathname === "/api/end") { active.delete(cleanId(body.sid)); return json(res, 204); }
-    if (pathname === "/api/online") return json(res, 200, { n: onlineCount(/^[0-9a-z]{12}$/.test(body?.id || "") ? body.id : "") });
+    if (pathname === "/api/online") return json(res, 200, { n: onlineReport(body.id, body.doing) });
     if (pathname === "/api/visit") { recordVisit(body); return json(res, 204); }
     if (pathname === "/api/run") { recordRun(body, user?.id ?? null); return json(res, 204); }
     if (pathname === "/api/learn") { recordLearn(body, user?.id ?? null); return json(res, 204); }

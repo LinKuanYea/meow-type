@@ -12,6 +12,7 @@ import { MODES, MODE_NAME, limitOf, MAX_SPECS } from "../shared/modes.js";
 // 打錯時的規則只剩「要倒退修」（林老師 11-27 決定）；judge.js 仍認得三種，給舊資料用
 export const RULE = "back";
 import { ISLANDS, LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
+import { questBoardsChanged } from "./questboard.js";
 import { ITEM, ITEMS, FREE_ITEMS, ACC_SLOTS, cleanWardrobe, outfitOf, readWardrobe, migrateOutfit } from "../shared/items.js";
 
 export function initAdventure() {
@@ -24,6 +25,13 @@ export function initAdventure() {
     CREATE TABLE IF NOT EXISTS adv_seg (user_id INTEGER NOT NULL, level TEXT NOT NULL, seg INTEGER NOT NULL, correct INTEGER, keys INTEGER, errs INTEGER, ms INTEGER, ts INTEGER NOT NULL,
       PRIMARY KEY (user_id, level, seg));
   `);
+  // v0.38：成績榜用關卡查詢（adv_runs 原本只有依使用者的索引）；進度榜同分比「先達到」要知道星星最後一次增加的時間（star_ts）
+  dbh().exec("CREATE INDEX IF NOT EXISTS adv_runs_level ON adv_runs(level, ts)");
+  if (!dbh().prepare("PRAGMA table_info(adv)").all().some((x) => x.name === "star_ts")) {
+    dbh().exec("ALTER TABLE adv ADD COLUMN star_ts INTEGER");
+    // 舊資料：拿到目前星數的第一次過關（adv_runs）；找不到就用第一次過關的時間
+    dbh().exec(`UPDATE adv SET star_ts = COALESCE((SELECT MIN(r.ts) FROM adv_runs r WHERE r.user_id=adv.user_id AND r.level=adv.level AND r.flag='' AND r.stars>=adv.stars), first_ts)`);
+  }
   const has = (c) => dbh().prepare("PRAGMA table_info(users)").all().some((x) => x.name === c);
   if (!has("fish")) dbh().exec("ALTER TABLE users ADD COLUMN fish INTEGER NOT NULL DEFAULT 0");
   if (!has("outfit")) dbh().exec("ALTER TABLE users ADD COLUMN outfit TEXT");
@@ -192,9 +200,12 @@ export function advClear(user, b) {
     } else if (lv.custom) out.fish = 0; // 老師自訂題組不給小魚乾（題目誰都能出，避免刷）
     else out.fish = fishFor(lv, prev, stars, repToday);
     if (stars > 0) {
-      db.prepare(`INSERT INTO adv (user_id, level, stars, speed, acc, clears, first_ts, last_ts) VALUES (?,?,?,?,?,1,?,?)
-        ON CONFLICT(user_id, level) DO UPDATE SET stars=MAX(stars, excluded.stars), speed=MAX(COALESCE(speed,0), excluded.speed), acc=MAX(COALESCE(acc,0), excluded.acc), clears=clears+1, last_ts=excluded.last_ts`)
-        .run(user.id, lv.id, stars, sum.speed, sum.acc, now, now);
+      // star_ts：星星變多的時間（SET 裡的 stars 都是更新前的值）
+      db.prepare(`INSERT INTO adv (user_id, level, stars, speed, acc, clears, first_ts, last_ts, star_ts) VALUES (?,?,?,?,?,1,?,?,?)
+        ON CONFLICT(user_id, level) DO UPDATE SET stars=MAX(stars, excluded.stars), speed=MAX(COALESCE(speed,0), excluded.speed), acc=MAX(COALESCE(acc,0), excluded.acc), clears=clears+1, last_ts=excluded.last_ts,
+          star_ts=CASE WHEN excluded.stars>stars THEN excluded.star_ts ELSE COALESCE(star_ts, first_ts) END`)
+        .run(user.id, lv.id, stars, sum.speed, sum.acc, now, now, now);
+      if (stars > prev) questBoardsChanged();
       if (lv.drop && prev === 0) {
         const it = ITEM.get(lv.drop);
         if (it && db.prepare("INSERT OR IGNORE INTO items (user_id, item, ts, how) VALUES (?,?,?,?)").run(user.id, it.id, now, "drop:" + lv.id).changes) out.drops.push(it.id);
@@ -389,4 +400,19 @@ export function vocabReview(user) {
   const all = db.prepare("SELECT word, box, due, misses FROM vocab_rev WHERE user_id=? ORDER BY due, misses DESC").all(user.id).filter((r) => VOCAB_BY_ID.has(r.word));
   const due = all.filter((r) => r.due <= today).slice(0, 50).map((r) => r.word);
   return { due, total: all.length, list: all.slice(0, 200).map((r) => ({ id: r.word, box: r.box, due: r.due, misses: r.misses })) };
+}
+
+/* ---------- 大家正在打什麼：關卡 → 分組（server/together.js） ---------- */
+// 一般關卡依章；每日新聞一組；英文島自選範圍、錯字本一組；老師自訂題組一組（不顯示題組名稱、不給連結：題組是老師給班上的）
+export function questWhere(id) {
+  const lv = LEVELS.get(id);
+  if (lv) {
+    const is = ISLANDS.find((x) => x.id === lv.island), ch = is.chapters.find((c) => c.id === lv.chapter);
+    return { key: "q:" + ch.id, icon: "🏝️", label: `冒險 ${is.name} ${ch.name.split("　")[0]}`, go: "/quest?map=" + ch.id };
+  }
+  if (NEWS_ID.test(id)) return getNews(NEWS_ID.exec(id)[1]) ? { key: "q:news", icon: "📰", label: "冒險 每日新聞", go: "/quest?map=news" } : null;
+  if (customVocabLevel(id) || reviewLevel(id)) return { key: "q:en-self", icon: "🏝️", label: "冒險 英文島（自選範圍、錯字本）", go: "/quest?map=en" };
+  const c = CUSTOM_ID.exec(id);
+  if (c && getSet(c[1])) return { key: "q:sets", icon: "📝", label: "老師的自訂題組", go: "" };
+  return null;
 }

@@ -387,6 +387,147 @@ for (const c of ["en", "zh"]) for (const l of LENS) for (let n = 0; n < 50; n++)
 }
 
 
+
+/* ---------- 大家正在打什麼（server/together.js，用假的時間） ---------- */
+{
+  const tdir = mkdtempSync(path.join(tmpdir(), "meow-together-unit-"));
+  const st = await import("../server/stats.js");
+  st.initStats(path.join(tdir, "t.db"));
+  const qs = await import("../server/quest.js");
+  qs.initAdventure(); (await import("../server/custom.js")).initCustom();
+  const T = await import("../server/together.js");
+  T.resetTogether(); T.setQuestWhere(qs.questWhere);
+  const t0 = 1_800_000_000_000, A = "aaaaaaaaaaa1", B = "bbbbbbbbbbb2", C = "ccccccccccc3", D = "ddddddddddd4", E = "eeeeeeeeeee5";
+  const sp = randomSpec("en", "sent", null, rnd(4), "", "easy");
+  const prac = (o = {}) => ({ kind: "practice", c: "en", l: "sent", m: "full", d: "easy", i: "kb", spec: sp, run: "run0000001", n: 50, ms: 20000, nick: "小橘", name: "小橘", ...o });
+  eq(T.report(A, prac(), t0), 1, "正在打什麼：回報一次就算線上");
+  T.report(B, { kind: "quest", level: "cpp-4-2" }, t0 + 1000);
+  T.report(C, null, t0 + 1000);
+  T.report(D, { kind: "daily" }, t0 + 1000); T.report(E, { kind: "boss" }, t0 + 1000);
+  T.report("fffffffffff6", { kind: "keys" }, t0 + 1000);
+  T.report("ggggggggggg7", { kind: "hack", level: "x" }, t0 + 1000);
+  const g1 = T.doingGroups(C, t0 + 2000), pg = g1.groups.find((g) => g.key === "p:en:sent:easy");
+  ok(g1.n === 7 && g1.playing === 5, "正在打什麼：線上 7 人、正在打 5 人（閒置、不認得的不算） " + JSON.stringify({ n: g1.n, p: g1.playing }));
+  ok(pg && pg.label === "英文・句子・簡單" && pg.count === 1 && pg.m === "full" && pg.go === "/?join=p%3Aen%3Asent%3Aeasy", "正在打什麼：英文・句子・簡單：1 人 " + JSON.stringify(pg));
+  ok(pg.same && JSON.stringify(pg.same.spec) === JSON.stringify(sp) && pg.same.speed === 30 && pg.same.m === "full" && /^[A-Za-z0-9_-]{12}$/.test(pg.same.token), "打同一題：拿得到題目與即時速度（50 字／20 秒＝30 WPM）");
+  const qg = g1.groups.find((g) => g.kind === "quest");
+  eq([qg?.label, qg?.go, qg?.count], ["冒險 C++ 島 第 4 章", "/quest?map=cpp-4", 1], "正在打什麼：冒險依章分組");
+  eq(["daily", "boss", "keys"].map((k) => g1.groups.find((g) => g.key === k)?.count), [1, 1, 1], "正在打什麼：今日挑戰、世界 Boss、指法入門");
+  eq([g1.groups.find((g) => g.key === "boss").go, g1.groups.find((g) => g.key === "keys").go, g1.groups.find((g) => g.key === "daily").go], ["/quest?boss", "/keys", "/?daily=1"], "正在打什麼：各組的網址");
+  const js = JSON.stringify(g1);
+  ok(![A, B, C, "小橘", "nick", "run0000001"].some((x) => js.includes(x)), "正在打什麼：不含名字、瀏覽器代號、前端的局代號");
+  ok(!T.doingGroups(A, t0 + 2000).groups.find((g) => g.key === "p:en:sent:easy").same, "打同一題：不會挑到自己");
+  eq(T.doingGroups(C, t0 + 2000).groups[0].count >= T.doingGroups(C, t0 + 2000).groups.at(-1).count, true, "正在打什麼：人多的組排前面");
+  // 題目不對（類別不同、難度不同）：照樣算人數，但沒有「打同一題」
+  T.report(C, prac({ spec: { c: "py", l: "sent", i: [0] }, run: "run0000003" }), t0 + 3000);
+  eq(T.doingGroups(D, t0 + 3000).groups.find((g) => g.key === "p:en:sent:easy").count, 2, "題目格式不對：照樣算人數");
+  eq(T.cleanDoing(prac({ spec: { c: "py", l: "sent", i: [0] } })).spec, null, "題目格式不對：不記題目");
+  eq(T.cleanDoing(prac({ d: "nope" })), null, "難度不對：當作閒置");
+  eq(T.cleanDoing({ kind: "quest", level: "zzz-9" }), null, "不存在的關卡：當作閒置");
+  ok(T.cleanDoing({ kind: "quest", level: "news-1999-01-01" }) === null && T.cleanDoing({ kind: "quest", level: "set-ZZZZZZ" }) === null, "不存在的新聞、題組：當作閒置");
+  // 即時進度、打完
+  const tok = pg.same.token;
+  T.report(A, prac({ n: 100, ms: 30000 }), t0 + 15000);
+  eq(T.runLive(tok, t0 + 15000).speed, 40, "即時速度：跟著回報更新");
+  T.report(A, prac({ n: 120, ms: 32000, done: true }), t0 + 17000);
+  const lv1 = T.runLive(tok, t0 + 17000);
+  ok(lv1.done && lv1.speed === 45 && !T.doingGroups(C, t0 + 17000).groups.find((g) => g.key === "p:en:sent:easy" && g.same?.token === tok), "打完：記下最後的速度、之後算閒置");
+  T.report(A, prac({ n: 1, ms: 1000, run: "run0000001" }), t0 + 18000);
+  eq(T.runLive(tok, t0 + 18000).speed, 45, "打完以後同一局的回報不會改掉成績");
+  // 沒打完就換別的事：那一局標成離開
+  T.report(C, prac({ run: "run0000004", spec: sp, n: 10, ms: 10000 }), t0 + 20000);
+  const tokC = T.doingGroups(A, t0 + 20000).groups.find((g) => g.key === "p:en:sent:easy").same.token;
+  T.report(C, { kind: "keys" }, t0 + 25000);
+  ok(T.runLive(tokC, t0 + 25000).gone && !T.runLive(tokC, t0 + 25000).done, "沒打完就離開：標成離開（用離開前的速度比）");
+  // 過期：90 秒沒回報就不算，打完的一局 5 分鐘後丟掉
+  const g9 = T.doingGroups("", t0 + 25000 + T.ONLINE_MS + 1);
+  eq([g9.n, g9.groups.length], [0, 0], "正在打什麼：90 秒沒回報就消失");
+  eq(T.runLive(tok, t0 + 17000 + T.RUN_KEEP_MS + 1), null, "打完的一局 5 分鐘後丟掉");
+  eq(T.report("<bad>", prac(), t0), 0, "亂寫的瀏覽器代號不算");
+  T.resetTogether();
+  rmSync(tdir, { recursive: true, force: true });
+}
+
+/* ---------- 冒險模式：地圖上的人數、進度榜、成績榜（server/questboard.js，用假的時間） ---------- */
+{
+  const qdir = mkdtempSync(path.join(tmpdir(), "meow-qboard-unit-"));
+  const st = await import("../server/stats.js");
+  st.initStats(path.join(qdir, "q.db"));
+  const db = st.dbh();
+  // 舊資料：adv 還沒有 star_ts（升級時用 adv_runs 補上）
+  db.exec(`CREATE TABLE adv (user_id INTEGER NOT NULL, level TEXT NOT NULL, stars INTEGER NOT NULL, speed REAL, acc REAL, clears INTEGER NOT NULL DEFAULT 0, first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL, PRIMARY KEY (user_id, level));
+    CREATE TABLE adv_runs (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, user_id INTEGER, level TEXT, stars INTEGER, speed REAL, acc REAL, ms INTEGER, fish INTEGER, flag TEXT NOT NULL DEFAULT '');`);
+  db.prepare("INSERT INTO users (id, sub, nick, created, last_login) VALUES (99, 'old', '舊玩家', 0, 0)").run();
+  db.prepare("INSERT INTO adv VALUES (99, 'cpp-1-1', 3, 20, 0.97, 2, 1000, 9000)").run();
+  db.prepare("INSERT INTO adv_runs (ts, user_id, level, stars, speed, acc, ms, fish) VALUES (1000, 99, 'cpp-1-1', 1, 10, 0.9, 1, 0), (5000, 99, 'cpp-1-1', 3, 20, 0.97, 1, 0), (9000, 99, 'cpp-1-1', 3, 18, 0.96, 1, 0)").run();
+  const qs = await import("../server/quest.js");
+  qs.initAdventure();
+  eq(db.prepare("SELECT star_ts FROM adv WHERE user_id=99").get().star_ts, 5000, "升級：star_ts 補成拿到目前星數的那一次");
+  db.exec("DELETE FROM adv; DELETE FROM adv_runs; DELETE FROM users");
+  const QB = await import("../server/questboard.js");
+  QB.resetQuestBoards();
+  const W = weekOf(Date.parse("2026-12-16T12:00:00+08:00")), before = W.start - 86400000, NOW = W.start + 2 * 86400000;
+  // 1 小明、2 小華、3 新同學（這週才開始）、4 停權、5 暱稱不雅
+  db.prepare(`INSERT INTO users (id, sub, nick, created, last_login, banned) VALUES (1,'s1','小明',0,0,0),(2,'s2','小華',0,0,0),(3,'s3','新同學',0,0,0),(4,'s4','停權貓',0,0,1),(5,'s5','壞名字',0,0,0)`).run();
+  db.prepare("INSERT INTO scores (ts, cid, name, cat, len, mode, rule, speed, acc, correct, ms, user_id, name_hidden) VALUES (1, 'x', '壞名字', 'en', 'sent', 'full', 'back', 10, 1, 30, 1000, 5, 1)").run();
+  const run = (uid, level, stars, speed, acc, ts, flag = "") => {
+    db.prepare("INSERT INTO adv_runs (ts, user_id, level, stars, speed, acc, ms, fish, flag) VALUES (?,?,?,?,?,?,1000,0,?)").run(ts, uid, level, stars, speed, acc, flag);
+    if (flag || !stars) return;
+    db.prepare(`INSERT INTO adv (user_id, level, stars, speed, acc, clears, first_ts, last_ts, star_ts) VALUES (?,?,?,?,?,1,?,?,?)
+      ON CONFLICT(user_id, level) DO UPDATE SET stars=MAX(stars, excluded.stars), speed=MAX(speed, excluded.speed), acc=MAX(acc, excluded.acc), last_ts=excluded.last_ts,
+      star_ts=CASE WHEN excluded.stars>stars THEN excluded.star_ts ELSE star_ts END`).run(uid, level, stars, speed, acc, ts, ts, ts);
+  };
+  // 小明：上週 cpp 第 1 章全部三星（15 顆），這週沒新星星；cpp-1-1 速度 30
+  ["cpp-1-1", "cpp-1-2", "cpp-1-3", "cpp-1-4", "cpp-1-5"].forEach((id, k) => run(1, id, 3, id === "cpp-1-1" ? 30 : 20, 0.97, before - 50000 + k));
+  // 小華：上週 cpp-1-1 一星，這週 cpp-1-1 變三星（+2）、cpp-1-2 兩星（+2）＝本週 4 顆；總共 5 顆；cpp-1-1 速度 35 但正確率 89%（不算）、另一次 25
+  run(2, "cpp-1-1", 1, 15, 0.86, before);
+  run(2, "cpp-1-1", 3, 35, 0.89, W.start + 1000);
+  run(2, "cpp-1-1", 3, 25, 0.96, W.start + 2000);
+  run(2, "cpp-1-2", 2, 18, 0.96, W.start + 3000);
+  // 新同學：這週 cpp-1-1 三星＋cpp-1-2 一星＝4 顆，比小華晚達到 → 同分排在小華後面；cpp-1-1 有一次可疑的 99（不算）
+  run(3, "cpp-1-1", 3, 28, 0.95, W.start + 5000);
+  run(3, "cpp-1-1", 0, 99, 0.99, W.start + 5500, "bot");
+  run(3, "cpp-1-2", 1, 12, 0.88, W.start + 6000);
+  // 停權貓：很多星星，但不能上榜；壞名字：顯示隱藏的名字
+  ["cpp-1-1", "cpp-1-2", "cpp-1-3"].forEach((id, k) => run(4, id, 3, 60, 1, W.start + 7000 + k));
+  run(5, "cpp-1-1", 2, 22, 0.93, W.start + 8000);
+  // 英文島單字關卡：先比正確率
+  run(1, "en-1-1", 3, 40, 0.97, W.start + 9000);
+  run(2, "en-1-1", 3, 20, 0.99, W.start + 9100);
+  run(3, "en-1-1", 3, 50, 0.99, W.start + 9200);
+  // 冒險之外的關卡（新聞、自訂題組）不算
+  run(3, "news-2026-12-15-1", 3, 80, 1, W.start + 9300);
+
+  const U1 = { id: 1 }, U2 = { id: 2 }, U3 = { id: 3 }, U4 = { id: 4, banned: 1 };
+  const cr = QB.questCrowd(U2, NOW);
+  eq([cr.levels["cpp-1-1"], cr.levels["cpp-1-2"], cr.levels["cpp-1-5"]], [4, 3, 1], "每關過關人數：有星星的登入玩家（停權不算）");
+  eq([cr.chapters["cpp-1"], cr.chapters["en-1"]], [4, 3], "每章人數：最遠進度停在這一章（各島分開）");
+  ok(!("cpp-2" in cr.chapters) && !Object.keys(cr.levels).some((k) => k.startsWith("news-")), "人數：不算新聞、沒人的章不列");
+  eq(cr.mine["cpp-1-1"], 3, "關卡卡片：我的名次（小華 cpp-1-1：第 3 名）");
+  const nums = (b) => b.rows.map((r) => [r.name, r.stars ?? Math.round(r.speed)]);
+  const pa = QB.progressBoard("all", "all", U3, NOW);
+  eq(nums(pa), [["小明", 18], ["小華", 8], ["新同學", 7], ["（暱稱不雅，已隱藏）", 2]], "進度榜（全部）：比總星星數，停權的不上榜、不雅暱稱隱藏");
+  ok(pa.me.rank === 3 && pa.me.stars === 7 && pa.rows.find((r) => r.me).name === "新同學" && !JSON.stringify(pa).includes('"uid"'), "進度榜：我的名次，不外流使用者編號");
+  const pw = QB.progressBoard("cpp", "week", U3, NOW);
+  eq(nums(pw), [["小華", 4], ["新同學", 4], ["（暱稱不雅，已隱藏）", 2]], "本週進度榜＝本週新拿到的星星；同分先達到的排前面；上週拿的不算");
+  const pz = QB.progressBoard("zh", "all", U1, NOW);
+  ok(pz.rows.length === 0 && pz.me === null, "進度榜：每座島分開");
+  eq(QB.progressBoard("cpp", "week", U4, NOW).me, null, "停權的人沒有名次");
+  eq(QB.progressBoard("mars", "all", U1, NOW), null, "沒有這座島");
+  // 同分先達到：小明這週在 py 拿 3 顆、新同學更早拿 3 顆
+  run(1, "py-1-1", 3, 20, 0.97, W.start + 20000); run(3, "py-1-1", 3, 20, 0.97, W.start + 10000);
+  QB.questBoardsChanged();
+  eq(nums(QB.progressBoard("py", "week", U1, NOW)), [["新同學", 3], ["小明", 3]], "進度榜同分：先達到的排前面");
+  const lb = QB.levelBoard("cpp-1-1", "all", U2, NOW);
+  eq(nums(lb), [["小明", 30], ["新同學", 28], ["小華", 25], ["（暱稱不雅，已隱藏）", 22]], "成績榜：每人最好的一次，正確率 90% 以上、可疑的不算、停權不上榜");
+  ok(lb.by === "speed" && lb.me.rank === 3 && Math.round(lb.me.speed) === 25, "成績榜：我的名次（結算畫面用）");
+  eq(nums(QB.levelBoard("cpp-1-1", "week", U2, NOW)), [["新同學", 28], ["小華", 25], ["（暱稱不雅，已隱藏）", 22]], "成績榜本週：只算週一 00:00 以後");
+  const ev = QB.levelBoard("en-1-1", "all", null, NOW);
+  ok(ev.by === "acc" && ev.rows.map((r) => r.name).join() === "新同學,小華,小明" && ev.me === null, "單字關卡：先比正確率再比速度；沒登入沒有名次");
+  eq(QB.levelBoard("news-2026-12-15-1", "all", U1, NOW), null, "每日新聞不在冒險成績榜（有自己的排行榜）");
+  rmSync(qdir, { recursive: true, force: true });
+}
+
 /* ---------- 3、5 分鐘模式、打字段位、每日挑戰（v0.34） ---------- */
 /** 計時模式的一局：題目照順序一直接下去，回傳實際用到的題目規格和按鍵紀錄 */
 function timedRun(c, l, m, { seed = 3, gap = [60, 200], errRate = 0.03 } = {}) {
@@ -982,6 +1123,19 @@ try {
   ok(xA5.stars === 3 && xA5.drops[0] === "back-cout" && xA5.fish === 50, "打倒第 1 章 Boss：掉落 cout 斗篷＋50 條 " + JSON.stringify(xA5));
   const xSt = await (await fetch(base + "/api/quest", { headers: XAV })).json();
   ok(xSt.login && xSt.stars["cpp-1-5"] === 3 && xSt.owned.includes("back-cout") && xSt.fish === xA5.total, "冒險進度");
+  // 冒險模式：地圖人數、排行榜（API）
+  {
+    const cr = await (await fetch(base + "/api/quest/crowd", { headers: XAV })).json();
+    ok(cr.levels["cpp-1-1"] >= 1 && cr.chapters["cpp-1"] >= 1 && cr.mine["cpp-1-1"] === 1, "地圖人數（API）：過關人數、章人數、我的名次 " + JSON.stringify(cr).slice(0, 200));
+    const lb = await (await fetch(base + "/api/quest/board?type=level&level=cpp-1-1&p=week", { headers: XAV })).json();
+    ok(lb.rows.length === 1 && lb.rows[0].me && lb.me.rank === 1 && lb.rows[0].acc >= 0.9 && !("uid" in lb.rows[0]), "成績榜（API）：過關馬上上榜、可疑的不算 " + JSON.stringify(lb.rows));
+    const pb = await (await fetch(base + "/api/quest/board?type=progress&island=cpp&p=week", { headers: XAV })).json();
+    ok(pb.me && pb.me.stars === 15 && pb.rows[0].me, "進度榜（API）：本週新拿到的星星 " + JSON.stringify(pb.me));
+    ok((await (await get("/api/quest/board?type=progress&island=all&p=all")).json()).me === null, "排行榜（API）：沒登入沒有名次");
+    eq([(await get("/api/quest/board?type=level&level=nope")).status, (await get("/api/quest/board?island=mars")).status], [404, 404], "排行榜（API）：不存在的關卡、島");
+    eq((await get("/quest?map=cpp-4")).status, 200, "冒險地圖網址 /quest?map=章");
+  }
+
   eq((await xAdvpost("/api/quest/buy", { item: "hat-crown" }, XAV)).status, 400, "Boss 掉落的裝扮不能買");
   eq((await xAdvpost("/api/quest/wear", { outfit: { hat: "hat-cap" } }, XAV)).status, 400, "沒買的不能穿");
   const xB1 = await (await xAdvpost("/api/quest/buy", { item: "hat-cap" }, XAV)).json();
@@ -1305,6 +1459,22 @@ try {
   eq([on1.n, on2.n, on3.n, on4.n], [1, 1, 2, 2], "線上人數：同一個瀏覽器只算一次、亂寫的代號不算");
   ok((await (await get("/healthz")).json()).online === 2 && (await (await get("/")).text()).includes('id="online"'), "線上人數：healthz、首頁");
   ok((await get("/quest?ch=" + vq.id)).status === 200 && (await get("/quest?lv=cpp-1-2")).status === 200, "挑戰連結、關卡連結打開冒險模式頁");
+  // 大家正在打什麼（API）：回報、分組、打同一題的即時速度；不含名字
+  {
+    const sp = { c: "en", l: "sent", i: [BANK.en.sent.findIndex((x) => !x.retired && levelOfItem("en", "sent", BANK.en.sent.indexOf(x)) === "easy")] };
+    const d1 = await (await postJ("/api/online", { id: "pppppppppppp", doing: { kind: "practice", c: "en", l: "sent", m: "full", d: "easy", i: "kb", spec: sp, run: "abcdef123", n: 60, ms: 30000 } })).json();
+    ok(d1.n >= 1, "正在打什麼（API）：回報");
+    const dg = await (await get("/api/online/doing?me=qqqqqqqqqqqq")).json();
+    const g = dg.groups.find((x) => x.key === "p:en:sent:easy");
+    ok(g && g.count === 1 && g.label === "英文・句子・簡單" && g.same && g.same.speed === 24 && !JSON.stringify(dg).includes("pppppppppppp"), "正在打什麼（API）：英文・句子・簡單：1 人、打同一題 " + JSON.stringify(g));
+    const lv = await (await get("/api/online/run?t=" + g.same.token)).json();
+    ok(lv.speed === 24 && lv.done === false && lv.unit === "WPM", "正在打什麼（API）：即時速度");
+    eq((await get("/api/online/run?t=nope")).status, 404, "正在打什麼（API）：不存在的一局");
+    await postJ("/api/online", { id: "pppppppppppp", doing: { kind: "practice", c: "en", l: "sent", m: "full", d: "easy", i: "kb", spec: sp, run: "abcdef123", n: 90, ms: 30000, done: true } });
+    ok((await (await get("/api/online/run?t=" + g.same.token)).json()).done && !(await (await get("/api/online/doing")).json()).groups.some((x) => x.key === "p:en:sent:easy"), "正在打什麼（API）：打完算閒置");
+    ok((await (await get("/healthz")).json()).online >= 3, "正在打什麼（API）：線上人數照算");
+  }
+
   const vp = await (await xAdvpost("/api/vlink", { kind: "practice", c: "cpp", l: "para", m: "full", rule: "back", specs: [spec], events: evs })).json();
   const vpd = await (await get("/api/vlink/" + vp.id)).json();
   ok(vp.ok && vpd.scene === "race" && vpd.texts[0] === text && vpd.nick === "" && vpd.outfit === null, "一般練習的影片連結（沒登入：沒有暱稱和裝扮）");
@@ -1555,6 +1725,7 @@ finally { srv.kill(); rmSync(dir, { recursive: true, force: true }); }
   ok(ty.chunkDone() && summarize(ty, "en", 700).acc < K.PASS_ACC, "指法入門：正確率不到 90% 不打勾");
   eq([K.nextLesson({}), K.nextLesson({ home: { pass: true } }), K.nextLesson(Object.fromEntries(K.LESSONS.map((l) => [l.id, { pass: true }])))], [0, 1, -1], "指法入門：建議的下一課");
   ok(!/\b(adv|ad-|banner|sponsor)/.test(readFileSync(path.join(ROOT, "client/keys.html"), "utf8") + readFileSync(path.join(ROOT, "client/keys.css"), "utf8")), "指法入門：class 名稱不會被廣告阻擋外掛擋掉");
+  ok(!/[."'\s](adv|ad-|banner|sponsor)[\w-]*/.test(["client/online.js", "client/style.css"].map((f) => readFileSync(path.join(ROOT, f), "utf8")).join("").replace(/\/api\/quest/g, "")), "線上面板：class 名稱不會被廣告阻擋外掛擋掉");
 }
 
 console.log(`測試：${pass} 項通過，${fail} 項失敗`);

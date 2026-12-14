@@ -6,6 +6,7 @@
 // 防護：密碼錯太多次會擋一陣子；所有 POST 都檢查 Origin 是同一個網站；用戶端密鑰只寫不讀（畫面上只顯示結尾 4 碼）
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { MODE_NAME } from "../shared/modes.js";
+import { doingGroups } from "./together.js";
 import { renderStatsBody, exportAll, getSetting, setSetting, dbh, FLAG, RULE, HIDDEN_NAME } from "./stats.js";
 import { CAT_NAME, LEN_NAME, DIFF_NAME } from "../shared/bank.js";
 import { newsIndex, setNewsHidden, getNews } from "./quest.js";
@@ -265,7 +266,7 @@ export async function handleAdmin(req, res, url) {
   }
   const m = MSGS[url.searchParams.get("m")];
   const msg = m ? { text: m, err: ERRS.includes(url.searchParams.get("m")) } : null;
-  if (p === "/admin") { shell(res, "/admin", `<h1>統計</h1>${renderStatsBody()}`, msg, me); return true; }
+  if (p === "/admin") { shell(res, "/admin", `<h1>統計</h1>${doingNow()}${renderStatsBody()}`, msg, me); return true; }
   if (p === "/admin/scores") { shell(res, "/admin/scores", scoresPage(url), msg, me); return true; }
   if (p === "/admin/news") { shell(res, "/admin/news", newsPage(), msg, me); return true; }
   if (p === "/admin/sets") { shell(res, "/admin/sets", setsPage(req), msg, me); return true; }
@@ -501,4 +502,10 @@ function dataPage() {
   return `<h1>資料</h1><div class="card"><p><a href="/admin/export.json">下載全部原始資料（JSON）</a></p>
 <p class="n">包含造訪、每局練習、排行榜、學一下、分享挑戰。不包含 Google 帳號編號、email、管理設定。</p>
 <p class="n">要刪除統計資料：在伺服器執行 <code>./scripts/stats-reset.sh</code>（會先備份）。</p></div>`;
+}
+
+/** 統計頁最上面一小塊：現在大家正在打什麼（server/together.js，記憶體裡的即時資料，不含名字；重新整理才會更新） */
+function doingNow() {
+  const d = doingGroups();
+  return `<h2>現在</h2><p>${d.n} 人在線上，${d.playing} 人正在打字（重新整理更新）。</p>${d.groups.length ? `<table><thead><tr><th>在做什麼</th><th>人數</th></tr></thead><tbody>${d.groups.map((g) => `<tr><td>${esc(g.icon + " " + g.label)}</td><td>${g.count}</td></tr>`).join("")}</tbody></table>` : ""}`;
 }

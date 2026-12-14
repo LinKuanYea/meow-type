@@ -3,6 +3,7 @@
 import { Typist, summarize } from "/shared/judge.js";
 import { esc } from "/shared/analyze.js";
 import { TypeBox } from "/typebox.js";
+import { setDoing, nudge } from "/online.js";
 import { LESSONS, KEYBOARD, FINGERS, FINGER_ORDER, HOME_KEYS, keyFor, howTo, capOf, lessonText, learnedKeys, missedKeys, nextLesson, PASS_ACC } from "/shared/keys.js";
 
 const $ = (s) => document.querySelector(s);
@@ -111,12 +112,15 @@ function showList() {
   history.replaceState(null, "", "/keys");
   ($("#lessons .next") || $("#lessons button"))?.focus();
 }
-$("#back").addEventListener("click", showList);
+$("#back").addEventListener("click", () => { showList(); nudge(); });
+// 大家正在打什麼：正在練（開始打了、還沒打完、60 秒內有按鍵）就回報「指法入門」，不含名字
+setDoing(() => (R && R.start && !R.ended && now() - R.lastKey < 60000 ? { kind: "keys" } : null));
 
 function event(ev) {
   if (!R || R.ended) return;
   const t0 = now();
-  if (!R.start) R.start = t0;
+  if (!R.start) { R.start = t0; R.lastKey = t0; nudge(); } // 開始打：馬上告訴「大家正在打什麼」
+  R.lastKey = t0;
   ev[0] = Math.round(t0 - R.start); R.endT = ev[0];
   const before = R.ty.keys.length;
   const r = R.ty.apply(ev);
@@ -137,7 +141,7 @@ function live() {
 }
 
 function finish() {
-  R.ended = true; clearInterval(liveT); live(); showNext();
+  R.ended = true; clearInterval(liveT); live(); showNext(); nudge();
   $("#box").classList.add("end"); $("#ta").blur();
   const A = summarize(R.ty, "en", Math.max(1, R.endT)), pass = A.acc >= PASS_ACC;
   const P = progress(), id = R.lesson.id, old = P[id] || { pass: false, best: null, n: 0 };
