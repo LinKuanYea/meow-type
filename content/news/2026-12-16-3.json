@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-16",
+  "title": "一整週沒輸過！20 歲西班牙小將蘭達魯斯拿下「新世代 ATP 年終賽」網球冠軍",
+  "topic": "網球",
+  "paras": [
+    "Spanish tennis player Martin Landaluce won the Next Gen ATP Finals on December 13 in Reggio Calabria, Italy. This yearly tournament brings together eight of the best young men's players aged 20 and under. In the final, the 20-year-old beat 19-year-old Darwin Blanch of the United States 4-0, 4-2, 3-4, 4-2.",
+    "The event uses special rules to make matches shorter and more exciting. A set ends when a player wins four games, and there is one deciding point when the score is tied at deuce. Landaluce did not lose a single match all week. He is the second Spanish player to win the title, after the famous star Carlos Alcaraz in 2021."
+  ],
+  "vocab": [
+    {
+      "w": "tournament",
+      "pos": "n.",
+      "zh": "錦標賽；比賽",
+      "lv": 2,
+      "ex": "Our class team reached the semifinal of the school basketball tournament.",
+      "exZh": "我們班隊打進了校內籃球賽的準決賽。"
+    },
+    {
+      "w": "brings together",
+      "pos": "ph.",
+      "zh": "把……聚集在一起",
+      "lv": 2,
+      "ex": "The school festival brings together students, parents and teachers every year.",
+      "exZh": "校慶每年把學生、家長和老師聚在一起。"
+    },
+    {
+      "w": "exciting",
+      "pos": "adj.",
+      "zh": "刺激的；令人興奮的",
+      "lv": 1,
+      "ex": "The last minute of the volleyball game was really exciting.",
+      "exZh": "排球比賽的最後一分鐘真的很刺激。"
+    },
+    {
+      "w": "deciding",
+      "pos": "adj.",
+      "zh": "決定性的",
+      "lv": 2,
+      "ex": "He scored the deciding goal in the final minute of the match.",
+      "exZh": "他在比賽最後一分鐘踢進了決定勝負的一球。"
+    },
+    {
+      "w": "tied",
+      "pos": "adj.",
+      "zh": "平手的；同分的",
+      "lv": 2,
+      "ex": "The two teams were tied, so the game went into overtime.",
+      "exZh": "兩隊打成平手，所以比賽進入延長賽。"
+    },
+    {
+      "w": "title",
+      "pos": "n.",
+      "zh": "冠軍頭銜",
+      "lv": 2,
+      "ex": "Our school won the city table tennis title for the third year.",
+      "exZh": "我們學校連續第三年拿下全市桌球冠軍。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Who can play in the Next Gen ATP Finals?",
+      "options": [
+        "Any player older than 30",
+        "Top young players aged 20 and under",
+        "Only players from Italy",
+        "Women players from Spain"
+      ],
+      "answer": 1,
+      "why": "第一段第二句：這個比賽聚集 8 位 20 歲以下最優秀的年輕男子選手。"
+    },
+    {
+      "q": "How does a set end in this event?",
+      "options": [
+        "After one hour of play",
+        "When it starts to rain",
+        "When a player wins six games",
+        "When a player wins four games"
+      ],
+      "answer": 3,
+      "why": "第二段第二句：這個比賽的特別規則是先贏四局就拿下一盤。"
+    },
+    {
+      "q": "Who was the first Spanish player to win this title?",
+      "options": [
+        "Carlos Alcaraz",
+        "Darwin Blanch",
+        "Martin Landaluce",
+        "No one before 2026"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：蘭達魯斯是第二位奪冠的西班牙選手，第一位是 2021 年的艾卡拉茲（Alcaraz）。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ATP Tour",
+      "url": "https://www.atptour.com/en/news/landaluce-blanch-next-gen-atp-finals-2026-final-sunday"
+    },
+    {
+      "name": "The Star (Reuters)",
+      "url": "https://www.thestar.com.my/sport/tennis/2026/12/14/tennis-landaluce-downs-blanch-to-clinch-next-gen-atp-finals-title"
+    }
+  ]
+}

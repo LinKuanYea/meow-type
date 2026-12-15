@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-16",
+  "title": "比硬幣還輕！美國科州山區發現新品種鼩鼱，是 1938 年以來美國第一種新的陸地哺乳類",
+  "topic": "新物種",
+  "paras": [
+    "Scientists in the United States have described a new kind of shrew, a tiny animal that looks like a mouse but is more closely related to moles. It is the first new land mammal found in the country from freshly collected animals since 1938. The shrew is about 3 inches long and weighs less than a coin. Its name means tiny in the Ute language.",
+    "The shrew lives only in a narrow band of the San Juan Mountains in Colorado. Researchers have found just nine of them. They scanned the skulls and studied the DNA to prove that it was a new species. Because its home is so small, rising temperatures and wildfires could put it in danger."
+  ],
+  "vocab": [
+    {
+      "w": "tiny",
+      "pos": "adj.",
+      "zh": "極小的",
+      "lv": 1,
+      "ex": "There was a tiny spider on my desk, so I moved it outside.",
+      "exZh": "我桌上有一隻很小的蜘蛛，所以我把牠移到外面。"
+    },
+    {
+      "w": "related",
+      "pos": "adj.",
+      "zh": "有親緣關係的；相關的",
+      "lv": 2,
+      "ex": "My cousin and I look alike because we are closely related.",
+      "exZh": "我表哥和我長得很像，因為我們是近親。"
+    },
+    {
+      "w": "mammal",
+      "pos": "n.",
+      "zh": "哺乳動物",
+      "lv": 2,
+      "ex": "A whale lives in the sea, but it is a mammal, not a fish.",
+      "exZh": "鯨魚住在海裡，但牠是哺乳動物，不是魚。"
+    },
+    {
+      "w": "narrow",
+      "pos": "adj.",
+      "zh": "狹窄的",
+      "lv": 2,
+      "ex": "The path behind our school is too narrow for two bikes.",
+      "exZh": "我們學校後面的小路太窄，兩台腳踏車過不去。"
+    },
+    {
+      "w": "prove",
+      "pos": "v.",
+      "zh": "證明",
+      "lv": 2,
+      "ex": "She showed her ticket to prove that she had paid for the bus.",
+      "exZh": "她出示車票，證明她已經付了公車錢。"
+    },
+    {
+      "w": "species",
+      "pos": "n.",
+      "zh": "物種",
+      "lv": 2,
+      "ex": "Our biology teacher showed us many species of birds at the park.",
+      "exZh": "生物老師在公園帶我們看了很多種鳥。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why is this shrew discovery special?",
+      "options": [
+        "It is the biggest shrew in the world",
+        "It lives in the sea near Colorado",
+        "It is the first new US land mammal of its kind since 1938",
+        "It was found in a city zoo"
+      ],
+      "answer": 2,
+      "why": "第一段第二句：這是 1938 年以來，美國第一種用新採集的個體發現的新陸地哺乳類。"
+    },
+    {
+      "q": "How did researchers show that the shrew was a new species?",
+      "options": [
+        "They scanned its skull and studied its DNA",
+        "They counted how much food it ate",
+        "They asked people in the town",
+        "They took photos of it at night"
+      ],
+      "answer": 0,
+      "why": "第二段第三句：研究人員掃描頭骨、研究 DNA，證明牠是新物種。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "BrightSurf (CU Boulder news release)",
+      "url": "https://www.brightsurf.com/news/1EOMN53L/scientists-discover-first-new-land-mammal-from-the-us-in-eight-decades.html"
+    },
+    {
+      "name": "NewsLantern",
+      "url": "https://newslantern.com/news/28240/2026-12-15/scientists-discover-first-new-us-land-mammal-in-eight-decades-a-coin"
+    }
+  ]
+}
