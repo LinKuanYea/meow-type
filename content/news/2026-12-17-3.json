@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-17",
+  "title": "不只用肺呼吸！研究發現裸鼴鼠也能用皮膚吸氧氣，剛出生的寶寶最厲害",
+  "topic": "動物生理",
+  "paras": [
+    "Naked mole-rats are small, almost hairless animals that live in tunnels under the ground in East Africa. A new study shows that they can take in some oxygen through their skin, not only through their lungs. This is very rare for mammals, the group of animals that includes humans.",
+    "Researchers from two Canadian universities placed each animal in a special box with two parts, one for the head and one for the body. Newborn pups got about 6.5 percent of their oxygen through their skin, and one got almost 24 percent. Adults used their skin much less. The scientists think skin breathing may help these animals save energy."
+  ],
+  "vocab": [
+    {
+      "w": "tunnels",
+      "pos": "n.",
+      "zh": "地道；隧道（tunnel 的複數）",
+      "lv": 2,
+      "ex": "Our train went through three long tunnels on the way to Hualien.",
+      "exZh": "我們的火車在去花蓮的路上穿過了三條長隧道。"
+    },
+    {
+      "w": "oxygen",
+      "pos": "n.",
+      "zh": "氧氣",
+      "lv": 2,
+      "ex": "Plants in the classroom give off oxygen during the day.",
+      "exZh": "教室裡的植物白天會釋放氧氣。"
+    },
+    {
+      "w": "rare",
+      "pos": "adj.",
+      "zh": "罕見的；稀有的",
+      "lv": 2,
+      "ex": "It is rare to see snow in Taipei, so everyone took photos.",
+      "exZh": "在台北很少看到下雪，所以大家都拍了照。"
+    },
+    {
+      "w": "mammals",
+      "pos": "n.",
+      "zh": "哺乳類動物（mammal 的複數）",
+      "lv": 3,
+      "ex": "In biology class, we learned that whales and bats are both mammals.",
+      "exZh": "在生物課上，我們學到鯨魚和蝙蝠都是哺乳類動物。"
+    },
+    {
+      "w": "placed",
+      "pos": "v.",
+      "zh": "放置（place 的過去式）",
+      "lv": 1,
+      "ex": "The teacher placed the test papers face down on each desk.",
+      "exZh": "老師把考卷正面朝下放在每張桌子上。"
+    },
+    {
+      "w": "energy",
+      "pos": "n.",
+      "zh": "能量；精力",
+      "lv": 2,
+      "ex": "I always eat a good breakfast so I have enough energy for morning classes.",
+      "exZh": "我總是好好吃早餐，這樣上午的課才有足夠的精力。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where do naked mole-rats live?",
+      "options": [
+        "In tall trees in South America",
+        "In rivers in Canada",
+        "In tunnels under the ground in East Africa",
+        "In cold caves in Europe"
+      ],
+      "answer": 2,
+      "why": "第一段第一句：裸鼴鼠住在東非的地底地道裡。"
+    },
+    {
+      "q": "Which mole-rats used their skin the most to get oxygen?",
+      "options": [
+        "Newborn pups",
+        "Adult males",
+        "Very old ones",
+        "Adult females"
+      ],
+      "answer": 0,
+      "why": "第二段第二、三句：剛出生的寶寶約 6.5 percent 的氧氣來自皮膚，成年的用得少很多。"
+    },
+    {
+      "q": "Why might skin breathing be useful for these animals?",
+      "options": [
+        "It helps them see in the dark",
+        "It may help them save energy",
+        "It keeps them warm in winter",
+        "It makes their hair grow"
+      ],
+      "answer": 1,
+      "why": "第二段最後一句：科學家認為用皮膚呼吸可能幫助牠們節省能量。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ScienceAlert (via Yahoo News)",
+      "url": "https://www.yahoo.com/news/science/articles/just-thought-couldnt-weirder-naked-003914914.html"
+    },
+    {
+      "name": "Around Prague",
+      "url": "https://aroundprague.cz/en/news/science/naked-mole-rats-absorb-oxygen-through-skin-and-newborns-do-it-most"
+    }
+  ]
+}

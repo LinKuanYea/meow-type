@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-17",
+  "title": "宇宙的「漣漪」又多了 100 個！重力波新目錄：有的黑洞重到難以解釋",
+  "topic": "天文物理",
+  "paras": [
+    "Scientists from three detector teams, LIGO, Virgo and KAGRA, have released a list of 100 new gravitational waves. These are tiny ripples in space and time. They form when heavy objects, such as black holes, crash into each other. The detectors are in the United States, Italy and Japan, and they collected the data between 2023 and 2025. Since the first wave was found in 2015, the total has reached 490.",
+    "Some results puzzled the researchers. A few black holes were around 100 times heavier than the Sun, which is hard to explain. Two pairs also spun in an unusual direction, so they may have met later in a crowded group of stars."
+  ],
+  "vocab": [
+    {
+      "w": "detector",
+      "pos": "n.",
+      "zh": "偵測器；探測器",
+      "lv": 2,
+      "ex": "The smoke detector in our kitchen beeps whenever my dad burns the toast.",
+      "exZh": "每次我爸把吐司烤焦，我們廚房的煙霧偵測器就會嗶嗶叫。"
+    },
+    {
+      "w": "released",
+      "pos": "v.",
+      "zh": "公布；發表（release 的過去式）",
+      "lv": 2,
+      "ex": "The school released the exam results on its website this morning.",
+      "exZh": "學校今天早上在網站上公布了考試成績。"
+    },
+    {
+      "w": "ripples",
+      "pos": "n.",
+      "zh": "漣漪；波紋（ripple 的複數）",
+      "lv": 3,
+      "ex": "When I threw a small stone into the pond, ripples spread across the water.",
+      "exZh": "我把一顆小石頭丟進池塘時，漣漪在水面上散開。"
+    },
+    {
+      "w": "crash into",
+      "pos": "ph.",
+      "zh": "撞上",
+      "lv": 2,
+      "ex": "Be careful not to crash into other students when you run in the hallway.",
+      "exZh": "在走廊上跑的時候，小心不要撞到其他同學。"
+    },
+    {
+      "w": "puzzled",
+      "pos": "v.",
+      "zh": "使困惑（puzzle 的過去式）",
+      "lv": 2,
+      "ex": "The last math question puzzled everyone in our class.",
+      "exZh": "最後一題數學題讓我們全班都很困惑。"
+    },
+    {
+      "w": "crowded",
+      "pos": "adj.",
+      "zh": "擁擠的",
+      "lv": 2,
+      "ex": "The MRT is always crowded when students go to school in the morning.",
+      "exZh": "早上學生上學的時候，捷運總是很擁擠。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What are gravitational waves?",
+      "options": [
+        "Strong winds high in the sky",
+        "Radio messages sent by other planets",
+        "Tiny ripples in space and time",
+        "Light that comes from the Sun"
+      ],
+      "answer": 2,
+      "why": "第一段第二句：重力波是時空中非常微小的漣漪。"
+    },
+    {
+      "q": "How many gravitational waves have been found since 2015?",
+      "options": [
+        "490",
+        "100",
+        "2,015",
+        "25"
+      ],
+      "answer": 0,
+      "why": "第一段最後一句：從 2015 年第一次發現以來，總數已經達到 490 個。"
+    },
+    {
+      "q": "Why might two pairs of black holes have met later?",
+      "options": [
+        "They were too far from the Sun",
+        "They spun in an unusual direction",
+        "They were found in Japan",
+        "They were very small"
+      ],
+      "answer": 1,
+      "why": "第二段最後一句：有兩對黑洞的自轉方向不尋常，所以可能是後來才在擁擠的星團裡相遇。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "University of Glasgow",
+      "url": "https://www.gla.ac.uk/news/headline_1310846_en.html"
+    },
+    {
+      "name": "IFAE",
+      "url": "https://www.ifae.es/news/2026/12/16/100-new-gravitational-wave-signals-from-ligo-virgo-and-kagra-challenge-our-understanding-of-the-universe/"
+    }
+  ]
+}
