@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-18",
+  "title": "熊貓的尿裡藏著線索？研究：尿液裡的細菌跟著荷爾蒙一起變化，未來或許能幫忙保育",
+  "topic": "動物保育",
+  "paras": [
+    "Giant pandas are hard to breed. In the wild, a female usually has a baby only about once every two years, and she can become pregnant on just one to three days. Finding those days is a big challenge for keepers.",
+    "A team from Nanjing University of Chinese Medicine in China looked for help in an unusual place: panda pee. For one year, they collected more than 700 urine and droppings samples at a panda breeding center in Chengdu. Some bacteria in female pandas' urine changed together with their hormones, chemicals that control how the body works. Checking urine could become a gentle way to follow a panda's body without stressing it."
+  ],
+  "vocab": [
+    {
+      "w": "breed",
+      "pos": "v.",
+      "zh": "繁殖；飼養繁育",
+      "lv": 2,
+      "ex": "My uncle breeds goldfish in a big tank in his backyard.",
+      "exZh": "我叔叔在他家後院的大水缸裡養殖金魚。"
+    },
+    {
+      "w": "challenge",
+      "pos": "n.",
+      "zh": "挑戰；難題",
+      "lv": 2,
+      "ex": "Waking up at six for basketball practice is a real challenge for me.",
+      "exZh": "六點起床去練籃球，對我來說真的是個挑戰。"
+    },
+    {
+      "w": "unusual",
+      "pos": "adj.",
+      "zh": "不尋常的；少見的",
+      "lv": 2,
+      "ex": "It is unusual for our teacher to be late, so we were all surprised.",
+      "exZh": "我們老師很少遲到，所以大家都很驚訝。"
+    },
+    {
+      "w": "collected",
+      "pos": "v.",
+      "zh": "收集（collect 的過去式）",
+      "lv": 1,
+      "ex": "Our class collected old newspapers and sent them to the recycling center.",
+      "exZh": "我們班收集了舊報紙，送到資源回收中心。"
+    },
+    {
+      "w": "hormones",
+      "pos": "n.",
+      "zh": "荷爾蒙；激素（hormone 的複數）",
+      "lv": 3,
+      "ex": "Our health teacher explained that hormones help teenagers grow taller.",
+      "exZh": "我們健康老師解釋說，荷爾蒙會幫助青少年長高。"
+    },
+    {
+      "w": "gentle",
+      "pos": "adj.",
+      "zh": "溫和的；輕柔的",
+      "lv": 2,
+      "ex": "Please be gentle when you hold the new kitten in the classroom.",
+      "exZh": "在教室抱那隻新來的小貓時，請溫柔一點。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How often does a wild female panda usually have a baby?",
+      "options": [
+        "Every month",
+        "About once every two years",
+        "Twice every year",
+        "Once every ten years"
+      ],
+      "answer": 1,
+      "why": "第一段第二句：野外的母熊貓通常大約兩年才生一次寶寶。"
+    },
+    {
+      "q": "What did the research team collect for one year?",
+      "options": [
+        "Bamboo leaves from forests",
+        "Photos of wild pandas",
+        "More than 700 urine and droppings samples",
+        "Hair from baby pandas"
+      ],
+      "answer": 2,
+      "why": "第二段第二句：研究團隊在成都的熊貓繁育基地收集了一年、700 多份尿液和糞便樣本。"
+    },
+    {
+      "q": "Why could checking urine be helpful in the future?",
+      "options": [
+        "It is gentle and does not stress pandas",
+        "It makes pandas grow much bigger",
+        "It helps pandas find more bamboo",
+        "It teaches young pandas to climb"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：檢查尿液可能成為一種溫和的方式，能了解熊貓身體的狀況又不會讓牠緊張。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Scimex",
+      "url": "https://www.scimex.org/newsfeed/could-microbes-in-giant-panda-pee-act-as-a-fertility-test"
+    },
+    {
+      "name": "Talker News (via Yahoo News)",
+      "url": "https://www.yahoo.com/news/science/articles/could-studying-panda-pee-help-165922342.html"
+    }
+  ]
+}
