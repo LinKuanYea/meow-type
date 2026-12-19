@@ -85,7 +85,7 @@ function onTimeDates(uid) {
     .map((r) => [keyDate(r.level.slice(5)), twDate(r.first_ts)]).filter(([d, t]) => d === t).map(([d]) => d);
 }
 export function newsOverview(user) {
-  const today = twDate(), list = newsIndex().slice(0, 60);
+  const today = twDate(), list = newsIndex(); // 全部列出：以前的新聞都要能玩（原本只取 60 篇，舊的會消失）
   const stars = user ? starMap(user.id) : {};
   return { today, streak: user ? streakOf(onTimeDates(user.id), today) : 0, list: list.map((n) => ({ ...n, stars: stars["news-" + n.key] || 0 })) };
 }
