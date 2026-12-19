@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-20",
+  "title": "歌被改得怪怪的也認得出來！剛果雨林的孩子玩「聽歌跳舞」遊戲，揭開人類音樂天分的祕密",
+  "topic": "音樂文化",
+  "paras": [
+    "Can people recognize a song even when it sounds strange? Researchers from the University of Amsterdam visited the BaYaka, a group of hunter-gatherers in the rainforest of the Republic of Congo. Hunter-gatherers get food by hunting animals and collecting wild plants. For the BaYaka, music is part of daily life.",
+    "The team made a simple game called Move to Match. Children listened to short pieces of songs they already knew. When they recognized a song, they showed it by copying the researcher's dance moves. Some clips had a changed melody or rhythm, and some lasted less than a second. The children still did well. The researchers think recognizing music may be a skill that all humans share."
+  ],
+  "vocab": [
+    {
+      "w": "recognize",
+      "pos": "v.",
+      "zh": "認出；辨認",
+      "lv": 2,
+      "ex": "I could recognize my best friend's voice from across the hall.",
+      "exZh": "我隔著走廊就能認出我好朋友的聲音。"
+    },
+    {
+      "w": "rainforest",
+      "pos": "n.",
+      "zh": "雨林",
+      "lv": 2,
+      "ex": "Many kinds of frogs and birds live in the rainforest.",
+      "exZh": "很多種青蛙和鳥住在雨林裡。"
+    },
+    {
+      "w": "hunter-gatherers",
+      "pos": "n.",
+      "zh": "狩獵採集者（hunter-gatherer 的複數）",
+      "lv": 3,
+      "ex": "In history class, we learned how early hunter-gatherers found food.",
+      "exZh": "歷史課上，我們學到早期的狩獵採集者怎麼找食物。"
+    },
+    {
+      "w": "melody",
+      "pos": "n.",
+      "zh": "旋律",
+      "lv": 2,
+      "ex": "The melody of our school song is easy to remember.",
+      "exZh": "我們校歌的旋律很好記。"
+    },
+    {
+      "w": "rhythm",
+      "pos": "n.",
+      "zh": "節奏",
+      "lv": 2,
+      "ex": "The drummer kept a steady rhythm during the whole concert.",
+      "exZh": "鼓手在整場音樂會都維持穩定的節奏。"
+    },
+    {
+      "w": "share",
+      "pos": "v.",
+      "zh": "共有；共同擁有",
+      "lv": 1,
+      "ex": "My brother and I share a love for basketball.",
+      "exZh": "我和哥哥都很愛籃球。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where do the BaYaka live?",
+      "options": [
+        "In a desert in Asia",
+        "On an island near Japan",
+        "In a rainforest in the Republic of Congo",
+        "In a city in Europe"
+      ],
+      "answer": 2,
+      "why": "第一段第二句：BaYaka 是住在剛果共和國雨林裡的狩獵採集族群。"
+    },
+    {
+      "q": "What did the children do when they recognized a song?",
+      "options": [
+        "They copied the researcher's dance moves",
+        "They wrote down its name",
+        "They sang it loudly",
+        "They clapped three times"
+      ],
+      "answer": 0,
+      "why": "第二段第三句：孩子認出歌的時候，就模仿研究人員的舞步表示。"
+    },
+    {
+      "q": "What do the researchers think after the game?",
+      "options": [
+        "Only adults can enjoy music",
+        "Children cannot hear short clips",
+        "Songs must be long to be recognized",
+        "Recognizing music may be a skill all humans share"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：研究人員認為辨認音樂可能是全人類共有的能力。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "University of Amsterdam",
+      "url": "https://www.uva.nl/en/news/2026/music-game-with-hunter-gatherer-community-in-congo-helps-uncover-the-origins-of-musicality"
+    },
+    {
+      "name": "EurekAlert!",
+      "url": "https://www.eurekalert.org/news-releases/1156604"
+    }
+  ]
+}
