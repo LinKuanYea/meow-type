@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-21",
+  "title": "在火星上也能撐一千年？實驗發現：擋住紫外線，乾燥的水熊蟲可能在火星活很久",
+  "topic": "太空生物",
+  "paras": [
+    "Tardigrades, also called water bears, are tiny animals that you can only see with a microscope. They are famous for living through harsh conditions. When they dry out, they go into a sleep-like state and wait until water comes back. Scientists in the United States and Europe tested whether these animals could survive on Mars.",
+    "The team dried nearly 6,000 tardigrades and kept them for 28 days with fake Martian soil, Martian air, and strong ultraviolet light. Then they added water to wake them up. The thin Martian air caused little harm, but the soil and the light were dangerous. A computer model suggests the animals could last more than 1,000 years on Mars if they were protected from the light."
+  ],
+  "vocab": [
+    {
+      "w": "microscope",
+      "pos": "n.",
+      "zh": "顯微鏡",
+      "lv": 2,
+      "ex": "In biology class, we used a microscope to look at the cells of an onion.",
+      "exZh": "生物課時，我們用顯微鏡觀察洋蔥的細胞。"
+    },
+    {
+      "w": "harsh",
+      "pos": "adj.",
+      "zh": "嚴酷的；惡劣的",
+      "lv": 2,
+      "ex": "The soccer team kept training in the harsh winter wind.",
+      "exZh": "足球隊在嚴寒的冬風中繼續練習。"
+    },
+    {
+      "w": "survive",
+      "pos": "v.",
+      "zh": "存活；活下來",
+      "lv": 2,
+      "ex": "My little cactus can survive for weeks without any water.",
+      "exZh": "我的小仙人掌好幾個星期不澆水也能活下來。"
+    },
+    {
+      "w": "ultraviolet",
+      "pos": "adj.",
+      "zh": "紫外線的",
+      "lv": 3,
+      "ex": "Wear a hat at the beach to protect your skin from ultraviolet light.",
+      "exZh": "在海邊要戴帽子，保護皮膚不受紫外線傷害。"
+    },
+    {
+      "w": "suggests",
+      "pos": "v.",
+      "zh": "顯示；暗示（suggest 的第三人稱單數）",
+      "lv": 2,
+      "ex": "The dark sky suggests that it will rain before school ends.",
+      "exZh": "天色很暗，看來放學前會下雨。"
+    },
+    {
+      "w": "protected",
+      "pos": "adj.",
+      "zh": "受到保護的",
+      "lv": 2,
+      "ex": "My phone stayed safe because it was protected by a strong case.",
+      "exZh": "我的手機沒事，因為有堅固的手機殼保護。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What do tardigrades do when they dry out?",
+      "options": [
+        "They swim to find new water",
+        "They go into a sleep-like state",
+        "They grow much bigger",
+        "They lay many eggs"
+      ],
+      "answer": 1,
+      "why": "第一段：水熊蟲變乾時會進入類似睡眠的狀態，等水回來。"
+    },
+    {
+      "q": "Which Martian condition caused little harm to the tardigrades?",
+      "options": [
+        "The fake Martian soil",
+        "The strong ultraviolet light",
+        "The thin Martian air",
+        "The cold Martian water"
+      ],
+      "answer": 2,
+      "why": "第二段：稀薄的火星空氣幾乎沒有傷害，土壤和紫外線才危險。"
+    },
+    {
+      "q": "According to the model, how long could tardigrades last on Mars if protected from light?",
+      "options": [
+        "More than 1,000 years",
+        "About 28 days",
+        "Only 24 hours",
+        "About 6,000 years"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：電腦模型推估，只要擋住光線，牠們可能在火星撐超過一千年。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ScienceDaily (Penn State)",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261215010450.htm"
+    },
+    {
+      "name": "Space.com",
+      "url": "https://www.space.com/astronomy/mars/tiny-tardigrades-could-survive-on-mars-for-1-000-years-scientists-say"
+    }
+  ]
+}
