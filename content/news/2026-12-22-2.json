@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-22",
+  "title": "古人的防洪牆？秘魯四千年前的祭祀中心，石牆可能是用來擋住聖嬰年的土石流",
+  "topic": "考古與氣候",
+  "paras": [
+    "About 4,000 years ago, people on the northern coast of Peru used a ceremonial center called Las Salinas de Chao. A ceremonial center is a place where people gather for religious events. Near it stands a stone wall about 33 meters long and 3 meters high. Researchers think the wall had a special job: protecting the site from floods.",
+    "Every few years, a weather pattern called El Nino brings heavy rain that sends mud down the hills of this dry coast. The team mapped the land with a drone and used rain data from a strong El Nino in 2017 in a computer model. In the model, mud piled up behind the wall, and digging there showed similar mud layers."
+  ],
+  "vocab": [
+    {
+      "w": "ceremonial",
+      "pos": "adj.",
+      "zh": "儀式的；典禮的",
+      "lv": 3,
+      "ex": "Our principal wore a ceremonial robe at the graduation ceremony.",
+      "exZh": "校長在畢業典禮上穿著典禮用的長袍。"
+    },
+    {
+      "w": "religious",
+      "pos": "adj.",
+      "zh": "宗教的",
+      "lv": 2,
+      "ex": "Many families visit the temple for religious events during the Lunar New Year.",
+      "exZh": "農曆新年期間，很多家庭會到廟裡參加宗教活動。"
+    },
+    {
+      "w": "protecting",
+      "pos": "v.",
+      "zh": "保護（protect 的 -ing 形）",
+      "lv": 1,
+      "ex": "The goalkeeper is good at protecting the net from fast shots.",
+      "exZh": "那位守門員很擅長擋住快速射門、守住球門。"
+    },
+    {
+      "w": "pattern",
+      "pos": "n.",
+      "zh": "模式；規律",
+      "lv": 2,
+      "ex": "I noticed a pattern: my little brother always gets hungry right after soccer practice.",
+      "exZh": "我發現一個規律：我弟弟每次踢完足球就會肚子餓。"
+    },
+    {
+      "w": "drone",
+      "pos": "n.",
+      "zh": "無人機",
+      "lv": 2,
+      "ex": "The photography club used a drone to take pictures of our whole school.",
+      "exZh": "攝影社用無人機拍下我們整個學校的照片。"
+    },
+    {
+      "w": "piled up",
+      "pos": "ph.",
+      "zh": "堆積起來",
+      "lv": 2,
+      "ex": "Homework piled up on my desk while I was sick for a week.",
+      "exZh": "我生病一週，作業在桌上堆成一疊。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What do researchers now think the stone wall was for?",
+      "options": [
+        "Keeping animals inside the site",
+        "Marking the edge of a farm",
+        "Holding water for dry seasons",
+        "Protecting the site from floods"
+      ],
+      "answer": 3,
+      "why": "第一段最後一句：研究人員認為這道牆的任務是保護遺址不被洪水侵襲。"
+    },
+    {
+      "q": "What rain data did the team use in its computer model?",
+      "options": [
+        "Rain from a dry year in 2020",
+        "Rain from a strong El Nino in 2017",
+        "Rain from 4,000 years ago",
+        "Rain from a storm in Europe"
+      ],
+      "answer": 1,
+      "why": "第二段：模型用的是 2017 年一次強烈聖嬰現象的降雨資料。"
+    },
+    {
+      "q": "How did the team map the land around the site?",
+      "options": [
+        "With a drone",
+        "With a satellite",
+        "By walking with a ruler",
+        "By asking local farmers"
+      ],
+      "answer": 0,
+      "why": "第二段：研究團隊用無人機繪製地形。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Archaeology Magazine",
+      "url": "https://archaeology.org/news/2026/12/21/ancient-ceremonial-center-in-peru-may-have-had-el-nino-protections"
+    },
+    {
+      "name": "PLOS One",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0347454"
+    }
+  ]
+}

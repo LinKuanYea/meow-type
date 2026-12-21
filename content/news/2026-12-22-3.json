@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-22",
+  "title": "三萬多名觀眾見證！匹茲堡大學擊敗路易斯維爾，首度拿下美國大學女子排球冠軍",
+  "topic": "排球",
+  "paras": [
+    "The University of Pittsburgh has won its first national championship in women's college volleyball in the United States. On December 20, Pitt beat the University of Louisville three sets to one in the final. The match was played at the Alamodome, a huge stadium in San Antonio, Texas.",
+    "Setter Izzy Starck was a key player, with 47 assists and 17 digs. A setter is the player who passes the ball so that teammates can spike it. The match also made history. A crowd of 30,694 fans came to watch, the largest ever for a women's indoor college sports event. Coach Dan Fisher's teams had lost in the semifinals several times before, so the win ended a long wait."
+  ],
+  "vocab": [
+    {
+      "w": "championship",
+      "pos": "n.",
+      "zh": "冠軍；錦標賽",
+      "lv": 2,
+      "ex": "Our class basketball team finally won the school championship this year.",
+      "exZh": "我們班的籃球隊今年終於拿下全校冠軍。"
+    },
+    {
+      "w": "assists",
+      "pos": "n.",
+      "zh": "助攻（assist 的複數）",
+      "lv": 2,
+      "ex": "Kevin scored only four points, but he made ten assists in the game.",
+      "exZh": "Kevin 只得了四分，但他在比賽中有十次助攻。"
+    },
+    {
+      "w": "made history",
+      "pos": "ph.",
+      "zh": "創造歷史",
+      "lv": 2,
+      "ex": "Our school made history when the robot team reached the world finals.",
+      "exZh": "機器人隊打進世界決賽，為我們學校創造了歷史。"
+    },
+    {
+      "w": "crowd",
+      "pos": "n.",
+      "zh": "人群；觀眾",
+      "lv": 1,
+      "ex": "A big crowd gathered in the gym to watch the dance contest.",
+      "exZh": "一大群人聚在體育館看熱舞比賽。"
+    },
+    {
+      "w": "indoor",
+      "pos": "adj.",
+      "zh": "室內的",
+      "lv": 2,
+      "ex": "When it rains, we have PE class in the indoor gym.",
+      "exZh": "下雨的時候，我們在室內體育館上體育課。"
+    },
+    {
+      "w": "semifinals",
+      "pos": "n.",
+      "zh": "準決賽（semifinal 的複數）",
+      "lv": 2,
+      "ex": "The badminton team lost in the semifinals but still won a bronze medal.",
+      "exZh": "羽球隊在準決賽輸了，但還是拿到銅牌。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which team did Pitt beat in the final?",
+      "options": [
+        "Penn State",
+        "Texas",
+        "Louisville",
+        "San Antonio"
+      ],
+      "answer": 2,
+      "why": "第一段：匹茲堡大學在決賽以三比一擊敗路易斯維爾大學。"
+    },
+    {
+      "q": "What does a setter do in volleyball?",
+      "options": [
+        "Passes the ball so teammates can spike it",
+        "Blocks every shot near the net",
+        "Serves the ball at the start of each set",
+        "Keeps the score for both teams"
+      ],
+      "answer": 0,
+      "why": "第二段：舉球員（setter）負責把球傳好，讓隊友扣球。"
+    },
+    {
+      "q": "How did the match make history?",
+      "options": [
+        "It was the longest final ever played",
+        "It was shown in many countries",
+        "Both teams were playing for the first time",
+        "It drew a record crowd for a women's indoor college event"
+      ],
+      "answer": 3,
+      "why": "第二段：現場來了 30,694 名觀眾，是美國大學女子室內運動賽事史上最多。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Pitt Panthers",
+      "url": "https://pittsburghpanthers.com/news/2026/12/21/connected-through-every-point-pitt-volleyball-wins-the-national-championship"
+    },
+    {
+      "name": "ESPN",
+      "url": "https://www.espn.com/college-sports/story/_/id/50842809/izzy-starck-pitt-volleyball-national-championship"
+    },
+    {
+      "name": "Yahoo Sports",
+      "url": "https://sports.yahoo.com/womens-college-basketball/articles/pitt-louisville-ncaa-volleyball-championship-224454546.html"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-22",
+  "title": "能跟暴龍硬碰硬？科學家描述史上最大三角龍骨骼之一「威拉德」，身長約 8.5 公尺",
+  "topic": "古生物",
+  "paras": [
+    "Triceratops was a large plant-eating dinosaur with three horns on its face. Scientists in Europe have now described one of the biggest Triceratops skeletons ever found. The animal, nicknamed Willard, was dug up on a ranch in North Dakota in the United States. Today it is on display at a dinosaur museum in Switzerland.",
+    "Willard was about 8.5 meters long, and its thigh bone alone is 132 centimeters long. The team estimates that it weighed about 11 to 13 tons. By studying thin slices of its bones, they confirmed that it was a fully grown adult. Its strong body was built for power, not speed, so it may have been able to stand up to a hungry T. rex."
+  ],
+  "vocab": [
+    {
+      "w": "skeletons",
+      "pos": "n.",
+      "zh": "骨骼；骨架（skeleton 的複數）",
+      "lv": 2,
+      "ex": "Our biology teacher keeps a plastic human skeleton in the corner of the lab.",
+      "exZh": "我們的生物老師在實驗室角落放了一副塑膠人體骨骼模型。"
+    },
+    {
+      "w": "on display",
+      "pos": "ph.",
+      "zh": "展示中；陳列著",
+      "lv": 2,
+      "ex": "The best student paintings are on display in the school library this week.",
+      "exZh": "這週最好的學生畫作在學校圖書館展出。"
+    },
+    {
+      "w": "estimates",
+      "pos": "v.",
+      "zh": "估計（estimate 的第三人稱單數）",
+      "lv": 2,
+      "ex": "My dad estimates that the drive to Grandma's house will take two hours.",
+      "exZh": "我爸估計開車到奶奶家要兩個小時。"
+    },
+    {
+      "w": "confirmed",
+      "pos": "v.",
+      "zh": "證實；確認（confirm 的過去式）",
+      "lv": 2,
+      "ex": "The coach confirmed that our game on Saturday will start at nine.",
+      "exZh": "教練確認我們星期六的比賽九點開始。"
+    },
+    {
+      "w": "stand up to",
+      "pos": "ph.",
+      "zh": "對抗；不畏懼地面對",
+      "lv": 2,
+      "ex": "She was brave enough to stand up to the older kids who were teasing her brother.",
+      "exZh": "她很勇敢，敢挺身對抗那些捉弄她弟弟的大孩子。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where can people see Willard today?",
+      "options": [
+        "On a ranch in North Dakota",
+        "At a dinosaur museum in Switzerland",
+        "At a science center in Texas",
+        "In a university lab in Milan"
+      ],
+      "answer": 1,
+      "why": "第一段最後一句：牠現在在瑞士的一間恐龍博物館展出；北達科他州是挖到牠的地方。"
+    },
+    {
+      "q": "How did the team know that Willard was an adult?",
+      "options": [
+        "They measured its three horns",
+        "They counted its teeth",
+        "They studied thin slices of its bones",
+        "They compared it with a T. rex"
+      ],
+      "answer": 2,
+      "why": "第二段：研究團隊觀察骨頭的薄切片，確認牠已經完全長大。"
+    },
+    {
+      "q": "What was Willard's body built for?",
+      "options": [
+        "Power rather than speed",
+        "Running very fast",
+        "Swimming in rivers",
+        "Climbing up trees"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：牠強壯的身體是為了力量而不是速度，所以可能有辦法對抗暴龍。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Sci.News",
+      "url": "https://www.sci.news/paleontology/willard-triceratops-prorsus-15281.html"
+    },
+    {
+      "name": "BrightSurf (Swiss Journal of Palaeontology)",
+      "url": "https://www.brightsurf.com/news/LKNY36EL/palaeontologists-describe-one-of-the-largest-triceratops-skeletons-and-shed-light-on-animal-that-could-stand-up-to-a-t-rex.html"
+    }
+  ]
+}
