@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-23",
+  "title": "城市空氣變乾淨了！英國研究：十年來交通造成的二氧化氮污染大約減少一半",
+  "topic": "空氣污染",
+  "paras": [
+    "Nitrogen dioxide, or NO2, is a harmful gas that comes mostly from car and truck engines. Researchers at the University of Reading in the UK studied air data from 300 city sites in the UK and Europe between 2015 and 2025. They compared busy weekday rush hours with quieter weekends to see how much of the gas came from traffic.",
+    "They found that traffic pollution fell by about 5 percent of the 2015 level each year, so it has dropped by roughly half in ten years. London improved the fastest. The main reason is that old, dirty vehicles are being replaced by cleaner cars, including electric ones. However, NO2 is still above World Health Organization limits in many British cities."
+  ],
+  "vocab": [
+    {
+      "w": "harmful",
+      "pos": "adj.",
+      "zh": "有害的",
+      "lv": 2,
+      "ex": "Staying up late every night can be harmful to your health.",
+      "exZh": "每天晚上熬夜可能對你的健康有害。"
+    },
+    {
+      "w": "compared",
+      "pos": "v.",
+      "zh": "比較（compare 的過去式）",
+      "lv": 2,
+      "ex": "I compared the prices at two shops before I bought my new headphones.",
+      "exZh": "買新耳機之前，我比較了兩家店的價格。"
+    },
+    {
+      "w": "traffic",
+      "pos": "n.",
+      "zh": "交通；路上的車輛",
+      "lv": 1,
+      "ex": "There was so much traffic this morning that the school bus was late.",
+      "exZh": "今天早上車很多，校車因此遲到了。"
+    },
+    {
+      "w": "pollution",
+      "pos": "n.",
+      "zh": "污染",
+      "lv": 2,
+      "ex": "Our class picked up trash at the beach to fight pollution.",
+      "exZh": "我們班到海邊撿垃圾來對抗污染。"
+    },
+    {
+      "w": "roughly",
+      "pos": "adv.",
+      "zh": "大約；差不多",
+      "lv": 2,
+      "ex": "It takes roughly twenty minutes to walk from my home to school.",
+      "exZh": "從我家走路到學校大約要二十分鐘。"
+    },
+    {
+      "w": "replaced",
+      "pos": "v.",
+      "zh": "取代；替換（replace 的過去分詞）",
+      "lv": 2,
+      "ex": "The old blackboard in our classroom was replaced by a smart screen.",
+      "exZh": "我們教室的舊黑板被換成了智慧螢幕。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where does most NO2 in cities come from?",
+      "options": [
+        "Factories near the sea",
+        "Cooking at home",
+        "Car and truck engines",
+        "Forest fires"
+      ],
+      "answer": 2,
+      "why": "第一段第一句：二氧化氮大部分來自汽車和卡車的引擎。"
+    },
+    {
+      "q": "How did the researchers see how much NO2 came from traffic?",
+      "options": [
+        "They compared weekdays with weekends",
+        "They counted cars on every road",
+        "They asked drivers to fill out forms",
+        "They checked the gas in car tires"
+      ],
+      "answer": 0,
+      "why": "第一段最後一句：他們比較平日尖峰時段和比較安靜的週末，看出有多少來自交通。"
+    },
+    {
+      "q": "What is the main reason for the drop in NO2?",
+      "options": [
+        "More people work from home",
+        "Old vehicles are replaced by cleaner ones",
+        "Cities planted many more trees",
+        "Fuel prices went up a lot"
+      ],
+      "answer": 1,
+      "why": "第二段：主要原因是又舊又髒的車輛被比較乾淨的車（包括電動車）取代。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Phys.org",
+      "url": "https://phys.org/news/2026-12-traffic-nosub2sub-pollution-halved-uk.html"
+    },
+    {
+      "name": "BrightSurf (University of Reading)",
+      "url": "https://www.brightsurf.com/news/LVDOQ0XL/traffic-no2-pollution-has-halved-in-uk-cities-in-a-decade.html"
+    }
+  ]
+}

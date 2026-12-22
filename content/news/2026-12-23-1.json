@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-23",
+  "title": "上下兩節都被「接住」！SpaceX 星艦第 16 次試飛，首度在同一趟任務回收助推器和太空船",
+  "topic": "太空科技",
+  "paras": [
+    "Starship is the largest rocket ever built, and SpaceX wants every part of it to be reused, like an airplane. On December 21, the company launched its 16th Starship test flight from Starbase in Texas. About six minutes after liftoff, the giant Super Heavy booster flew back to the launch tower, and two large metal arms caught it in the air.",
+    "The upper stage, called the ship, went into orbit and released 24 Starlink internet satellites. The next afternoon, nearly a day after launch, it returned to Texas and was caught by the tower as well. It was the first time both parts of one Starship flight had been caught. Reusing rockets could make space travel much cheaper."
+  ],
+  "vocab": [
+    {
+      "w": "reused",
+      "pos": "v.",
+      "zh": "重複使用；再利用（reuse 的過去分詞）",
+      "lv": 2,
+      "ex": "We reused the old shoe boxes to store our pencils and markers.",
+      "exZh": "我們把舊鞋盒拿來重複使用，裝鉛筆和麥克筆。"
+    },
+    {
+      "w": "liftoff",
+      "pos": "n.",
+      "zh": "（火箭、飛機）升空；起飛",
+      "lv": 3,
+      "ex": "Our whole class counted down together until liftoff in the rocket video.",
+      "exZh": "在火箭影片裡，我們全班一起倒數到升空。"
+    },
+    {
+      "w": "orbit",
+      "pos": "n.",
+      "zh": "軌道",
+      "lv": 2,
+      "ex": "The space station stays in orbit and goes around the Earth many times a day.",
+      "exZh": "太空站一直待在軌道上，一天繞地球好幾圈。"
+    },
+    {
+      "w": "released",
+      "pos": "v.",
+      "zh": "釋放；放出（release 的過去式）",
+      "lv": 2,
+      "ex": "After the science lesson, the students released the small fish back into the pond.",
+      "exZh": "上完自然課後，學生們把小魚放回池塘。"
+    },
+    {
+      "w": "as well",
+      "pos": "ph.",
+      "zh": "也；同樣",
+      "lv": 1,
+      "ex": "My sister plays the piano, and she plays the violin as well.",
+      "exZh": "我姊姊會彈鋼琴，也會拉小提琴。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What caught the Super Heavy booster after the launch?",
+      "options": [
+        "A ship waiting in the ocean",
+        "Two metal arms on the launch tower",
+        "A large net on the ground",
+        "A team of small drones"
+      ],
+      "answer": 1,
+      "why": "第一段最後一句：助推器飛回發射塔，被兩支大型金屬手臂在空中接住。"
+    },
+    {
+      "q": "What did the ship carry into orbit?",
+      "options": [
+        "Food for the astronauts",
+        "A new space telescope",
+        "Parts for a moon base",
+        "24 internet satellites"
+      ],
+      "answer": 3,
+      "why": "第二段第一句：上節太空船進入軌道，放出 24 顆星鏈（Starlink）網路衛星。"
+    },
+    {
+      "q": "Why does SpaceX want to reuse its rockets?",
+      "options": [
+        "To make space travel cheaper",
+        "To build taller launch towers",
+        "To carry more people to Mars now",
+        "To test new kinds of fuel"
+      ],
+      "answer": 0,
+      "why": "第二段最後一句：一再重複使用火箭可以讓太空旅行便宜很多。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Spaceflight Now",
+      "url": "https://spaceflightnow.com/2026/12/20/live-coverage-spacex-attempts-full-rocket-recovery-with-starship-flight-16/"
+    },
+    {
+      "name": "Via Satellite",
+      "url": "https://www.satellitetoday.com/launch/2026/12/21/spacex-catches-super-heavy-booster-and-sends-starship-to-orbit/"
+    },
+    {
+      "name": "Teslarati",
+      "url": "https://www.teslarati.com/spacex-completes-first-ever-double-catch-starship-booster-16/"
+    }
+  ]
+}

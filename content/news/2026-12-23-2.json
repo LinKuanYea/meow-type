@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-23",
+  "title": "三百年的謎題解開了！瑞士團隊用 DNA 證實：鸚鵡螺也會長出珍珠",
+  "topic": "海洋生物",
+  "paras": [
+    "A nautilus is a sea animal related to the octopus, but it lives inside a spiral shell. For more than 300 years, people have claimed that nautiluses can make pearls, just like oysters. However, no one could prove it, because these pearls look the same as pearls from other shellfish.",
+    "Now a team led by the University of Zurich in Switzerland has solved the mystery. They tested a cream-colored pearl about 1.5 centimeters wide. From just 1.7 milligrams of powder, they found DNA from the chambered nautilus, a species that lives near Indonesia and the Philippines. Other tests showed that the pearl formed naturally in the sea during the second half of the 20th century."
+  ],
+  "vocab": [
+    {
+      "w": "related to",
+      "pos": "ph.",
+      "zh": "和……有關係；有親緣關係",
+      "lv": 2,
+      "ex": "Tom is related to our English teacher; she is his aunt.",
+      "exZh": "湯姆跟我們的英文老師有親戚關係，她是他的阿姨。"
+    },
+    {
+      "w": "spiral",
+      "pos": "adj.",
+      "zh": "螺旋形的",
+      "lv": 3,
+      "ex": "The old library has a spiral staircase that goes up to the third floor.",
+      "exZh": "那間老圖書館有一座螺旋樓梯通到三樓。"
+    },
+    {
+      "w": "prove",
+      "pos": "v.",
+      "zh": "證明",
+      "lv": 2,
+      "ex": "He showed his ticket to prove that he had paid for the concert.",
+      "exZh": "他拿出票來證明自己有付演唱會的錢。"
+    },
+    {
+      "w": "mystery",
+      "pos": "n.",
+      "zh": "謎；難以理解的事",
+      "lv": 2,
+      "ex": "Where my missing sock went is still a mystery to everyone at home.",
+      "exZh": "我不見的那隻襪子跑去哪裡，家裡到現在還沒人知道。"
+    },
+    {
+      "w": "species",
+      "pos": "n.",
+      "zh": "（生物的）物種",
+      "lv": 2,
+      "ex": "Our class found five different species of birds in the school garden.",
+      "exZh": "我們班在學校花園裡找到五種不同的鳥。"
+    },
+    {
+      "w": "naturally",
+      "pos": "adv.",
+      "zh": "自然地；天然地",
+      "lv": 2,
+      "ex": "These strawberries grew naturally in our backyard without any chemicals.",
+      "exZh": "這些草莓是在我們家後院自然長出來的，沒有用任何化學藥劑。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why was it hard to prove that nautiluses make pearls?",
+      "options": [
+        "Nautiluses live too deep to study",
+        "Their pearls look like other pearls",
+        "Nautiluses died out long ago",
+        "Their pearls are too small to see"
+      ],
+      "answer": 1,
+      "why": "第一段最後一句：沒人能證明，因為這種珍珠看起來跟其他貝類的珍珠一模一樣。"
+    },
+    {
+      "q": "How did the team find out which animal made the pearl?",
+      "options": [
+        "By checking its color",
+        "By weighing it carefully",
+        "By testing DNA in a little powder",
+        "By reading very old books"
+      ],
+      "answer": 2,
+      "why": "第二段：他們從 1.7 毫克的珍珠粉末裡找到鸚鵡螺的 DNA。"
+    },
+    {
+      "q": "When did this pearl form?",
+      "options": [
+        "Millions of years ago",
+        "In the early 1700s",
+        "Only last year",
+        "In the second half of the 20th century"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：其他檢測顯示這顆珍珠是在 20 世紀後半自然形成的。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "SWI swissinfo.ch",
+      "url": "https://www.swissinfo.ch/eng/various/zurich-researchers-have-detected-a-cephalopod-pearl-for-the-first-time/92582585"
+    },
+    {
+      "name": "Geology Page",
+      "url": "https://www.geologypage.com/2026/12/nautilus-pearl-dna-gemological-mystery.html"
+    }
+  ]
+}
