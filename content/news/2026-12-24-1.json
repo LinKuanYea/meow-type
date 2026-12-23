@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-24",
+  "title": "八年來最大的月亮！聖誕夜前的「寒月」超級月亮，是 2018 年以來離地球最近的滿月",
+  "topic": "天文",
+  "paras": [
+    "A supermoon is a full moon that happens when the moon is near the closest point of its orbit around Earth. The last full moon of 2026 came at 1:28 a.m. Universal Time on December 24, which was the morning in Taiwan. At that moment, the moon was about 356,700 kilometers away. It was the closest full moon since January 2018.",
+    "Because it is closer, a supermoon can look up to 14 percent larger and 30 percent brighter than the smallest full moon of the year. Most people will not notice a huge difference, but it is still a beautiful sight. December's full moon is traditionally called the Cold Moon. To enjoy it, look toward the east around sunset."
+  ],
+  "vocab": [
+    {
+      "w": "at that moment",
+      "pos": "ph.",
+      "zh": "在那個時刻；就在那時",
+      "lv": 2,
+      "ex": "The bell rang, and at that moment everyone ran out of the classroom.",
+      "exZh": "鐘聲響了，就在那一刻大家都衝出教室。"
+    },
+    {
+      "w": "notice",
+      "pos": "v.",
+      "zh": "注意到；察覺",
+      "lv": 1,
+      "ex": "Did you notice that our teacher got a new haircut today?",
+      "exZh": "你有注意到我們老師今天剪了新髮型嗎？"
+    },
+    {
+      "w": "sight",
+      "pos": "n.",
+      "zh": "景象；風景",
+      "lv": 2,
+      "ex": "The cherry trees on the school hill were a lovely sight in spring.",
+      "exZh": "學校山坡上的櫻花樹在春天是很美的景色。"
+    },
+    {
+      "w": "traditionally",
+      "pos": "adv.",
+      "zh": "傳統上；按照習俗",
+      "lv": 2,
+      "ex": "In my family, we traditionally eat dumplings together on the first night of the new year.",
+      "exZh": "在我家，我們按照習俗會在新年第一晚一起吃水餃。"
+    },
+    {
+      "w": "toward",
+      "pos": "prep.",
+      "zh": "朝向；往……的方向",
+      "lv": 1,
+      "ex": "The puppy ran toward the door when it heard my dad's car.",
+      "exZh": "小狗一聽到爸爸的車聲，就往門口跑去。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What makes a full moon a supermoon?",
+      "options": [
+        "It appears twice in the same month",
+        "It turns red during the night",
+        "It happens when the moon is near Earth in its orbit",
+        "It can only be seen in winter"
+      ],
+      "answer": 2,
+      "why": "第一段第一句：超級月亮是月球在軌道上接近離地球最近的位置時出現的滿月。"
+    },
+    {
+      "q": "How much brighter can a supermoon look than the smallest full moon?",
+      "options": [
+        "Up to 30 percent brighter",
+        "Up to 14 percent brighter",
+        "About two times brighter",
+        "About ten times brighter"
+      ],
+      "answer": 0,
+      "why": "第二段第一句：超級月亮看起來可以大百分之 14、亮百分之 30；百分之 14 說的是大小，不是亮度。"
+    },
+    {
+      "q": "What is December's full moon traditionally called?",
+      "options": [
+        "The Snow Moon",
+        "The Winter Moon",
+        "The Ice Moon",
+        "The Cold Moon"
+      ],
+      "answer": 3,
+      "why": "第二段倒數第二句：十二月的滿月傳統上叫做「寒月」（Cold Moon）。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "National Geographic",
+      "url": "https://www.nationalgeographic.com/science/article/december-2026-night-sky-events"
+    },
+    {
+      "name": "BBC Sky at Night Magazine",
+      "url": "https://skyatnightmagazine.com/news/christmas-eve-supermoon-2026"
+    },
+    {
+      "name": "FOX Weather",
+      "url": "https://www.foxweather.com/earth-space/biggest-supermoon-2026-light-up-sky-christmas-eve"
+    }
+  ]
+}
