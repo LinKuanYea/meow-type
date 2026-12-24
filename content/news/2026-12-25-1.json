@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-25",
+  "title": "聖誕植物破金氏紀錄！槲寄生的基因體有 940 億個 DNA 字母，是人類的 30 多倍",
+  "topic": "遺傳學",
+  "paras": [
+    "Mistletoe, a plant people hang up at Christmas, now holds a Guinness World Records title. UK scientists have read its genome, the complete set of DNA instructions in a living thing. Mistletoe's genome has about 94 billion DNA letters, more than 30 times as many as ours. It is the largest genome ever fully read. The old record holder was the South American lungfish, with about 91 billion letters.",
+    "Surprisingly, mistletoe has only about 1.5 times as many genes for making proteins as humans. Most of its DNA is made of the same patterns repeated again and again. If the DNA in just one of its cells were stretched out, it would be about 60 meters long."
+  ],
+  "vocab": [
+    {
+      "w": "holds",
+      "pos": "v.",
+      "zh": "保持（紀錄）；擁有（頭銜）",
+      "lv": 2,
+      "ex": "Our school holds the record for the fastest relay race in the city.",
+      "exZh": "我們學校保持全市最快接力賽的紀錄。"
+    },
+    {
+      "w": "complete",
+      "pos": "adj.",
+      "zh": "完整的；全部的",
+      "lv": 1,
+      "ex": "I finally have the complete set of cards from my favorite game.",
+      "exZh": "我終於集滿我最喜歡的遊戲的整套卡片。"
+    },
+    {
+      "w": "instructions",
+      "pos": "n.",
+      "zh": "指示；說明",
+      "lv": 2,
+      "ex": "Please read the instructions carefully before you start the science test.",
+      "exZh": "開始寫自然科考試前，請仔細閱讀說明。"
+    },
+    {
+      "w": "surprisingly",
+      "pos": "adv.",
+      "zh": "出乎意料地",
+      "lv": 2,
+      "ex": "Surprisingly, the quiet new student won the school singing contest.",
+      "exZh": "出乎意料地，那位安靜的新同學贏得了學校歌唱比賽。"
+    },
+    {
+      "w": "repeated",
+      "pos": "v.",
+      "zh": "重複",
+      "lv": 2,
+      "ex": "The teacher repeated the question because the class was too noisy.",
+      "exZh": "因為班上太吵，老師把問題重複了一次。"
+    },
+    {
+      "w": "stretched out",
+      "pos": "ph.",
+      "zh": "拉長；伸展開來",
+      "lv": 2,
+      "ex": "After the long bus ride, I stretched out my legs and felt much better.",
+      "exZh": "坐了很久的公車後，我把腿伸直，感覺好多了。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Why did mistletoe get a Guinness World Records title?",
+      "options": [
+        "It is the oldest plant ever found",
+        "It has the largest genome ever fully read",
+        "It grows faster than any other plant",
+        "It can live without any sunlight"
+      ],
+      "answer": 1,
+      "why": "第一段：槲寄生的基因體是目前完整定序、排好順序中最大的，因此拿到金氏世界紀錄。"
+    },
+    {
+      "q": "Which living thing held the record before mistletoe?",
+      "options": [
+        "A tree from Japan",
+        "The human body",
+        "A type of tiny bacteria",
+        "The South American lungfish"
+      ],
+      "answer": 3,
+      "why": "第一段最後一句：之前的紀錄保持者是南美肺魚，約 910 億個 DNA 字母。"
+    },
+    {
+      "q": "What is most of mistletoe's DNA made of?",
+      "options": [
+        "The same patterns repeated many times",
+        "Genes copied from humans",
+        "Genes that make proteins",
+        "DNA taken from the trees it lives on"
+      ],
+      "answer": 0,
+      "why": "第二段第二句：它大部分的 DNA 是同樣的片段一再重複。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Royal Botanic Gardens, Kew",
+      "url": "https://www.kew.org/about-us/press-media/press-releases/mistletoe"
+    },
+    {
+      "name": "University of Exeter News",
+      "url": "https://news.exeter.ac.uk/uncategorized/mistletoe-genome-claims-guinness-world-records-title/"
+    },
+    {
+      "name": "Phys.org",
+      "url": "https://phys.org/news/2026-12-festive-mistletoe-largest-genome.html"
+    }
+  ]
+}

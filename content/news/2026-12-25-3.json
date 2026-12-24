@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-25",
+  "title": "燃料還很多，再去探險！歐洲「赫拉號」任務延長，2028 年要飛過從沒人造訪的小行星",
+  "topic": "小行星探測",
+  "paras": [
+    "In 2022, a NASA spacecraft called DART crashed into a small asteroid named Dimorphos on purpose. The test showed that hitting an asteroid can change its path, which might one day help protect Earth. Then the European Space Agency (ESA) sent Hera, another spacecraft, to study the results. Hera reached Dimorphos and its larger partner, Didymos, in late 2026.",
+    "Hera has worked so well that it still has plenty of fuel left. On December 22, ESA announced that the mission will be extended. After September 2027, Hera will leave the pair and fly past an asteroid called Benguella on May 8, 2028. Benguella is about 12 kilometers wide, and no spacecraft has ever visited it."
+  ],
+  "vocab": [
+    {
+      "w": "on purpose",
+      "pos": "ph.",
+      "zh": "故意地；刻意地",
+      "lv": 2,
+      "ex": "My little brother left his vegetables on the plate on purpose.",
+      "exZh": "我弟弟故意把青菜留在盤子裡。"
+    },
+    {
+      "w": "path",
+      "pos": "n.",
+      "zh": "路徑；軌道",
+      "lv": 1,
+      "ex": "The ball changed its path after it hit the edge of the basket.",
+      "exZh": "球打到籃框邊緣後改變了路徑。"
+    },
+    {
+      "w": "protect",
+      "pos": "v.",
+      "zh": "保護",
+      "lv": 1,
+      "ex": "We wear helmets to protect our heads when we ride bikes.",
+      "exZh": "我們騎腳踏車時戴安全帽來保護頭部。"
+    },
+    {
+      "w": "plenty of",
+      "pos": "ph.",
+      "zh": "很多的；充足的",
+      "lv": 1,
+      "ex": "Bring plenty of water because the school hike will take all day.",
+      "exZh": "多帶點水，因為學校的健行要走一整天。"
+    },
+    {
+      "w": "extended",
+      "pos": "v.",
+      "zh": "延長",
+      "lv": 2,
+      "ex": "The library extended its hours during the final exam week.",
+      "exZh": "圖書館在期末考週延長了開放時間。"
+    },
+    {
+      "w": "announced",
+      "pos": "v.",
+      "zh": "宣布",
+      "lv": 2,
+      "ex": "The principal announced that the sports day would be held next Friday.",
+      "exZh": "校長宣布運動會將在下週五舉行。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What did the DART test show?",
+      "options": [
+        "Asteroids are made mostly of ice",
+        "Spacecraft cannot reach small asteroids",
+        "Asteroids often hit the Moon",
+        "Hitting an asteroid can change its path"
+      ],
+      "answer": 3,
+      "why": "第一段第二句：DART 的撞擊測試證明撞擊小行星可以改變它的路徑。"
+    },
+    {
+      "q": "Why can Hera visit another asteroid?",
+      "options": [
+        "It still has plenty of fuel left",
+        "NASA built it a new engine",
+        "Benguella is moving toward Earth",
+        "Its first mission failed"
+      ],
+      "answer": 0,
+      "why": "第二段第一句：赫拉號表現很好，還剩下很多燃料，所以任務可以延長。"
+    },
+    {
+      "q": "What is special about Benguella?",
+      "options": [
+        "It is smaller than Dimorphos",
+        "It was hit by DART in 2022",
+        "No spacecraft has ever visited it",
+        "It will crash into Earth in 2028"
+      ],
+      "answer": 2,
+      "why": "第二段：Benguella 寬約 12 公里，從來沒有太空船造訪過。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Orbital Wire",
+      "url": "https://orbital-wire.com/launch-mission-tracking/esa-extends-hera-mission-benguella-asteroid-flyby-2028/"
+    },
+    {
+      "name": "New Space Economy",
+      "url": "https://newspaceeconomy.ca/2026/12/23/esa-hera-mission-extension-benguella-2028/"
+    }
+  ]
+}
