@@ -726,6 +726,30 @@ export const DEN = [
       "kkkkkkkk",
     ],
   },
+
+  /* ---------- 限時活動的禮物（shared/event.js；活動結束後拿不到，已經拿到的照樣能擺） ---------- */
+  {
+    id: "den-xmastree", name: "迷你聖誕樹", w: 1, h: 1, zone: "floor", from: "event:xmas26", how: "2026 聖誕活動：全站一起點亮 50 盞燈的禮物",
+    pal: { g: "#3f8f4c", d: "#2c6b38", y: "#ffd84a", r: "#e0503c", b: "#5aa9e6", t: "#7a4a26", p: "#b5452f" },
+    art: [
+      "...yy...",
+      "...yy...",
+      "...gg...",
+      "..gggg..",
+      "..grgd..",
+      ".ggggyd.",
+      "..gggd..",
+      ".gbgggd.",
+      ".ggggrd.",
+      "gggyggdd",
+      "..gggd..",
+      ".grggbd.",
+      "ggggyggd",
+      "...tt...",
+      "..pppp..",
+      "..pppp..",
+    ],
+  },
 ];
 export const DEN_ITEM = new Map(DEN.map((x) => [x.id, x]));
 /** 圖有幾格高（地板家具可以比佔的格子高） */

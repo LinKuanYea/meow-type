@@ -33,7 +33,7 @@ export function renderer(canvas, opts) {
   const bc = document.createElement("canvas");
   const battle = new Battle(bc); battle.reduce = false;
   const total = texts.reduce((a, t) => a + t.length, 0);
-  battle.reset({ boss: opts.boss || { name: "", glyph: "", color: "#888888" }, hp: total, outfit: opts.outfit, big: opts.big });
+  battle.reset({ boss: opts.boss || { name: "", glyph: "", color: "#888888" }, hp: total, outfit: opts.outfit, big: opts.big, snow: opts.snow });
   let part = 0, k = 0, lastC = 0, pend = 0, combo = 0, done = false;
   let before = 0; // 前面幾段已經打對的字（跑道進度用）
   const ty = new Typist(rule, (t) => { if (part + 1 < texts.length) { before += t.text.length; part++; t.setText(texts[part]); } else done = true; });

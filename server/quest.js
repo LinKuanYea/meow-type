@@ -13,9 +13,12 @@ import { MODES, MODE_NAME, limitOf, MAX_SPECS } from "../shared/modes.js";
 export const RULE = "back";
 import { ISLANDS, LEVELS, starsOf, fishFor, unlocked, FISH, withSegs, mergeSums } from "../shared/quest.js";
 import { questBoardsChanged } from "./questboard.js";
+import { EVENT, EVENT_LEVELS } from "../shared/event.js";
+import { playable, settleEvent, lights, lightsOf, initEvent } from "./event.js";
 import { ITEM, ITEMS, FREE_ITEMS, ACC_SLOTS, cleanWardrobe, outfitOf, readWardrobe, migrateOutfit } from "../shared/items.js";
 
 export function initAdventure() {
+  initEvent();
   dbh().exec(`
     CREATE TABLE IF NOT EXISTS adv (user_id INTEGER NOT NULL, level TEXT NOT NULL, stars INTEGER NOT NULL, speed REAL, acc REAL, clears INTEGER NOT NULL DEFAULT 0,
       first_ts INTEGER NOT NULL, last_ts INTEGER NOT NULL, PRIMARY KEY (user_id, level));
@@ -98,6 +101,7 @@ export function newsBoard(key, user) {
 }
 const levelOf = (id) => {
   const vs = customVocabLevel(id) || reviewLevel(id); if (vs) return vs; // 英文島：自選範圍、錯字本
+  if (EVENT_LEVELS.has(id)) return playable() ? EVENT_LEVELS.get(id) : null; // 限時活動：時間到就不收
   const c = CUSTOM_ID.exec(id || "");
   if (c) { const s = getSet(c[1]); return s ? withSegs(customLevel(s)) : null; }
   const m = NEWS_ID.exec(id || ""); if (!m) return LEVELS.get(id); const n = getNews(m[1]); return n ? withSegs(newsLevel(n)) : null;
@@ -111,6 +115,7 @@ const todayStart = () => { const n = Date.now() + 8 * 3600000; return n - (n % 8
 /** 這個人的冒險進度 */
 export function advState(user) {
   if (!user) return { login: false };
+  const gifts = settleEvent(user); // 限時活動：達成目標的禮物（先發，下面的小魚乾、裝扮才會是新的）
   const db = dbh();
   const rows = db.prepare("SELECT level, stars, speed, acc FROM adv WHERE user_id=?").all(user.id);
   const u = db.prepare("SELECT fish FROM users WHERE id=?").get(user.id);
@@ -120,7 +125,7 @@ export function advState(user) {
     stars: Object.fromEntries(rows.map((r) => [r.level, r.stars])),
     best: Object.fromEntries(rows.map((r) => [r.level, { speed: r.speed, acc: r.acc }])),
     owned: [...own], outfit: outfitOf(w), main: w.main, cats: w.cats,
-    segs: segProgress(user.id), avg: avgSpeed(user.id),
+    segs: segProgress(user.id), avg: avgSpeed(user.id), ...(gifts.length ? { gifts } : {}),
   };
 }
 /* ---------- 長關卡分段存檔 ---------- */
@@ -146,6 +151,7 @@ function avgSpeed(uid) {
 /** 過關：重播按鍵紀錄算出星星；登入的人記進度、發小魚乾和掉落的裝扮 */
 export function advClear(user, b) {
   const lv = levelOf(b.level);
+  if (!lv && EVENT_LEVELS.has(b.level)) return { status: 400, error: "活動已經結束了，謝謝你來玩！" };
   if (!lv || b.rule !== RULE) return { status: 400, error: "格式不對" };
   if (lv.login && !user) return { status: 401, error: "這一章要登入才能玩" };
   const db = dbh();
@@ -184,6 +190,7 @@ export function advClear(user, b) {
     sum = mergeSums(lv.lang, parts);
     if (user) db.prepare("DELETE FROM adv_seg WHERE user_id=? AND level=?").run(user.id, lv.id);
   }
+  const lampsBefore = lv.event && user ? lights() : 0;
   const stars = flag ? 0 : starsOf(lv, sum);
   const out = { ok: true, level: lv.id, seg, segs: nSeg, stars, speed: sum.speed, acc: sum.acc, ms: Math.round(sum.ms), flagged: !!flag, fish: 0, drops: [], vocabMiss };
   if (!user) return out;
@@ -215,6 +222,7 @@ export function advClear(user, b) {
   }
   db.prepare("INSERT INTO adv_runs (ts, user_id, level, stars, speed, acc, ms, fish, flag) VALUES (?,?,?,?,?,?,?,?,?)").run(now, user.id, lv.id, stars, sum.speed, sum.acc, out.ms, out.fish, flag);
   if (flag) console.warn(`[冒險] 可疑（${flag}）：${lv.id} ${sum.speed.toFixed(1)}`);
+  if (lv.event && !flag && stars > 0) out.event = { lights: lights(), added: lights() > lampsBefore, mine: lightsOf(user.id), gifts: settleEvent(user, now) };
   out.prevStars = prev;
   out.total = db.prepare("SELECT fish FROM users WHERE id=?").get(user.id).fish;
   return out;
@@ -292,8 +300,8 @@ export function createVlink(user, b, { textOf, CATS, LENS, CAT_NAME, LEN_NAME, D
     if (!Number.isInteger(seg) || seg < 0 || seg >= lv.segs.length) return { status: 400, error: "格式不對" };
     const r = replay({ texts: lv.segs[seg], rule: b.rule, cat: lv.lang, events: b.events, limitMs: null });
     if (!r.ok || r.flags.length) return { status: 400, error: "這一局不能做影片" };
-    const title = lv.news ? `📰 ${lv.news.date.slice(5).replace("-", "/")} ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
-    p = { scene: "battle", lang: lv.lang, texts: lv.segs[seg], boss: lv.boss, big: !!lv.big, title: title + (lv.segs.length > 1 ? `（第 ${seg + 1}/${lv.segs.length} 段）` : ""), stars: lv.segs.length > 1 ? (user ? starMap(user.id)[lv.id] || 0 : 0) : starsOf(lv, r.sum), unit: unitOf(lv.lang),
+    const title = lv.news ? `📰 ${lv.news.date.slice(5).replace("-", "/")} ${lv.name}` : lv.event ? `🎄 ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
+    p = { scene: "battle", snow: !!lv.event, lang: lv.lang, texts: lv.segs[seg], boss: lv.boss, big: !!lv.big, title: title + (lv.segs.length > 1 ? `（第 ${seg + 1}/${lv.segs.length} 段）` : ""), stars: lv.segs.length > 1 ? (user ? starMap(user.id)[lv.id] || 0 : 0) : starsOf(lv, r.sum), unit: unitOf(lv.lang),
       level: lv.id, speed: Math.round(r.sum.speed * 10) / 10, acc: r.sum.acc, levelName: lv.name };
   } else if (b.kind === "boss") {
     // 世界 Boss 的一次出擊：這週的那一段文字（bossPiece 由 server/boss.js 傳進來）
@@ -353,12 +361,13 @@ export function myQuest(user) {
   const newsDone = rows.filter((r) => r.level.startsWith("news-") && r.stars > 0).length;
   const nameOf = (id) => {
     const lv = LEVELS.get(id); if (lv) return `${ISLANDS.find((i) => i.id === lv.island)?.name || ""} ${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
+    const ev = EVENT_LEVELS.get(id); if (ev) return `${EVENT.name} ${ev.name}`;
     const n = NEWS_ID.exec(id); if (n) { const x = getNews(n[1]); return x ? `📰 ${x.title}` : "📰 每日新聞"; }
     const c = CUSTOM_ID.exec(id); if (c) { const x = getSet(c[1], true); return x ? `✎ ${x.title}` : "✎ 自訂題組"; }
     return id;
   };
   const recent = db.prepare("SELECT ts, level, stars, speed, acc, fish FROM adv_runs WHERE user_id=? AND flag='' ORDER BY ts DESC LIMIT 15").all(uid)
-    .map((r) => ({ ...r, name: nameOf(r.level), lang: r.level.startsWith("news-") ? "en" : LEVELS.get(r.level)?.lang || getSet(CUSTOM_ID.exec(r.level)?.[1] || "", true)?.lang || "en" }));
+    .map((r) => ({ ...r, name: nameOf(r.level), lang: r.level.startsWith("news-") ? "en" : (LEVELS.get(r.level) || EVENT_LEVELS.get(r.level))?.lang || getSet(CUSTOM_ID.exec(r.level)?.[1] || "", true)?.lang || "en" }));
   let boss = null;
   try {
     const b = db.prepare("SELECT COUNT(DISTINCT week) weeks, COALESCE(SUM(dmg),0) dmg, COALESCE(SUM(CASE WHEN chase=1 AND counted=1 THEN raw ELSE 0 END),0) chase, COUNT(*) n FROM boss_hits WHERE user_id=? AND counted=1").get(uid);
@@ -410,6 +419,7 @@ export function questWhere(id) {
     const is = ISLANDS.find((x) => x.id === lv.island), ch = is.chapters.find((c) => c.id === lv.chapter);
     return { key: "q:" + ch.id, icon: "🏝️", label: `冒險 ${is.name} ${ch.name.split("　")[0]}`, go: "/quest?map=" + ch.id };
   }
+  if (EVENT_LEVELS.has(id)) return playable() ? { key: "q:event", icon: "🎄", label: EVENT.name.replace("🎄 ", ""), go: "/quest?map=xmas" } : null;
   if (NEWS_ID.test(id)) return getNews(NEWS_ID.exec(id)[1]) ? { key: "q:news", icon: "📰", label: "冒險 每日新聞", go: "/quest?map=news" } : null;
   if (customVocabLevel(id) || reviewLevel(id)) return { key: "q:en-self", icon: "🏝️", label: "冒險 英文島（自選範圍、錯字本）", go: "/quest?map=en" };
   const c = CUSTOM_ID.exec(id);

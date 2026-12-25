@@ -245,4 +245,5 @@ export function fishFor(lv, prevStars, stars, replaysToday) {
   if (stars > 0 && stars <= prevStars && replaysToday < FISH.replayPerDay) f += FISH.replay;
   return f;
 }
-export const unlocked = (lv, stars) => !lv.prev || (stars[lv.prev] || 0) > 0;
+/** 解鎖：上一關過了；或（限時活動的 Boss）anyOf 裡任意過 anyN 關 */
+export const unlocked = (lv, stars) => (lv.anyOf ? lv.anyOf.filter((id) => stars[id] > 0).length >= lv.anyN : !lv.prev || (stars[lv.prev] || 0) > 0);

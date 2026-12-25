@@ -26,9 +26,9 @@ export class Battle {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = false;
   }
-  /** 新的一場：boss＝{ name, glyph, color, art（選填：16 × 14 的像素圖，世界 Boss 用；沒有就用史萊姆） }、hp＝總血量、outfit＝貓的裝扮 */
-  reset({ boss, hp, outfit, big }) {
-    Object.assign(this, { boss, hp, left: hp, shown: hp, outfit, big: !!big, fx: [], lastKey: 0, combo: 0, won: 0, started: false, t0: 0 });
+  /** 新的一場：boss＝{ name, glyph, color, art（選填：16 × 14 的像素圖，世界 Boss 用；沒有就用史萊姆） }、hp＝總血量、outfit＝貓的裝扮、snow＝下雪的夜晚（聖誕活動） */
+  reset({ boss, hp, outfit, big, snow }) {
+    Object.assign(this, { boss, hp, left: hp, shown: hp, outfit, big: !!big, snow: !!snow, fx: [], lastKey: 0, combo: 0, won: 0, started: false, t0: 0 });
   }
   key(t) { this.lastKey = t; this.started = true; }
   /** 打對：dmg 點傷害；attack＝要不要播放攻擊動畫（滿一行或累積幾個字才播） */
@@ -45,14 +45,18 @@ export class Battle {
     this.fx = this.fx.filter((f) => t - f.t < 900);
     // 背景：天空、遠山、草地方塊
     const g = c.createLinearGradient(0, 0, 0, GROUND);
-    g.addColorStop(0, "#9fd3f5"); g.addColorStop(1, "#dff1fb");
+    const sn = this.snow;
+    g.addColorStop(0, sn ? "#16233f" : "#9fd3f5"); g.addColorStop(1, sn ? "#4a6a96" : "#dff1fb");
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = "#b8dcc0";
+    if (sn) for (let i = 0; i < 26; i++) { c.fillStyle = `rgba(255,255,230,${0.35 + 0.35 * Math.sin((this.reduce ? 0 : t / 700) + i * 1.7)})`; c.fillRect((i * 137) % W, (i * 53) % 120, 3, 3); }
+    c.fillStyle = sn ? "#8fa9cc" : "#b8dcc0";
     for (let i = 0; i < 12; i++) { const x = i * 90 - 20, h = 30 + ((i * 37) % 40); c.fillRect(x, GROUND - h, 70, h); }
     for (let x = 0; x < W; x += 24) {
-      c.fillStyle = (x / 24) % 2 ? "#6abf59" : "#62b452"; c.fillRect(x, GROUND, 24, 10);
-      c.fillStyle = (x / 24) % 2 ? "#9b6b43" : "#8f6240"; c.fillRect(x, GROUND + 10, 24, H - GROUND - 10);
+      c.fillStyle = sn ? ((x / 24) % 2 ? "#ffffff" : "#eef5fc") : (x / 24) % 2 ? "#6abf59" : "#62b452"; c.fillRect(x, GROUND, 24, 10);
+      c.fillStyle = sn ? ((x / 24) % 2 ? "#c3d4e8" : "#b6cae2") : (x / 24) % 2 ? "#9b6b43" : "#8f6240"; c.fillRect(x, GROUND + 10, 24, H - GROUND - 10);
     }
+    // 雪花：位置只由時間決定（縮時影片重播也一樣）
+    if (sn) { c.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 46; i++) { const v = 0.02 + (i % 4) * 0.009, tt = this.reduce ? 0 : t, z = i % 3 ? 4 : 6; c.fillRect((((i * 211) + Math.sin(tt / 900 + i) * 14) % W + W) % W, (i * 97 + tt * v) % GROUND, z, z); } }
     // 攻擊、被打的動畫狀態
     let catDx = 0, catHurt = false, bossShake = 0, slash = null, shot = null;
     for (const f of this.fx) {
@@ -110,7 +114,7 @@ export class Battle {
     if (charging) { c.fillStyle = "#d64545"; c.textAlign = "right"; c.fillText("蓄力中…快打字！", W - 24, hy + 40); }
     // 連擊
     if (this.combo >= 5) {
-      c.textAlign = "left"; c.font = "bold 22px system-ui, sans-serif"; c.fillStyle = this.combo >= 25 ? "#e8a000" : "#3b2418";
+      c.textAlign = "left"; c.font = "bold 22px system-ui, sans-serif"; c.fillStyle = this.combo >= 25 ? (sn ? "#ffd84a" : "#e8a000") : sn ? "#ffffff" : "#3b2418";
       c.fillText(`${this.combo} 連擊`, 24, 32);
     }
   }

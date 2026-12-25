@@ -95,7 +95,7 @@ function renderHint() {
 }
 
 /* ---------- 商店與收藏（也是不用滑鼠的操作方式）：分類分頁，不會擠成一團 ---------- */
-const TABS = [["furn", "家具"], ["room", "房間（擴建、牆紙、地板）"], ["learn", "學習家具"], ["boss", "🌍 世界 Boss 限定"]];
+const TABS = [["furn", "家具"], ["room", "房間（擴建、牆紙、地板）"], ["learn", "學習家具"], ["boss", "🌍 限定家具"]];
 const FILTS = [["all", "全部"], ["floor", "地板"], ["wall", "牆上"], ["mine", "已擁有"], ["buy", "還沒買"]];
 function renderList() {
   const shop = DEN.filter((x) => !x.learn && !x.from);
@@ -110,7 +110,7 @@ function renderList() {
     html = `<div class="seg denfilt" role="group" aria-label="篩選">${FILTS.map(([k, t]) => `<button type="button" data-filt="${k}" aria-pressed="${filt === k}">${t}</button>`).join("")}</div>
       <div class="denitems">${list.map(card).join("") || '<p class="empty">沒有符合的家具</p>'}</div>`;
   } else if (tab === "learn") html = `<p class="hint">跟著學習進度解鎖，不能買。</p><div class="denitems">${DEN.filter((x) => x.learn).map(card).join("")}</div>`;
-  else if (tab === "boss") html = `<p class="hint">打倒那一週的世界 Boss 才拿得到，不能買。</p><div class="denitems">${DEN.filter((x) => x.from).map(card).join("")}</div>`;
+  else if (tab === "boss") html = `<p class="hint">打倒那一週的世界 Boss、或參加限時活動才拿得到，不能買。</p><div class="denitems">${DEN.filter((x) => x.from).map(card).join("")}</div>`;
   else html = roomHTML();
   $("#denList").innerHTML = html;
   document.querySelectorAll("#denList canvas[data-id]").forEach((cv) => preview(cv, DEN_ITEM.get(cv.dataset.id)));
@@ -160,7 +160,7 @@ function card(it) {
   const ok = available(it), on = placed(it.id);
   let st, act = "";
   if (it.learn) st = ok ? "已解鎖" : `🔒 ${esc(it.how)}`;
-  else if (it.from) st = ok ? "已擁有" : "🔒 世界 Boss 限定";
+  else if (it.from) st = ok ? "已擁有" : it.from.startsWith("event:") ? "🔒 限時活動限定" : "🔒 世界 Boss 限定";
   else st = ok ? "已擁有" : `🐟 ${it.price}`;
   if (D.login) {
     if (ok) act = (on ? `<button type="button" data-off="${it.id}">收起來</button>` : `<button type="button" class="main" data-put="${it.id}">擺進房間</button>`)

@@ -17,7 +17,7 @@ export function analysisHTML(A, lang, rule) {
   const mx = Math.max(1, ...A.seg);
   return `<div class="cols"><div><h3>建議</h3><ul class="tips">${T.map(([b, t]) => `<li><b>${b}</b>${t}</li>`).join("") || "<li><b>很穩</b>這次沒有明顯的問題。</li>"}</ul></div>
    <div><h3>錯誤分類</h3><div class="chips">${chip("全形半形", c.width.length)}${code ? chip("縮排", c.indent.length) + chip("大小寫", c.kase.length) : ""}${lang === "cpp" ? chip("分號", c.semi.length) : ""}${code ? chip("Enter", c.enter.length) : ""}${chip("其他", c.other.length)}</div>
-   ${lang !== "zh" ? "<h3>哪些鍵打錯</h3>" + kbHTML(A) : A.topKeys.length ? `<h3>常打錯的字</h3><p>${A.topKeys.slice(0, 8).map(([k, n]) => `<code>${esc(show(k))}</code>×${n}`).join("　")}</p>` : ""}
+   ${lang !== "zh" ? (A.topKeys.length ? "<h3>哪些鍵打錯</h3>" + kbHTML(A) : "") : A.topKeys.length ? `<h3>常打錯的字</h3><p>${A.topKeys.slice(0, 8).map(([k, n]) => `<code>${esc(show(k))}</code>×${n}`).join("　")}</p>` : ""}
    <h3>速度變化</h3><div class="curve">${A.seg.map((v) => `<i style="height:${(v / mx) * 100}%" title="${Math.round(v)}"></i>`).join("")}</div><div class="cl"><span>開始</span><span>結束</span></div>
    ${A.pauses.length ? `<h3 style="margin-top:16px">停最久的地方</h3><ol class="pz">${A.pauses.map((k) => `<li><code>${esc(show(k.exp))}</code> 前停了 ${(k.gap / 1000).toFixed(1)} 秒</li>`).join("")}</ol>` : ""}</div></div>`;
 }

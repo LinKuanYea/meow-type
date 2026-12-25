@@ -47,38 +47,41 @@ function codeHTML(it) {
   }).join("");
 }
 
+/** 一整題程式的卡片：先考「會輸出什麼」，再看說明和逐行註解（note：標題旁邊的小字，限時活動的程式不是老師的作答） */
+export function codeCard(it, note = "老師的寫法") {
+  const opts = shuffle([it.quiz.out, ...it.quiz.wrong], it.id);
+  return {
+    html: `<section class="learn" id="learn"><h3>學一下：${esc(it.title)} <small>${esc(it.unit)}・${esc(note)}</small></h3>
+      <div class="quiz" id="quiz"><p class="q"><b>考考你</b>　${it.quiz.input ? "輸入下面的資料，" : ""}這段程式會輸出什麼？</p>
+        ${it.quiz.input ? `<p class="inl">輸入</p>${pre(it.quiz.input)}` : ""}
+        <div class="opts2">${opts.map((o, k) => `<button type="button" class="opt" data-k="${k}">${pre(o)}</button>`).join("")}</div>
+        <button type="button" class="link" id="qskip">跳過，直接看說明</button></div>
+      <div class="explain" id="explain" hidden><p class="sum">${esc(it.summary)}</p>
+        <div class="codebox"><div class="cbh"><span>點有 ▸ 的那一行看說明</span><button type="button" class="link" id="openAll">全部展開</button></div>${codeHTML(it)}</div></div></section>`,
+    bind(root, log) {
+      const reveal = () => { root.querySelector("#explain").hidden = false; root.querySelector("#qskip").hidden = true; };
+      root.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
+        if (log.answered || log.skipped) return;
+        const right = opts[+b.dataset.k] === it.quiz.out;
+        log.answered = 1; log.correct = right ? 1 : 0;
+        root.querySelectorAll(".opt").forEach((x) => { x.disabled = true; if (opts[+x.dataset.k] === it.quiz.out) x.classList.add("right"); });
+        if (!right) b.classList.add("wrong");
+        root.querySelector("#quiz").insertAdjacentHTML("beforeend", `<p class="verdict ${right ? "ok" : "no"}">${right ? "答對了！" : "不是這個。綠色的才是正確的輸出，看看下面的說明想想為什麼。"}</p>`);
+        reveal(); log.onAnswer?.(right);
+      }));
+      root.querySelector("#qskip").addEventListener("click", () => { if (!log.answered) log.skipped = 1; reveal(); });
+      root.querySelector("#explain").addEventListener("toggle", (e) => { if (e.target.open) log.opened++; }, true);
+      root.querySelector("#openAll").addEventListener("click", () => root.querySelectorAll("#explain details").forEach((d) => { d.open = true; }));
+    },
+  };
+}
+
 /** 回傳 { html, bind(root, log) }；沒有可教的內容回傳 null */
 export function learnCard(spec, cat, len) {
   const items = spec && itemsOf(spec);
   if (!items) return null;
   const it = items[0];
-  if ((cat === "cpp" || cat === "py") && len !== "word" && it.quiz) {
-    const opts = shuffle([it.quiz.out, ...it.quiz.wrong], it.id);
-    return {
-      html: `<section class="learn" id="learn"><h3>學一下：${esc(it.title)} <small>${esc(it.unit)}・老師的寫法</small></h3>
-        <div class="quiz" id="quiz"><p class="q"><b>考考你</b>　${it.quiz.input ? "輸入下面的資料，" : ""}這段程式會輸出什麼？</p>
-          ${it.quiz.input ? `<p class="inl">輸入</p>${pre(it.quiz.input)}` : ""}
-          <div class="opts2">${opts.map((o, k) => `<button type="button" class="opt" data-k="${k}">${pre(o)}</button>`).join("")}</div>
-          <button type="button" class="link" id="qskip">跳過，直接看說明</button></div>
-        <div class="explain" id="explain" hidden><p class="sum">${esc(it.summary)}</p>
-          <div class="codebox"><div class="cbh"><span>點有 ▸ 的那一行看說明</span><button type="button" class="link" id="openAll">全部展開</button></div>${codeHTML(it)}</div></div></section>`,
-      bind(root, log) {
-        const reveal = () => { root.querySelector("#explain").hidden = false; root.querySelector("#qskip").hidden = true; };
-        root.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
-          if (log.answered || log.skipped) return;
-          const right = opts[+b.dataset.k] === it.quiz.out;
-          log.answered = 1; log.correct = right ? 1 : 0;
-          root.querySelectorAll(".opt").forEach((x) => { x.disabled = true; if (opts[+x.dataset.k] === it.quiz.out) x.classList.add("right"); });
-          if (!right) b.classList.add("wrong");
-          root.querySelector("#quiz").insertAdjacentHTML("beforeend", `<p class="verdict ${right ? "ok" : "no"}">${right ? "答對了！" : "不是這個。綠色的才是正確的輸出，看看下面的說明想想為什麼。"}</p>`);
-          reveal(); log.onAnswer?.(right);
-        }));
-        root.querySelector("#qskip").addEventListener("click", () => { if (!log.answered) log.skipped = 1; reveal(); });
-        root.querySelector("#explain").addEventListener("toggle", (e) => { if (e.target.open) log.opened++; }, true);
-        root.querySelector("#openAll").addEventListener("click", () => root.querySelectorAll("#explain details").forEach((d) => { d.open = true; }));
-      },
-    };
-  }
+  if ((cat === "cpp" || cat === "py") && len !== "word" && it.quiz) return codeCard(it);
   if ((cat === "cpp" || cat === "py") && len === "word") {
     return { html: `<section class="learn"><h3>學一下：這幾行在做什麼</h3><dl class="vocab">${items.map((x) =>
       `<div><dt><code>${esc(x.t)}</code></dt><dd>${esc(x.note)}<small>出自「${esc(x.from)}」</small></dd></div>`).join("")}</dl></section>`, bind() {} };

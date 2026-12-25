@@ -14,6 +14,8 @@ import { WEEKDAY, sameSpec } from "/shared/daily.js";
 import { twDate, streakOf } from "/shared/news.js";
 import { analyze, tips, drillText, baseKey, show, esc, classify } from "/shared/analyze.js";
 import { kbHTML } from "/report.js";
+import { quickRow } from "/quick.js";
+import { EVENT } from "/shared/event-info.js";
 
 const $ = (s) => document.querySelector(s);
 const VERSION = "__APP_VERSION__";
@@ -262,8 +264,9 @@ function finish(ms) {
   { const d = doingOf(R); if (d?.kind === "practice") sendNow({ ...d, n: R.ty.totalCorrect(), ms: Math.round(ms), done: true }); else nudge(); } // 打完：告訴伺服器最後的速度，之後算閒置
   setCat(me, 0, 0); setCat(gh, 1, 0); updLive(); paint();
   const A = analyze(R.ty, S.cat, ms), sp = speedOf(S.cat, A.correct, ms), cpm = A.correct / (ms / 60000 || 1);
+  const TR = tierResult(A); // 要先算：被標成可疑的成績不存成最佳紀錄（不然灰貓永遠追不到）
   let isPB = false;
-  if (!R.drill && A.correct > 5 && A.acc >= 0.8 && (!R.pb || cpm > R.pb.cpm)) { isPB = !!R.pb; store.set(pbKey(R.diff), { cpm, chars: A.correct }); }
+  if (!R.drill && !TR.flagged && A.correct > 5 && A.acc >= 0.8 && (!R.pb || cpm > R.pb.cpm)) { isPB = !!R.pb; store.set(pbKey(R.diff), { cpm, chars: A.correct }); }
   sendRun(true);
   const T = tips(A, { cat: S.cat, rule: S.rule, pastes: R.pastes, ime: R.ime }), c = A.cls;
   const L = R.drill ? null : learnCard(R.specs[0], S.cat, S.len);
@@ -273,7 +276,7 @@ function finish(ms) {
   const needB = minCorrectOf(S.mode, 20), needS = minCorrectOf(S.mode, 10); // 3、5 分鐘依時間放大
   const canBoard = !R.drill && A.acc >= 0.9 && A.correct >= needB && online;
   const DY = R.daily, RD = R.diff, setNow = setName(S.cat, S.len, S.mode, RD) + (IN === "touch" ? `・${INPUT_NAME.touch}` : "");
-  const TR = tierResult(A);
+  const again = !!(DY || R.rival || R.drill); // 今日挑戰、跟人比、弱點練習：主要按鈕是同一題再一次；一般練習是下一題
   $("#res").innerHTML = `<div class="res">
    <h2>${R.drill ? "弱點練習結果" : DY ? "📅 今日挑戰的成績" : "這次的成績"}${IN === "touch" ? ' <span class="inb" title="用觸控螢幕打的，排在觸控排行榜">📱 觸控</span>' : ""} ${isPB ? '<span class="pb">新紀錄</span>' : ""}</h2>
    ${R.rival?.live ? `<p class="vs${sp > R.rival.speed && R.rival.speed > 0 ? " win" : ""}" id="liveVs" aria-live="polite">${liveVsText(sp)}</p>` : R.rival ? `<p class="vs ${sp > R.rival.speed ? "win" : ""}">${sp > R.rival.speed ? `${R.rival.me ? "你超越了自己的紀錄" : `你贏了 ${esc(R.rival.name)}`}！（${Math.round(sp)} 比 ${Math.round(R.rival.speed)}）`
@@ -292,10 +295,10 @@ function finish(ms) {
    ${L ? L.html : ""}
    <div class="cols"><div><h3>建議</h3><ul class="tips">${T.map(([b, t]) => `<li><b>${b}</b>${t}</li>`).join("") || "<li><b>很穩</b>這次沒有明顯的問題。</li>"}</ul></div>
    <div><h3>錯誤分類</h3><div class="chips">${chip("全形半形", c.width.length)}${isCode() ? chip("縮排", c.indent.length) + chip("大小寫", c.kase.length) : ""}${S.cat === "cpp" ? chip("分號", c.semi.length) : ""}${isCode() ? chip("Enter", c.enter.length) : ""}${chip("其他", c.other.length)}</div>
-   ${S.cat !== "zh" ? "<h3>哪些鍵打錯</h3>" + kbHTML(A) : ""}
+   ${S.cat !== "zh" && A.E.length ? "<h3>哪些鍵打錯</h3>" + kbHTML(A) : ""}
    <h3>速度變化</h3><div class="curve">${A.seg.map((v) => `<i style="height:${(v / mx) * 100}%" title="${Math.round(v)}"></i>`).join("")}</div><div class="cl"><span>開始</span><span>結束</span></div>
    ${A.pauses.length ? `<h3 style="margin-top:16px">停最久的地方</h3><ol class="pz">${A.pauses.map((k) => `<li><code>${esc(show(k.exp))}</code> 前停了 ${(k.gap / 1000).toFixed(1)} 秒</li>`).join("")}</ol>` : ""}</div></div>
-   <div class="btns"><button class="main" id="bAgain" type="button">同一題再一次</button><button id="bNew" type="button">換一題</button>${A.E.length ? '<button id="bDrill" type="button">針對弱點練習</button>' : ""}</div></div>`;
+   <div class="btns">${again ? '<button class="main" id="bAgain" type="button">同一題再一次</button><button id="bNew" type="button">換一題</button>' : '<button class="main" id="bNew" type="button">換一題</button><button id="bAgain" type="button">同一題再一次</button>'}${A.E.length ? '<button id="bDrill" type="button">針對弱點練習</button>' : ""}</div></div>`;
   $("#res").hidden = false;
   const won = R.rival && sp > R.rival.speed;
   if (R.rival?.live) { R.rival.mine = sp; livePoll(); }
@@ -353,6 +356,7 @@ function finish(ms) {
     if (r.tier && ME.user) { await loadTiers(); refreshTierBox(S.cat); } // 段位打完已自動確認過，這裡只更新顯示
     loadBoard(); if (DY) loadDaily();
   };
+  quickRow($("#res"));
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 // 隨機編號：排行榜用它做「每人只留最好的一次」；只有同意之後才會跟著練習數據送出
@@ -406,7 +410,7 @@ function tierResult(A) {
   }
   const note = pending ? `<small>這次的速度可以升到 ${TIERS[pending].icon} ${TIERS[pending].name}，正在確認成績…</small>`
     : !elig && A.acc >= 0.9 && A.correct >= 20 && flags.length ? '<small>這次的打字節奏不太像人打的，不算段位。</small>' : "";
-  return { up, pending, html: `<div class="tierbox" id="tierbox">${tierLine(S.cat, curBest(S.cat), note)}</div>` };
+  return { up, pending, flagged: flags.length > 0, html: `<div class="tierbox" id="tierbox">${tierLine(S.cat, curBest(S.cat), note)}</div>` };
 }
 function refreshTierBox(c) { const b = $("#tierbox"); if (b) b.innerHTML = tierLine(c, curBest(c)); }
 /** 升段：結算畫面的段位列閃一下，跑道上的貓跳一下 */
@@ -505,6 +509,14 @@ setInterval(() => {
 
 /* ---------- 排行榜 ---------- */
 let per = store.get("mt-board-per", "day");
+let perPicked = false; // 自己按過「今天／本週／全部」就照他選的；沒按過、今天又還沒有人上榜，就往後找有成績的
+const PER_NAME = { day: "今天", week: "本週", all: "全部" };
+async function boardFetch(url, q) {
+  const list = perPicked ? [per] : ["day", "week", "all"].slice(["day", "week", "all"].indexOf(per));
+  let rows = [], p = per;
+  for (p of list) { rows = await (await fetch(url + "?" + new URLSearchParams({ ...q, p }))).json(); if (!Array.isArray(rows)) throw 0; if (rows.length) break; }
+  return { rows, note: rows.length && p !== per ? `<p class="hint bnote">${PER_NAME[per]}還沒有人上榜，先看${PER_NAME[p]}的成績。${per === "day" ? "現在打一場，你就是今天的第一名。" : ""}</p>` : "" };
+}
 let scope = store.get("mt-board-scope", "mine"); // mine＝目前的設定；all＝所有排行
 let binp = null; // 排行榜看哪一種輸入方式：kb 實體鍵盤／touch 觸控（null＝跟著自己這次的輸入方式）
 const boardInput = () => binp || myInput();
@@ -531,18 +543,16 @@ async function loadBoard() {
   boardRows = [];
   try {
     if (scope === "all") {
-      const groups = await (await fetch("/api/boards?" + new URLSearchParams({ p: per, me: CID || "", i: bi }))).json();
-      if (!Array.isArray(groups)) throw 0;
-      $("#blist").innerHTML = groups.length ? groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m, g.d)}${g.i === "touch" ? "・📱 觸控" : ""}</h3>${boardTable(g.rows, g.c, g.l, g.m, g.d)}`).join("")
+      const { rows: groups, note } = await boardFetch("/api/boards", { me: CID || "", i: bi });
+      $("#blist").innerHTML = groups.length ? note + groups.map((g) => `<h3 class="bg">${setName(g.c, g.l, g.m, g.d)}${g.i === "touch" ? "・📱 觸控" : ""}</h3>${boardTable(g.rows, g.c, g.l, g.m, g.d)}`).join("")
         : '<p class="empty">這段時間還沒有人上榜。</p>';
     } else {
-      const rows = await (await fetch("/api/board?" + new URLSearchParams({ c: S.cat, l: S.len, m: S.mode, d: bd, i: bi, p: per, me: CID || "" }))).json();
-      if (!Array.isArray(rows)) throw 0;
-      $("#blist").innerHTML = rows.length ? boardTable(rows, S.cat, S.len, S.mode, bd) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>';
+      const { rows, note } = await boardFetch("/api/board", { c: S.cat, l: S.len, m: S.mode, d: bd, i: bi, me: CID || "" });
+      $("#blist").innerHTML = rows.length ? note + boardTable(rows, S.cat, S.len, S.mode, bd) : '<p class="empty">還沒有人上榜，第一名就是你的。</p>';
     }
   } catch { $("#blist").innerHTML = '<p class="empty">排行榜暫時讀不到。</p>'; }
 }
-$("#bper").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; per = b.dataset.v; store.set("mt-board-per", per); loadBoard(); });
+$("#bper").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; per = b.dataset.v; perPicked = true; store.set("mt-board-per", per); loadBoard(); });
 $("#binp").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; binp = b.dataset.v; loadBoard(); });
 $("#bscope").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; scope = b.dataset.v; store.set("mt-board-scope", scope); loadBoard(); });
 $("#blist").addEventListener("click", (e) => {
@@ -750,7 +760,20 @@ async function checkVersion() {
 $("#newver").onclick = () => location.reload();
 setInterval(checkVersion, 60000);
 
+/* ---------- 限時活動（shared/event.js）：活動期間首頁多一條入口，跑道下雪；過了時間自己消失 ---------- */
+async function loadEvent() {
+  if (!online || Date.now() < EVENT.show - 86400000 || Date.now() >= EVENT.end + 86400000) return; // 差很遠就不用問；前後一天看伺服器的時間
+  try {
+    const e = await (await fetch("/api/event", { cache: "no-store" })).json(), el = $("#fest");
+    el.hidden = !e.open; document.body.classList.toggle("snowy", !!e.open);
+    if (!e.open) return;
+    const nx = e.goals.find((g) => !g.done);
+    el.innerHTML = `<span class="ficon" aria-hidden="true">🎄</span><span><b>${esc(EVENT.title)}</b><small>已經點亮 ${e.lights} 盞${nx ? `，再 ${nx.n - e.lights} 盞，全站一起拿到${esc(nx.name)}` : "，目標全部達成！"}</small></span><span class="fgo">去點燈 →</span>`;
+  } catch {}
+}
+
 /* ---------- 開始 ---------- */
+loadEvent();
 syncSeg(); syncUnit(); start(); loadBoard(); loadDaily();
 loadMe().then(async () => { await loadTiers(); loadBoard(); loadOutfit(); loadDaily(); if (consent !== null && !shareId) askLogin(); });
 // 登入或登出後：排行榜的「你」要重新判斷，結算畫面的登入提示拿掉、暱稱帶入

@@ -11,3 +11,4 @@
 - 伺服器上要查東西時，給林老師一段 prompt，由他在伺服器上開 Claude Code 執行。
 - 開發紀錄在 claude.ai 專案文件「喵打-開發紀錄」。
 - 網址、檔名、CSS class 不要用 `adv`、`ad-`、`banner`、`sponsor` 這類字開頭：廣告阻擋外掛會把它藏起來或擋掉（v0.9 的「冒險模式」按鈕就這樣消失）。冒險模式的網址是 `/quest`。
+- 限時活動（v0.39 聖誕活動）：時間、全站目標在 `shared/event-info.js`，關卡在 `shared/event.js`，伺服器在 `server/event.js`，畫面在 `client/xmas.js`；時間到自己收起來。測試不能看今天是幾號（每天早上新聞上線都會跑一次測試），測試伺服器用 `EVENT_OPEN=1` 打開活動。活動開放前先看：`/quest?preview=xmas`。

@@ -1,6 +1,6 @@
 // 裝扮：前端畫圖與伺服器（價格、取得方式）共用。全部原創像素圖。
 // 貓的格子是 16 × 14（cat.js）：最上面 2 列留給帽子，貓身體從第 2 列開始。
-// from：取得方式（關卡 id＝打倒那一關的 Boss 掉落；"boss:" + id＝世界 Boss 限定，shared/boss.js）
+// from：取得方式（關卡 id＝打倒那一關的 Boss 掉落；"boss:" + id＝世界 Boss 限定，shared/boss.js；"event:" + id＝限時活動，shared/event.js）
 // 圖：每一列 16 個字元，"." 是透明，其他字母查 pal 的顏色。
 export const SLOTS = [["fur", "毛色"], ["hat", "帽子"], ["face", "臉"], ["neck", "脖子"], ["back", "背後"]];
 
@@ -34,6 +34,11 @@ export const ITEMS = [
     art: ["...........kkk..", "..........kkkkk.", "..........rrrrr."] },
   { id: "hat-antenna", slot: "hat", name: "指標天線", from: "boss:segfault", y: 0, pal: { r: "#e05a5a", k: "#3b3b48" },
     art: ["..........r...r.", "..........k...k."] },
+  // 限時活動（shared/event.js）："xmas26-5"＝打倒活動 Boss 掉落、"event:xmas26"＝全站目標達成的禮物
+  { id: "hat-santa", slot: "hat", name: "聖誕帽", from: "xmas26-5", y: 0, pal: { r: "#d63a3a", w: "#ffffff" },
+    art: ["...........rrrw.", "..........rrrrr.", "..........wwwww."] },
+  { id: "hat-antler", slot: "hat", name: "麋鹿角", from: "event:xmas26", y: 0, pal: { a: "#8a5a2e" },
+    art: ["........a.a..a.a", ".........aa..aa.", "..........a..a.."] },
   { id: "hat-sprout", slot: "hat", name: "發芽小豆苗", price: 40, y: 0, pal: { g: "#5fae4c", d: "#3f7f35" },
     art: ["...........gg.gg", "............gdg.", ".............d.."] },
   { id: "hat-party", slot: "hat", name: "生日派對帽", price: 60, y: 0, pal: { w: "#ffffff", p: "#e05a9a", y: "#f5c542" },

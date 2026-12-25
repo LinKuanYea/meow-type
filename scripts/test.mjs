@@ -13,6 +13,7 @@ import { Typist, replay, summarize, MAX_AHEAD, TOUCH_MAX_WPM } from "../shared/j
 import { analyze, tips, classify, drillText } from "../shared/analyze.js";
 import { ISLANDS, LEVELS, starsOf, fishFor, FISH, withSegs, segmentsOf, mergeSums, etaMin, SEG_MAX } from "../shared/quest.js";
 import { ITEMS, ITEM, cleanOutfit } from "../shared/items.js";
+import { EVENT, GOALS, TREE_LIGHTS, EVENT_LEVELS, eventOpen, eventPlayable, eventClaimable } from "../shared/event.js";
 import { dressedPixels } from "../shared/catpix.js";
 import { customLevel, cleanCustom } from "../shared/custom.js";
 import { hiddenAt, customVocabLevel, reviewLevel, wordsOfLevel, dictUrl } from "../shared/vocabq.js";
@@ -148,7 +149,7 @@ function human(texts, { seed = 1, gap = [70, 260], errRate = 0.03, limitMs = nul
     if (lv.drop) ok(ITEM.get(lv.drop)?.from === lv.id, `${lv.id}：掉落的裝扮對得上`);
   }
   for (const it of ITEMS) {
-    ok(it.from ? (it.from.startsWith("boss:") ? BOSS.get(it.from.slice(5))?.item === it.id && !("price" in it) : LEVELS.get(it.from)?.drop === it.id) : it.price >= 0, `${it.id}：取得方式`);
+    ok(it.from ? (it.from.startsWith("boss:") ? BOSS.get(it.from.slice(5))?.item === it.id && !("price" in it) : it.from.startsWith("event:") ? GOALS.some((g) => g.item === it.id) && !("price" in it) : (LEVELS.get(it.from) || EVENT_LEVELS.get(it.from))?.drop === it.id) : it.price >= 0, `${it.id}：取得方式`);
     if (it.art) ok(it.art.every((r) => r.length === 16 && [...r].every((c) => c === "." || it.pal[c])) && it.y + it.art.length <= 14, `${it.id}：像素圖格式`);
     if (it.fur) ok(["k", "o", "w", "e", "p"].every((c) => it.fur[c]), `${it.id}：毛色`);
   }
@@ -853,8 +854,35 @@ for (const f of readdirSync(path.join(ROOT, "shared/news"))) copyFileSync(path.j
   ok(d9.cats.length === 10 && d9.maxCats === 9, "貓數：10 隻貓，20 格的房間最多 9 隻出來玩");
 }
 
+/* ---------- 限時活動（shared/event.js）：關卡格式與時間（這裡都不看今天是幾號，活動過了也要會過） ---------- */
+{
+  const lvs = [...EVENT_LEVELS.values()], { unlocked } = await import("../shared/quest.js");
+  ok(EVENT.start <= EVENT.show && EVENT.show < EVENT.end && lvs.length >= 3, "限時活動：時間順序、有關卡");
+  eq([eventOpen(EVENT.show - 1), eventOpen(EVENT.show), eventOpen(EVENT.end - 1), eventOpen(EVENT.end)], [false, true, true, false], "限時活動：開放與自己收起來");
+  eq([eventPlayable(EVENT.end + 29 * 60000), eventPlayable(EVENT.end + 31 * 60000), eventClaimable(EVENT.end + 13 * 86400000), eventClaimable(EVENT.end + 15 * 86400000)], [true, false, true, false], "限時活動：結束後的寬限、補發期限");
+  ok(GOALS.every((g, i) => (!i || g.n > GOALS[i - 1].n) && (g.fish > 0 || ITEM.has(g.item) || DEN_ITEM0.has(g.item)) && g.name) && TREE_LIGHTS === GOALS.at(-1).n, "限時活動：全站目標的禮物都存在");
+  for (const lv of lvs) {
+    ok(lv.id.startsWith(EVENT.id + "-") && !LEVELS.has(lv.id) && lv.texts.length && lv.target > 0 && lv.chars === lv.segs.flat().join("").length, `${lv.id}：編號與文字`);
+    ok(lv.boss.name && (lv.boss.art || lv.boss.glyph), `${lv.id}：怪物設定`);
+    if (lv.boss.art) ok(lv.boss.art.every((r) => r.length === lv.boss.art[0].length && /^[.a-z]+$/.test(r)), `${lv.id}：怪物像素圖`);
+    const t = lv.texts.join("\n");
+    ok(lv.lang === "zh" ? !/[a-zA-Z,.?!:;]/.test(t) : /^[\x20-\x7e\n]+$/.test(t), `${lv.id}：${lv.lang === "zh" ? "中文用全形標點" : "只用打得出來的半形字元"}`);
+    ok(!/\t| $/m.test(t) && !/ {2}/.test(lv.lang === "en" ? t : ""), `${lv.id}：沒有 Tab、行尾空白、連續空白`);
+    if (lv.drop) ok(ITEM.get(lv.drop)?.from === lv.id, `${lv.id}：掉落的裝扮對得上`);
+    const opts = lv.quiz ? [[lv.quiz.quiz.out, ...lv.quiz.quiz.wrong]] : lv.story.questions.map((q) => q.options);
+    ok(opts.length && opts.every((o) => o.length >= 3 && new Set(o).size === o.length) && (lv.quiz || lv.story.questions.every((q) => q.options[q.answer] && q.why)), `${lv.id}：題目的選項不重複、答案存在`);
+    if (lv.quiz) ok(lv.quiz.t === lv.texts[0], `${lv.id}：結算的程式就是剛剛打的`);
+  }
+  const bs = lvs.find((x) => x.anyOf);
+  ok(bs && bs.anyOf.every((id) => EVENT_LEVELS.has(id) && id !== bs.id) && !unlocked(bs, { [bs.anyOf[0]]: 3 }) && unlocked(bs, { [bs.anyOf[0]]: 1, [bs.anyOf[1]]: 1 }), "限時活動：Boss 任意過 2 關就解鎖");
+  const evDir = path.join(ROOT, "content/event");
+  if (existsSync(evDir)) for (const [f, id] of [["tree.cpp", "xmas26-3"], ["tree.py", "xmas26-4"]]) ok(readFileSync(path.join(evDir, f), "utf8").replace(/\r/g, "").trimEnd() === EVENT_LEVELS.get(id).texts[0], `${id}：關卡的程式跟原始檔一樣`);
+  const force = (env) => spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", 'import("./server/event.js").then((m) => console.log(m.playable(9e12)))'], { cwd: ROOT, encoding: "utf8", env: { ...process.env, EVENT_OPEN: "1", ...env } }).stdout.trim();
+  eq([force({ NODE_ENV: "production" }), force({ NODE_ENV: "test" })], ["false", "true"], "限時活動：正式環境一定照日期，EVENT_OPEN 只有測試用");
+}
+
 const srv = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(ROOT, "server/index.js")], {
-  env: { ...process.env, PORT: "0", HOST: "127.0.0.1", STATS_DB: path.join(dir, "t.db"), NEWS_DIR: newsDir, STATS_PASSWORD: "pw", APP_VERSION: "abc1234", AUTH_FAKE: "1", NODE_ENV: "test" }, stdio: ["ignore", "pipe", "pipe"],
+  env: { ...process.env, PORT: "0", HOST: "127.0.0.1", STATS_DB: path.join(dir, "t.db"), NEWS_DIR: newsDir, STATS_PASSWORD: "pw", APP_VERSION: "abc1234", AUTH_FAKE: "1", EVENT_OPEN: "1", NODE_ENV: "test" }, stdio: ["ignore", "pipe", "pipe"],
 });
 let log = "";
 srv.stderr.on("data", (d) => { log += d; });
@@ -1158,7 +1186,7 @@ try {
       ok(it.art.length % PX === 0 && it.art.every((r) => r.length === it.w * PX && [...r].every((c) => c === "." || it.pal[c])), `${it.id}：像素圖格式`);
       ok(artH(it) >= it.h && (it.zone === "floor" ? ROOM.wall + it.h - artH(it) >= 0 : artH(it) === it.h && it.h <= ROOM.wall), `${it.id}：圖的高度放得進房間`);
       ok(it.learn || it.from ? !("price" in it) : Number.isInteger(it.price) && it.price >= 20 && it.price <= 400, `${it.id}：學習家具、世界 Boss 限定不能買，其他 20～400 條小魚乾`);
-      if (it.from) ok(it.from.startsWith("boss:") && BOSS.get(it.from.slice(5))?.item === it.id, `${it.id}：世界 Boss 限定家具對得上`);
+      if (it.from) ok(it.from.startsWith("event:") ? GOALS.some((g) => g.item === it.id) : it.from.startsWith("boss:") && BOSS.get(it.from.slice(5))?.item === it.id, `${it.id}：世界 Boss 限定家具對得上`);
       if (it.slots) ok(it.slots.every(([x, y]) => x >= 0 && y >= 0 && x + it.slotSize[0] <= it.w * PX && y + it.slotSize[1] <= it.art.length), `${it.id}：書、獎盃、剪報的位置在圖裡面`);
     }
     ok(DEN.filter((x) => !x.learn).length >= 8 && ["den-books", "den-trophy", "den-news"].every((id) => DEN_ITEM.get(id)?.learn), "貓窩：3 件學習家具、8 件以上商店家具");
@@ -1325,6 +1353,50 @@ try {
     }
     return r;
   };
+  // 限時活動：點燈、每天每關一盞、全站目標的禮物
+  {
+    const XL = (k) => EVENT_LEVELS.get(`${EVENT.id}-${k}`), day = 86400000;
+    const ev0 = await (await get("/api/event")).json();
+    ok(ev0.open && ev0.lights === 0 && ev0.me === null && ev0.goals.length === GOALS.length && ev0.goals.every((g) => !g.done), "限時活動：沒登入也看得到樹");
+    const g0 = await playSegs(XL(1));
+    ok(g0.ok && g0.stars === 3 && !g0.event && (await (await get("/api/event")).json()).lights === 0, "限時活動：沒登入能玩，不點燈");
+    const lg = await fetch(base + "/auth/fake?sub=xmas-1&email=xmas@example.com", { redirect: "manual" });
+    const C = { Cookie: "mt_sess=" + /mt_sess=([^;]+)/.exec(lg.headers.get("set-cookie"))[1] };
+    const evOf = async () => (await fetch(base + "/api/event", { headers: C })).json(), qOf = async () => (await fetch(base + "/api/quest", { headers: C })).json();
+    const boss = XL(5);
+    eq((await xAdvpost("/api/quest/clear", { level: boss.id, rule: "back", seg: 0, events: human(boss.segs[0], { seed: 3, gap: [45, 120], errRate: 0 }).evs }, C)).status, 400, "限時活動：Boss 要先過任意 2 關");
+    const g1 = await playSegs(XL(1), C), g1b = await playSegs(XL(1), C, 17);
+    eq([g1.event.added, g1.event.lights, g1.event.mine, g1b.event.added, g1b.event.lights], [true, 1, 1, false, 1], "限時活動：同一天同一關只點一盞燈");
+    const g2 = await (await xAdvpost("/api/quest/clear", { level: XL(2).id, rule: "back", seg: 0, events: zhEvents(XL(2).texts[0]) }, C)).json();
+    ok(g2.ok && g2.stars > 0 && g2.event.lights === 2, "限時活動：中文關卡 " + JSON.stringify(g2).slice(0, 200));
+    for (const k of [3, 4]) { const g = await playSegs(XL(k), C, 20 + k); ok(g.ok && g.stars > 0 && g.event.mine === k, `限時活動：第 ${k} 關（程式）`); }
+    const g5 = await playSegs(boss, C, 50);
+    ok(g5.stars === 3 && g5.drops.includes(boss.drop) && g5.event.lights === 5 && !g5.event.gifts.length, "限時活動：打倒 Boss 拿到聖誕帽");
+    // 直接在資料庫補幾天的紀錄，把燈數推到目標
+    const { DatabaseSync } = await import("node:sqlite"), db = new DatabaseSync(path.join(dir, "t.db"));
+    const uid = db.prepare("SELECT id FROM users WHERE sub LIKE '%xmas-1'").get().id, add = db.prepare("INSERT INTO adv_runs (ts, user_id, level, stars, speed, acc, ms, fish, flag) VALUES (?,?,?,?,30,1,9999,0,?)");
+    add.run(Date.now() - day, uid, XL(1).id, 0, ""); add.run(Date.now() - day, uid, XL(1).id, 3, "fast"); add.run(Date.now() - day, uid, "cpp-1-1", 3, "");
+    eq((await evOf()).lights, 5, "限時活動：沒過關、可疑、別的關卡都不算燈");
+    const fish0 = (await qOf()).fish;
+    for (let d = 1; d <= 3; d++) for (let k = 1; k <= 5; k++) add.run(Date.now() - d * day, uid, XL(k).id, 1, "");
+    const q1 = await qOf(), q2 = await qOf();
+    ok(q1.gifts?.length === 1 && q1.fish === fish0 + GOALS[0].fish && !q2.gifts && q2.fish === q1.fish, "限時活動：到 20 盞發小魚乾，只發一次");
+    for (let d = 4; d <= 20; d++) for (let k = 1; k <= 5; k++) add.run(Date.now() - d * day, uid, XL(k).id, 1, "");
+    const g6 = await playSegs(XL(1), C, 61), q3 = await qOf(), den3 = await (await fetch(base + "/api/quest/den", { headers: C })).json();
+    ok(g6.event.gifts.length === 2 && !g6.event.added && q3.owned.includes("hat-antler") && den3.owned.includes("den-xmastree"), "限時活動：50、100 盞的裝扮和家具都拿到");
+    const e9 = await evOf();
+    ok(e9.lights === 105 && e9.people === 1 && e9.goals.every((g) => g.done) && e9.top[0].me && e9.top[0].n === 105 && e9.me.lights === 105, "限時活動：排行與目標");
+    const lg2 = await fetch(base + "/auth/fake?sub=xmas-2&email=xmas2@example.com", { redirect: "manual" }), C2 = { Cookie: "mt_sess=" + /mt_sess=([^;]+)/.exec(lg2.headers.get("set-cookie"))[1] };
+    ok(!(await (await fetch(base + "/api/quest", { headers: C2 })).json()).gifts, "限時活動：沒點過燈的人沒有禮物");
+    ok((await playSegs(XL(1), C2, 71)).event.gifts.length === 3, "限時活動：晚加入的人點一盞就拿到已達成的禮物");
+    ok((await (await fetch(base + "/api/me/quest", { headers: C })).text()).includes(XL(1).name), "限時活動：我的紀錄有關卡名稱");
+    db.close();
+  }
+  // 帶版本號的檔案可以一直留在瀏覽器；沒帶、版本不對的照舊
+  {
+    const cc = async (p) => (await get(p)).headers.get("cache-control") || "";
+    ok((await cc("/shared/vocab.js?v=abc1234")).includes("immutable") && !(await cc("/shared/vocab.js")).includes("immutable") && !(await cc("/shared/vocab.js?v=old")).includes("immutable") && (await cc("/quest?v=abc1234")) === "no-store", "快取：只有網址帶著目前版本號的檔案可以長期快取");
+  }
   ok(nLv.segs.length >= 2, "每日新聞會分段（" + nLv.chars + " 字，" + nLv.segs.length + " 段）");
   const nA = await playSegs(nLv);
   ok(nA.ok && nA.stars === 3 && nA.fish === 0, "沒登入也能打每日新聞（沒有小魚乾）");

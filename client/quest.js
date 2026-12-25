@@ -5,6 +5,8 @@ import { setDoing, nudge, onPick } from "/online.js";
 import { ISLANDS, LEVELS, starsOf, unlocked, STAR_RULE, FISH, learnItem, withSegs, mergeSums, etaMin, SEG_MAX } from "/shared/quest.js";
 import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
+import { EVENT, EVENT_LEVELS } from "/shared/event.js";
+import { renderXmas } from "/xmas.js";
 import { newsLevel, NEWS_FISH, NEWS_TARGET } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
 import { VOCAB_BY_ID, dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
@@ -14,9 +16,10 @@ import { ME, loadMe, onLogin, login, askLogin } from "/account.js";
 import { drawDressed } from "/cat.js";
 import { Battle } from "/battle.js";
 import { TypeBox } from "/typebox.js";
-import { learnCard } from "/learn.js";
+import { learnCard, codeCard } from "/learn.js";
 import { videoPanel, canMakeVideo } from "/vidui.js";
 import { openDen } from "/den.js";
+import { quickRow } from "/quick.js";
 import { BOSS, BOSS_RULE, DAILY_CAP, BOSS_FISH, randomPiece, accBonus } from "/shared/boss.js";
 
 const $ = (s) => document.querySelector(s);
@@ -59,7 +62,7 @@ function etaHTML(lv, charsLeft, total) {
 const leftChars = (lv) => lv.segs.slice(segDone(lv)).flat().reduce((a, t) => a + t.length, 0);
 async function loadState() {
   const s = online ? await api("/api/quest") : { login: false };
-  if (s.login) Object.assign(ST, s);
+  if (s.login) { Object.assign(ST, s); if (s.gifts?.length) toast(`🎁 聖誕樹的目標達成，拿到${s.gifts.map((g) => g.name).join("、")}！`); }
   else Object.assign(ST, { login: false, fish: 0, stars: store.get(LOCAL, {}), best: {}, owned: [], outfit: { ...DEFAULT_OUTFIT }, main: DEFAULT_OUTFIT.fur, cats: {} });
   $("#fish").hidden = !ST.login;
   $("#fish").textContent = `🐟 ${ST.fish}`;
@@ -68,11 +71,17 @@ const starsTxt = (n, max = 3) => "★".repeat(n) + "☆".repeat(max - n);
 
 /* ---------- 地圖 ---------- */
 let island = store.get("mt-adv-island", "cpp");
+/* 限時活動：開放與否看伺服器（/api/event）；?preview=xmas 可以在開放前先看 */
+const EVT = { open: false };
+const evPreview = new URLSearchParams(location.search).get("preview") === "xmas";
+async function loadEvent() { const e = online ? await api("/api/event") : {}; EVT.open = evPreview || !!e.open; }
 function renderMap() {
   show("map");
-  $("#islands").innerHTML = `<button type="button" data-v="boss" aria-pressed="${island === "boss"}">🌍 世界 Boss</button><button type="button" data-v="news" aria-pressed="${island === "news"}">📰 每日新聞</button>` + ISLANDS.map((is) => `<button type="button" data-v="${is.id}" aria-pressed="${is.id === island}"${is.open ? "" : ' class="soon"'}>${esc(is.name)}${is.open ? "" : "（準備中）"}</button>`).join("");
+  if (island === "xmas" && !EVT.open) island = "cpp"; // 活動結束了
+  $("#islands").innerHTML = (EVT.open ? `<button type="button" data-v="xmas" class="xm-tab" aria-pressed="${island === "xmas"}">${EVENT.name}</button>` : "") + `<button type="button" data-v="boss" aria-pressed="${island === "boss"}">🌍 世界 Boss</button><button type="button" data-v="news" aria-pressed="${island === "news"}">📰 每日新聞</button>` + ISLANDS.map((is) => `<button type="button" data-v="${is.id}" aria-pressed="${is.id === island}"${is.open ? "" : ' class="soon"'}>${esc(is.name)}${is.open ? "" : "（準備中）"}</button>`).join("");
   if (island === "news") return renderNews();
   if (island === "boss") return renderBoss();
+  if (island === "xmas") return renderXmas({ el: $("#chapters"), hint: $("#mapHint"), ST, api, starsTxt, etaHTML, leftChars, unlocked, visible: () => island === "xmas" && !$("#map").hidden });
   const is = ISLANDS.find((x) => x.id === island) || ISLANDS[0];
   $("#mapHint").innerHTML = !is.open ? "這座島還在蓋，先到 C++ 島冒險吧！"
     : `${STAR_RULE}。${ST.login ? "" : `<b>沒登入只能玩第 1 章，也拿不到小魚乾和裝扮。</b><button type="button" class="link" id="mapLogin">用 Google 登入</button>`}`;
@@ -103,7 +112,7 @@ $("#islands").addEventListener("click", (e) => {
 });
 $("#chapters").addEventListener("click", (e) => {
   const lb = e.target.closest("[data-lvb]"); if (lb) return openBoard({ type: "level", level: lb.dataset.lvb });
-  const b = e.target.closest("[data-lv]"); if (b && !b.disabled) return play(LEVELS.get(b.dataset.lv));
+  const b = e.target.closest("[data-lv]"); if (b && !b.disabled) return play(LEVELS.get(b.dataset.lv) || EVENT_LEVELS.get(b.dataset.lv));
   const nl = e.target.closest("[data-nlearn]"); if (nl) return showNewsLearn(nl.dataset.nlearn);
   const n = e.target.closest("[data-news]"); if (n) return playNews(n.dataset.news);
   if (e.target.closest("#wbGo")) return playBoss();
@@ -174,14 +183,14 @@ const wordRe = (w) => new RegExp(`\\b(${w.split(/\s+/).map((x) => stemOf(x).repl
 /** 中文島人物誌打完：人物小卡、詞彙（解釋、同義、反義、例句）、選擇題、易錯字、查證來源 */
 function personLearn(p) {
   const zsay = (t, label) => (TTS ? `<button type="button" class="say" data-lang="zh-TW" data-say="${esc(t)}" aria-label="${esc(label)}" title="${esc(label)}">🔊</button>` : "");
-  return `<div class="learn"><h3>人物小卡：${esc(p.name)}</h3>
+  return `<div class="learn"><h3>${esc(p.cardTitle || "人物小卡：" + p.name)}</h3>
     <dl class="pcard">${p.card.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     <h3>重要詞彙</h3><table class="lb vocab"><thead><tr><th>詞</th><th>解釋</th><th>同義</th><th>反義</th></tr></thead><tbody>${p.vocab.map((v) => `<tr><td><b>${esc(v.w)}</b> ${zsay(v.w, "念 " + v.w)}</td><td>${esc(v.d)}</td><td>${esc(v.syn || "—")}</td><td>${esc(v.ant || "—")}</td></tr>
       <tr class="ex"><td colspan="4"><div><small>例句</small>${esc(v.ex).replace(v.w, `<mark>${esc(v.w)}</mark>`)} ${zsay(v.ex, "念例句")}</div></td></tr>`).join("")}</tbody></table>
     <h3>讀懂了嗎？</h3>${p.questions.map((q, i) => `<fieldset class="nq" data-a="${q.answer}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, k) => `<label><input type="radio" name="nq${i}" value="${k}"> ${esc(o)}</label>`).join("")}<p class="why" hidden>${esc(q.why)}</p></fieldset>`).join("")}
     ${p.typos?.length ? `<h3>易錯字</h3><ul class="typos">${p.typos.map((t) => `<li><b>${esc(t.w)}</b>：${esc(t.note)}</li>`).join("")}</ul>` : ""}
     <h3>查證來源</h3><ul class="srcs">${p.sources.map((x) => `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</li>`).join("")}</ul>
-    <p class="hint">文章由 Claude 查證、撰稿，林老師審稿。有不同說法的地方都有標「一說」「相傳」。</p></div>`;
+    <p class="hint">${esc(p.foot || "文章由 Claude 查證、撰稿，林老師審稿。有不同說法的地方都有標「一說」「相傳」。")}</p></div>`;
 }
 /** 新聞打完：全文（單字標出來）、單字（發音、文中句子、例句）、理解題、原始報導 */
 function newsLearn(n) {
@@ -197,7 +206,7 @@ function newsLearn(n) {
         <tr class="ex"><td colspan="4">${inText ? `<div><small>文中</small>${esc(inText).replace(new RegExp(wordRe(v.w).source, "i"), "<mark>$1</mark>")} ${sayBtn(inText, "念這句")}</div>` : ""}${v.ex ? `<div><small>例句</small>${esc(v.ex)} ${sayBtn(v.ex, "念例句")}${v.exZh ? `<span class="zh">${esc(v.exZh)}</span>` : ""}</div>` : ""}</td></tr>`;
     }).join("")}</tbody></table>${TTS ? "" : '<p class="hint">這個瀏覽器不支援朗讀。</p>'}
     <h3>讀懂了嗎？</h3>${n.questions.map((q, i) => `<fieldset class="nq" data-a="${q.answer}"><legend>${i + 1}. ${esc(q.q)}</legend>${q.options.map((o, k) => `<label><input type="radio" name="nq${i}" value="${k}"> ${esc(o)}</label>`).join("")}<p class="why" hidden>${esc(q.why)}</p></fieldset>`).join("")}
-    <p class="hint">原始報導：${n.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join("、")}（這篇是用自己的話改寫的練習文章）</p></div>`;
+    <p class="hint">${n.note ? "資料來源" : "原始報導"}：${n.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join("、")}（${esc(n.note || "這篇是用自己的話改寫的練習文章")}）</p></div>`;
 }
 /* ---------- 世界 Boss（shared/boss.js、server/boss.js） ---------- */
 let WB = null, wbTimer = 0, wbLast = "";
@@ -315,6 +324,7 @@ async function bossFinish(lv, sum) {
   });
   $("#bAgain")?.addEventListener("click", playBoss);
   $("#bMap").onclick = () => { R = null; cancelAnimationFrame(raf); island = "boss"; renderMap(); };
+  quickRow($("#res"));
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 function show(id) { for (const s of ["map", "play", "closet", "den"]) $("#" + s).hidden = s !== id; }
@@ -450,13 +460,13 @@ function play(lv, seg = segDone(lv)) {
     queueMicrotask(finish);
   });
   R.ty.setText(texts[0]);
-  $("#lvName").textContent = lv.world ? `🌍 世界 Boss　${lv.name}` : (lv.news ? `📰 ${fmtDate(lv.news.date)}　${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1}　${lv.name}`) + (nSeg > 1 ? `（第 ${seg + 1}/${nSeg} 段）` : "");
+  $("#lvName").textContent = lv.world ? `🌍 世界 Boss　${lv.name}` : (lv.news ? `📰 ${fmtDate(lv.news.date)}　${lv.name}` : lv.event ? `🎄 ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1}　${lv.name}`) + (nSeg > 1 ? `（第 ${seg + 1}/${nSeg} 段）` : "");
   $("#restart0").hidden = seg === 0;
   const code = lv.lang === "cpp" || lv.lang === "py", cjk = code && lv.texts.some((t) => /[\u3000-\u9fff\uff00-\uffef]/.test(t));
   $("#hint").textContent = (code ? "Tab 縮排（補到 4 的倍數）・" : "") + "Esc 重來這一關・不能貼上" + (cjk ? "・字串裡的中文要切回中文輸入法，打完再切回英數" : "");
   $("#lg").textContent = lv.world ? "×1" : `${lv.target}`;
   $("#lg").previousElementSibling.textContent = lv.world ? "傷害加成" : "三星目標";
-  battle.reset({ boss: lv.boss, hp: lv.chars, outfit: ST.outfit, big: lv.big });
+  battle.reset({ boss: lv.boss, hp: lv.chars, outfit: ST.outfit, big: lv.big, snow: lv.event });
   battle.left = battle.shown = lv.chars - lv.segs.slice(0, seg).flat().reduce((a, t) => a + t.length, 0); // 前面幾段已經打掉的血
   if (lv.world) { battle.hp = Math.max(1, lv.world.hp); battle.left = battle.shown = lv.world.left; } // 世界 Boss：畫面上的血條是全部人共用的血
   $("#res").hidden = true; $("#box").classList.remove("end");
@@ -539,7 +549,7 @@ async function finish() {
     return renderSegDone(lv, seg, nSeg, sum, out);
   }
   if (nSeg > 1 && !out.error) { if (ST.login) { const c = { ...ST.segs }; delete c[lv.id]; ST.segs = c; } else setLocalSeg(lv.id, null); if (out.speed != null) sum = { ...sum, speed: out.speed, acc: out.acc, ms: out.ms }; }
-  if (ST.login && !out.error) { ST.stars[lv.id] = Math.max(prev, out.stars); if (typeof out.total === "number") ST.fish = out.total; out.drops.forEach((d) => ST.owned.push(d)); $("#fish").textContent = `🐟 ${ST.fish}`; }
+  if (ST.login && !out.error) { ST.stars[lv.id] = Math.max(prev, out.stars); if (typeof out.total === "number") ST.fish = out.total; out.drops.forEach((d) => ST.owned.push(d)); out.event?.gifts?.forEach((g) => g.item && ST.owned.push(g.item)); $("#fish").textContent = `🐟 ${ST.fish}`; }
   if (!ST.login && out.stars > prev) { ST.stars[lv.id] = out.stars; store.set(LOCAL, ST.stars); }
   if (!R || R.lv !== lv || !R.ended) return; // 等結果的時候已經離開這一關（進度照樣記下）
   out.events = R.ty.events.slice(); out.rule = R.rule; out.segTexts = R.texts; out.seg = seg;
@@ -567,9 +577,11 @@ function renderSegDone(lv, seg, nSeg, sum, out) {
   $("#bNextSeg")?.addEventListener("click", () => play(lv, seg + 1));
   $("#bAgain")?.addEventListener("click", () => play(lv, seg));
   $("#bMap").onclick = renderMap;
+  quickRow($("#res"));
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 function nextLevel(lv) {
+  if (lv.event) { const a = [...EVENT_LEVELS.values()], k = a.indexOf(lv); return [...a.slice(k + 1), ...a.slice(0, k)].find((x) => !ST.stars[x.id] && unlocked(x, ST.stars)) || null; } // 下一個還沒過的
   if (lv.news || lv.custom) return null;
   for (const is of ISLANDS) for (const ch of is.chapters) { const k = ch.levels.indexOf(lv); if (k >= 0) return ch.levels[k + 1] || is.chapters[is.chapters.indexOf(ch) + 1]?.levels[0] || null; }
   return null;
@@ -578,7 +590,8 @@ function renderResult(lv, sum, out, prev) {
   const s = out.stars, nx = nextLevel(lv);
   const canNext = nx && s > 0 && (!nx.login || ST.login);
   const it = learnItem(lv), spec = it ? { c: lv.lang, l: it.len, i: [BANK[lv.lang][it.len].indexOf(it)] } : null;
-  const L = spec ? learnCard(spec, lv.lang, it.len) : lv.news ? { html: newsLearn(lv.news), bind: bindNewsQuiz } : lv.person ? { html: personLearn(lv.person), bind: bindNewsQuiz } : null;
+  const L = lv.quiz ? codeCard(lv.quiz, lv.quiz.from) : lv.event && lv.lang === "zh" ? { html: personLearn(lv.story), bind: bindNewsQuiz } : lv.event ? { html: newsLearn(lv.story), bind: bindNewsQuiz }
+    : spec ? learnCard(spec, lv.lang, it.len) : lv.news ? { html: newsLearn(lv.news), bind: bindNewsQuiz } : lv.person ? { html: personLearn(lv.person), bind: bindNewsQuiz } : null;
   const why = s === 0 ? (out.flagged ? "這次的打字節奏不太像人打的，不算過關。" : "正確率要 85% 以上才算打倒怪物，再試一次！")
     : s === 1 ? "正確率 95% 以上就有第 2 顆星。" : s === 2 ? `速度到 ${lv.target} ${unitTxt(lv)} 就有第 3 顆星。` : "三顆星全拿！";
   $("#res").innerHTML = `<div class="res questres">
@@ -591,6 +604,7 @@ function renderResult(lv, sum, out, prev) {
     ${ST.login ? (out.fish ? `<p class="gain">🐟 +${out.fish} 小魚乾（現在 ${ST.fish} 條）${out.streak ? `　🔥 連續 ${out.streak} 天` : ""}</p>` : s && s <= prev ? `<p class="hint">重打已經拿過的星星：每次 ${FISH.replay} 條小魚乾，每天最多 ${FISH.replayPerDay} 次。</p>` : "")
       : lv.custom ? `<p class="loginhint"><button type="button" class="link dologin">用 Google 登入</button>就能上這個題組的排行榜。</p>`
       : `<p class="loginhint"><button type="button" class="link dologin">用 Google 登入</button>就能拿小魚乾、換裝，進度也會存起來（第 2 章以後要登入）。</p>`}
+    ${out.event ? `<p class="gain">🎄 ${out.event.added ? "你在全站的聖誕樹上點亮了一盞燈！" : "這一關今天已經點過燈了，明天可以再點一盞。"}現在全站 ${out.event.lights} 盞，你點了 ${out.event.mine} 盞。</p>${giftHTML(out.event.gifts)}` : lv.event && !ST.login && s ? `<p class="hint">登入之後過關，就能在全站的聖誕樹上點亮一盞燈。</p>` : ""}
     ${out.drops?.length ? `<div class="drop"><canvas id="dropCv" width="160" height="140"></canvas><p>獲得裝扮：<b>${esc(ITEM.get(out.drops[0]).name)}</b>！到「換裝」穿上它。</p></div>` : ""}
     ${canMakeVideo() && !out.flagged && !out.error ? `<div class="vid" id="vid"><button type="button" class="main" id="bVid">🎬 做成縮時影片</button><span class="hint">把剛剛的打怪過程做成幾秒的直式影片，可以分享到 IG 限時動態。</span></div>` : ""}
     ${CH && CH.level === lv.id && !out.error ? vsHTML(sum) : ""}
@@ -607,11 +621,15 @@ function renderResult(lv, sum, out, prev) {
   $("#bAgain").onclick = () => play(lv);
   $("#bMap").onclick = renderMap;
   if (lv.news) $("#bMap").textContent = "回新聞列表";
+  if (lv.event) $("#bMap").textContent = "回聖誕樹";
   if (lv.custom && !lv.vocab) { $("#bMap").textContent = "去冒險地圖"; showSetBoard(lv.custom.id); }
   if (canNext) $("#bNext").onclick = () => play(nx);
   if (LEVELS.has(lv.id)) levelBoardBox($("#lvBoard"), lv.id, "all");
+  quickRow($("#res"));
   $("#res").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
+/** 限時活動：這次剛拿到的全站目標禮物 */
+function giftHTML(gifts) { return gifts?.length ? `<p class="gain">🎁 全站目標達成！你拿到${gifts.map((g) => esc(g.name)).join("、")}。</p>` : ""; }
 /** 英文島結算：這個單元的單字表（這次拼錯的標出來） */
 /** 查劍橋辭典（另開分頁） */
 const dictA = (t) => `<a class="dict" href="${dictUrl(t)}" target="_blank" rel="noopener noreferrer" title="在劍橋辭典查 ${esc(t)}（另開分頁）">📖 劍橋</a>`;
@@ -677,7 +695,7 @@ async function challengeUI(lv, out, sum) {
   let r;
   try { const res = await fetch("/api/vlink", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "quest", level: lv.id, seg: out.seg || 0, stars: out.stars, rule: out.rule, events: out.events }) }); r = await res.json(); if (!res.ok) throw new Error(r.error); }
   catch (e) { box.innerHTML = `<p class="nickrule">做不出連結：${esc(e.message || "連不上伺服器")}</p>`; return; }
-  const url = `${location.origin}/quest?ch=${r.id}`, name = lv.news ? lv.name : lv.custom ? lv.name : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
+  const url = `${location.origin}/quest?ch=${r.id}`, name = lv.news || lv.event || lv.custom ? lv.name : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
   const text = `我在喵打「${name}」打了 ${Math.round(sum.speed)} ${unitTxt(lv)}，你打得贏嗎？`;
   box.innerHTML = `<p><b>挑戰連結</b>（${r.days} 天內有效）：<input type="text" readonly value="${esc(url)}" aria-label="挑戰連結" class="chalurl"></p>
     <p class="row"><button type="button" id="cCopy">複製連結</button>${navigator.share ? '<button type="button" id="cShare">分享…</button>' : ""}<button type="button" id="cQr">📱 QR code</button></p><div class="qrbox" hidden></div>`;
@@ -692,6 +710,12 @@ async function openLevel(id) {
   const nm = /^news-(.+)$/.exec(id); if (nm) { island = "news"; return playNews(nm[1]); } // 打完「回新聞列表」回到新聞
   const sm = /^set-(.+)$/.exec(id); if (sm) return playSet(sm[1]);
   const vl = customVocabLevel(id) || reviewLevel(id); if (vl) { island = "en"; return play(vl); }
+  if (EVENT_LEVELS.has(id)) {
+    if (!EVT.open) { renderMap(); return toast("這個活動已經結束了"); }
+    island = "xmas"; const e = EVENT_LEVELS.get(id);
+    if (!unlocked(e, ST.stars)) { renderMap(); return toast(`先過任意 ${e.anyN} 關，再來挑戰 Boss`); }
+    return play(e);
+  }
   const lv = LEVELS.get(id);
   if (!lv) { renderMap(); return toast("找不到這一關"); }
   island = lv.island;
@@ -714,8 +738,8 @@ async function startFromUrl() {
   return false;
 }
 function videoUI(lv, out) {
-  const title = lv.news ? `📰 ${fmtDate(lv.news.date)} ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
-  videoPanel($("#vid"), { scene: "battle", lang: lv.lang, texts: out.segTexts || lv.texts, boss: lv.boss, big: lv.big, rule: out.rule, events: out.events, outfit: ST.outfit, nick: ME.user?.nick || "", stars: out.stars, unit: unitTxt(lv), title }, {
+  const title = lv.news ? `📰 ${fmtDate(lv.news.date)} ${lv.name}` : lv.event ? `🎄 ${lv.name}` : lv.custom ? `✎ ${lv.name}` : `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.name}`;
+  videoPanel($("#vid"), { scene: "battle", snow: !!lv.event, lang: lv.lang, texts: out.segTexts || lv.texts, boss: lv.boss, big: lv.big, rule: out.rule, events: out.events, outfit: ST.outfit, nick: ME.user?.nick || "", stars: out.stars, unit: unitTxt(lv), title }, {
     link: { kind: "quest", level: lv.id, seg: out.seg || 0, stars: out.stars, rule: out.rule, events: out.events }, toast, file: `meow-type-${lv.id}`,
     shareText: `我在喵打打倒了${lv.boss.name}！你打得贏嗎？ ${location.origin}/quest?lv=${encodeURIComponent(lv.id)}`,
   });
@@ -724,7 +748,7 @@ $("#restart0").onclick = () => { if (R) play(R.lv, 0); };
 $("#back").onclick = () => { R = null; cancelAnimationFrame(raf); nudge(); renderMap(); };
 
 /* ---------- 換裝與圖鑑 ---------- */
-function bossOf(levelId) { if (String(levelId).startsWith("boss:")) return `世界 Boss「${BOSS.get(levelId.slice(5))?.name || ""}」`; const lv = LEVELS.get(levelId); return lv ? `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.boss.name}` : ""; }
+function bossOf(levelId) { if (EVENT_LEVELS.has(levelId)) return "2026 聖誕活動的雪怪"; if (String(levelId).startsWith("boss:")) return `世界 Boss「${BOSS.get(levelId.slice(5))?.name || ""}」`; const lv = LEVELS.get(levelId); return lv ? `${lv.chapter.split("-")[1]}-${lv.index + 1} ${lv.boss.name}` : ""; }
 /* 每隻貓各自換裝：先選貓，再選部位。一件配件同時只能穿在一隻貓身上，換給別隻貓穿時會自動從原本那隻脫下 */
 const CL = { cat: null, slot: "hat", filt: "all" };
 const furName = (f) => ITEM.get(f)?.name || "貓";
@@ -772,7 +796,7 @@ function itemCard(it, own, cat, out) {
     else if (it.price) act = `<button type="button" data-buy="${it.id}"${ST.fish < it.price ? " disabled" : ""}>🐟 ${it.price} 買</button>`;
     if (by && by !== cat) note = `<small class="by">${esc(furName(by))}穿著</small>`;
   }
-  const how = slot === "fur" ? (has ? "已擁有（一隻貓）" : `🐟 ${it.price}・買了就多一隻貓`) : has ? "已擁有" : it.from ? `打倒 ${esc(bossOf(it.from))} 取得` : `🐟 ${it.price}`;
+  const how = slot === "fur" ? (has ? "已擁有（一隻貓）" : `🐟 ${it.price}・買了就多一隻貓`) : has ? "已擁有" : it.from?.startsWith("event:") ? "2026 聖誕活動：全站點亮 100 盞燈" : it.from ? `打倒 ${esc(bossOf(it.from))} 取得` : `🐟 ${it.price}`;
   return `<div class="item${has ? "" : " no"}${on ? " worn" : ""}"><canvas width="96" height="84" data-it="${it.id}" data-has="${has ? 1 : 0}"></canvas><b>${esc(it.name)}</b>
     <small>${how}</small>${note}${act}</div>`;
 }
@@ -817,8 +841,8 @@ addEventListener("resize", () => { if (R && !$("#play").hidden) TB.paint(); });
 
 /* ---------- 開始 ---------- */
 (async () => {
-  await loadMe();
-  await loadState();
+  await Promise.all([loadMe(), loadState(), loadEvent()]); // 同時讀，不要一個等一個
+  if (evPreview) island = "xmas";
   const fromUrl = /[?&](ch|lv|boss|map)\b/.test(location.search);
   if (SET_PATH) { await playSet(SET_PATH[1]); askLogin("（登入才會上這個題組的排行榜）"); }
   else if (fromUrl) { await startFromUrl(); history.replaceState(null, "", "/quest"); }
@@ -836,7 +860,7 @@ function openMap(id) {
   if (R && !R.ended && R.start && !confirm("要離開這一關嗎？")) return;
   R = null; cancelAnimationFrame(raf);
   const ch = ISLANDS.flatMap((is) => is.chapters.map((c) => ({ is, c }))).find((x) => x.c.id === id);
-  island = id === "news" ? "news" : ch ? ch.is.id : ISLANDS.some((is) => is.id === id) ? id : island;
+  island = id === "news" || id === "xmas" ? id : ch ? ch.is.id : ISLANDS.some((is) => is.id === id) ? id : island;
   store.set("mt-adv-island", island);
   renderMap();
   const el = ch && document.getElementById("ch-" + id);

@@ -568,3 +568,41 @@ button.vkgear[hidden]{display:none}
 .inb{font-size:14px;font-weight:700;background:var(--soft);border:2px solid var(--line);border-radius:8px;padding:1px 8px;vertical-align:middle}
 .dinp{margin:8px 0}
 @media (orientation:landscape) and (max-height:500px){.vkb{--kh:36px;padding-top:4px}.vkin{gap:4px}.vkb .vk{font-size:18px}body.vkon #txt{max-height:max(90px,calc(100svh - var(--vkh,180px) - 60px))}}
+
+/* ---------- 限時活動（shared/event.js、client/xmas.js） ---------- */
+.fest{display:flex;align-items:center;gap:12px;background:linear-gradient(100deg,#1c3a2a,#24523a 60%,#2f6a48);color:#fff;text-decoration:none;border-radius:16px;padding:10px 18px;margin-bottom:16px;border:2px solid #16301f}
+.fest[hidden]{display:none}
+.fest .ficon{font-size:30px;line-height:1}
+.fest b{display:block;font:400 20px/1.3 "DotGothic16",monospace;color:#ffe9a8}
+.fest small{font-size:14px;line-height:1.5;display:block}
+.fest .fgo{margin-left:auto;white-space:nowrap;font-weight:700;color:#ffe9a8}
+.fest:hover .fgo{text-decoration:underline}
+.fest:focus-visible{outline:3px solid var(--gin);outline-offset:2px}
+.snowy .track{background:linear-gradient(#17233f 0,#3d5b86 62%,#eef4fb 62%,#d5e2f0)}
+.snowy .track::after{background:repeating-linear-gradient(90deg,#9db4cf 0 18px,transparent 18px 36px)}
+.snowy .track::before{content:"";position:absolute;inset:-60px 0 0;pointer-events:none;background:radial-gradient(circle,#fff 0 1.6px,transparent 2px) 8px 6px/62px 60px,radial-gradient(circle,#ffffffb0 0 1.1px,transparent 1.6px) 34px 32px/47px 60px;animation:snowfall 7s linear infinite}
+@keyframes snowfall{to{transform:translateY(60px)}}
+@media(prefers-reduced-motion:reduce){.snowy .track::before{animation:none}}
+.xm-tab{white-space:nowrap}
+.xm{display:grid;gap:14px;margin-top:14px}
+.xm-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px}
+.xm-tree{display:block;width:100%;height:auto;border-radius:10px;image-rendering:pixelated}
+.xm-side h3{margin:2px 0 6px;font:400 28px/1.25 "DotGothic16",monospace}
+.xm-side p{margin:4px 0}
+.xm-n strong{font:400 44px/1 "DotGothic16",monospace;color:var(--gin)}
+.xm-n small{color:var(--todo);font-size:14px}
+.xm-goals{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.xm-goals li{background:var(--soft);border-radius:10px;padding:6px 12px}
+.xm-goals li.done{background:color-mix(in srgb,var(--grass) 22%,var(--card))}
+.xm-goals b{display:inline-block;min-width:76px}
+.xm-bar{position:relative;height:20px;background:var(--soft);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.xm-bar i{display:block;height:100%;background:linear-gradient(90deg,#3d9150,#ffd84a)}
+.xm-bar em{position:absolute;top:0;bottom:0;width:2px;background:var(--todo)}
+.xm-lvls{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.xm .board h4{margin:0 0 6px}
+@media(max-width:720px){.xm-top{grid-template-columns:minmax(0,1fr);padding:10px}.xm-side{padding:0 6px 4px}.fest{padding:10px 14px}}
+/* 結算上方的快捷按鈕（client/quick.js） */
+.btns.quick{margin:14px 0 18px}
+.btns.quick kbd{font:600 12px/1 "JetBrains Mono",monospace;background:#fff3;border-radius:5px;padding:3px 6px;margin-left:6px}
+@media(pointer:coarse){.btns.quick kbd{display:none}}
+.bnote{margin:0 0 10px}

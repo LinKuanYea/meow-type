@@ -21,6 +21,7 @@ import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChan
 import { shareImage } from "./ogimage.js";
 import { initBoss, bossState, bossHit, bossSeen, bossPiece } from "./boss.js";
 import { report as onlineReport, onlineCount, doingGroups, runLive, setQuestWhere } from "./together.js";
+import { eventState } from "./event.js";
 import { questCrowd, progressBoard, levelBoard } from "./questboard.js";
 import { initStats, history, recordVisit, recordRun, recordLearn, recordScore, board, boards, createShare, getShare, shareEvent, cleanId, dropOtherRuleScores, userTiers, bestOf, recordTierBest, migrateScoreDiffs } from "./stats.js";
 
@@ -94,6 +95,7 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/board") return handleBoard(req, res, url.searchParams);
     if (url.pathname === "/api/quest/den") return json(res, 200, denState(currentUser(req)));
     if (url.pathname === "/api/boss") return json(res, 200, bossState(currentUser(req)));
+    if (url.pathname === "/api/event") return json(res, 200, eventState(currentUser(req)));
     if (url.pathname === "/api/quest") return json(res, 200, advState(currentUser(req)));
     if (url.pathname === "/api/quest/crowd") return json(res, 200, questCrowd(currentUser(req)));
     if (url.pathname === "/api/quest/board") {
@@ -168,7 +170,9 @@ export const server = http.createServer(async (req, res) => {
     if (type.startsWith("text/html")) data = String(data).replace("<!--OG-->", ogTags(shareId, req));
     // JS 的 import 網址都加上版本號：瀏覽器或 Cloudflare 快取了舊的檔案也不會混到新版（v0.2.1 出過「舊 bank.js＋新 app.js」）
     if (type.startsWith("text/javascript")) data = versionImports(data.toString("utf8"));
-    res.writeHead(200, { "Content-Type": type, ...SEC_HEADERS, ...(type.startsWith("text/html") ? { "Cache-Control": "no-store" } : {}) });
+    // 網址帶著這一版的版本號：內容不會再變，讓瀏覽器一直留著（英文字表 1 MB 多，原本每次換頁都重新下載）
+    const fixed = APP_VERSION !== "dev" && url.searchParams.get("v") === APP_VERSION && !type.startsWith("text/html");
+    res.writeHead(200, { "Content-Type": type, ...SEC_HEADERS, ...(type.startsWith("text/html") ? { "Cache-Control": "no-store" } : fixed ? { "Cache-Control": "public, max-age=31536000, immutable" } : {}) });
     res.end(req.method === "HEAD" ? undefined : data);
   } catch {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" });
