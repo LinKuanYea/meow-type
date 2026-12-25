@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-26",
+  "title": "湖泊水質變差得更快了？衛星追蹤全球 962 座大湖：2015 年後超過六成惡化加速",
+  "topic": "湖泊與水質",
+  "paras": [
+    "Many of the world's large lakes are getting dirtier, and the change is speeding up. A team led by the Chinese Academy of Sciences used NASA satellite images to study the color of 962 large lakes from 2000 to 2024. A lake's color can show how much algae, tiny plant-like living things, is growing in it. Too much algae is a sign that the water has too many nutrients.",
+    "The researchers found that 348 lakes, about 36 percent, clearly changed. More than 60 percent of these lakes got worse faster after 2015. The main causes were farm fertilizer, dirty water from cities and changes in how land is used. Warmer weather can make these problems even stronger."
+  ],
+  "vocab": [
+    {
+      "w": "led by",
+      "pos": "ph.",
+      "zh": "由……帶領",
+      "lv": 2,
+      "ex": "Our school band, led by Ms. Chen, won first place in the contest.",
+      "exZh": "由陳老師帶領的學校樂隊在比賽中拿到第一名。"
+    },
+    {
+      "w": "satellite",
+      "pos": "n.",
+      "zh": "人造衛星",
+      "lv": 2,
+      "ex": "The weather app uses satellite pictures to show where the rain is coming.",
+      "exZh": "天氣 App 用衛星影像顯示雨從哪裡過來。"
+    },
+    {
+      "w": "sign",
+      "pos": "n.",
+      "zh": "跡象；徵兆",
+      "lv": 1,
+      "ex": "Dark clouds in the sky are a sign that it will rain soon.",
+      "exZh": "天空出現烏雲，是快要下雨的跡象。"
+    },
+    {
+      "w": "nutrients",
+      "pos": "n.",
+      "zh": "養分；營養物質",
+      "lv": 2,
+      "ex": "Vegetables give your body many nutrients that help you stay healthy.",
+      "exZh": "蔬菜提供身體許多養分，幫助你保持健康。"
+    },
+    {
+      "w": "fertilizer",
+      "pos": "n.",
+      "zh": "肥料",
+      "lv": 2,
+      "ex": "My grandfather puts fertilizer on his garden so the tomatoes grow bigger.",
+      "exZh": "我爺爺在菜園施肥，讓番茄長得更大。"
+    },
+    {
+      "w": "causes",
+      "pos": "n.",
+      "zh": "原因",
+      "lv": 1,
+      "ex": "Staying up late is one of the main causes of feeling tired in class.",
+      "exZh": "熬夜是上課覺得累的主要原因之一。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How did the scientists study the lakes?",
+      "options": [
+        "They swam in every lake",
+        "They asked people living nearby",
+        "They looked at satellite images of lake color",
+        "They counted the fish in each lake"
+      ],
+      "answer": 2,
+      "why": "第一段：研究團隊用 NASA 的衛星影像，觀察 962 座大湖的顏色變化。"
+    },
+    {
+      "q": "What does too much algae in a lake show?",
+      "options": [
+        "The lake is getting deeper",
+        "The water has too many nutrients",
+        "The lake is very cold",
+        "The fish are very healthy"
+      ],
+      "answer": 1,
+      "why": "第一段最後一句：藻類太多，表示水裡的養分太多。"
+    },
+    {
+      "q": "Which of these is NOT named as a main cause?",
+      "options": [
+        "Farm fertilizer",
+        "Dirty water from cities",
+        "Changes in how land is used",
+        "Too many boats on the lakes"
+      ],
+      "answer": 3,
+      "why": "第二段：主要原因是農業肥料、城市污水和土地利用的改變，文章沒有提到船太多。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EurekAlert! (Chinese Academy of Sciences)",
+      "url": "https://www.eurekalert.org/news-releases/1157242"
+    },
+    {
+      "name": "BrightSurf Science News",
+      "url": "https://www.brightsurf.com/news/8OMXREN1/lake-eutrophication-accelerated-worldwide-after-2015.html"
+    }
+  ]
+}

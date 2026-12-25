@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-26",
+  "title": "太空裡的聖誕樹！NASA 公布「聖誕樹星團」X 光影像，年輕恆星像一顆顆彩色裝飾",
+  "topic": "X 光天文",
+  "paras": [
+    "Just in time for Christmas, NASA shared a space picture that looks like a holiday tree. It shows the Christmas Tree Cluster, a group of young stars in the constellation Monoceros. The image mixes X-ray light, collected by NASA's Chandra X-ray Observatory, with ordinary visible light from a telescope on the ground. Green clouds of gas and dust form the shape of the tree, and bright stars shine like colorful decorations.",
+    "These stars are very young. They are only about 1 million to 5 million years old, while our Sun is about 4.5 billion years old. Some of them are hotter than 10,000 kelvins (about 9,700 degrees Celsius), and some change their brightness over just a few days."
+  ],
+  "vocab": [
+    {
+      "w": "cluster",
+      "pos": "n.",
+      "zh": "（星星、物體的）群；團",
+      "lv": 2,
+      "ex": "A cluster of students gathered around the notice board to see the test results.",
+      "exZh": "一群學生圍在公布欄前看考試成績。"
+    },
+    {
+      "w": "mixes",
+      "pos": "v.",
+      "zh": "混合；結合",
+      "lv": 1,
+      "ex": "My mom mixes milk and honey to make a warm drink before bed.",
+      "exZh": "我媽媽睡前會把牛奶和蜂蜜混在一起做成熱飲。"
+    },
+    {
+      "w": "collected",
+      "pos": "v.",
+      "zh": "收集",
+      "lv": 1,
+      "ex": "Our class collected old books and gave them to the school library.",
+      "exZh": "我們班收集了舊書，捐給學校圖書館。"
+    },
+    {
+      "w": "ordinary",
+      "pos": "adj.",
+      "zh": "普通的；平常的",
+      "lv": 2,
+      "ex": "It was an ordinary Monday until our teacher announced a surprise trip.",
+      "exZh": "那本來是個普通的星期一，直到老師宣布要來一趟驚喜出遊。"
+    },
+    {
+      "w": "decorations",
+      "pos": "n.",
+      "zh": "裝飾品",
+      "lv": 2,
+      "ex": "We put paper stars and lights on the classroom wall as decorations.",
+      "exZh": "我們在教室牆上貼紙星星、掛燈當作裝飾。"
+    },
+    {
+      "w": "brightness",
+      "pos": "n.",
+      "zh": "亮度",
+      "lv": 2,
+      "ex": "I turned down the brightness of my phone so my eyes would not hurt.",
+      "exZh": "我把手機亮度調低，眼睛才不會痛。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which two kinds of light were used to make the picture?",
+      "options": [
+        "Radio waves and sound waves",
+        "X-ray light and visible light",
+        "Sunlight and moonlight",
+        "Laser light and heat"
+      ],
+      "answer": 1,
+      "why": "第一段：影像結合了錢卓 X 光天文台收集的 X 光，和地面望遠鏡拍到的一般可見光。"
+    },
+    {
+      "q": "How old are the stars in the Christmas Tree Cluster?",
+      "options": [
+        "About 1 million to 5 million years old",
+        "About 4.5 billion years old",
+        "Older than the Sun",
+        "Only a few days old"
+      ],
+      "answer": 0,
+      "why": "第二段：這些恆星大約只有 100 萬到 500 萬歲，比 45 億歲的太陽年輕得多。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "NASA Astronomy Picture of the Day",
+      "url": "https://science.nasa.gov/image-article/apod-2026-december-24-a-christmas-tree-star-cluster-in-x-rays/"
+    },
+    {
+      "name": "FOX Weather",
+      "url": "https://www.foxweather.com/earth-space/nasa-spots-cosmic-christmas-tree-glowing-light-years-away"
+    }
+  ]
+}
