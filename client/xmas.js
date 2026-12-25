@@ -45,7 +45,7 @@ function drawTree(cv, E, outfit, t) {
   });
   // 達成一個目標，樹下多一個禮物
   E.goals.forEach((gl, i) => { if (!gl.done) return; const x = 84 + i * 13, w = 10, col = ["#d6675a", "#4a8bd6", "#5fae4c"][i]; px(x, 69, w, 9, col); px(x + 4, 69, 2, 9, "#ffe9a8"); px(x, 72, w, 1, "#ffe9a8"); px(x + 2, 67, 2, 2, "#ffe9a8"); px(x + 6, 67, 2, 2, "#ffe9a8"); });
-  drawDressed(c, 12 * U, (78 - 14) * U + 2, U * 1.4, Math.floor(t / 900) % 5 === 0 ? 1 : 0, outfit);
+  drawDressed(c, 12 * U, (76 - 14) * U, U * 1.4, Math.floor(t / 900) % 5 === 0 ? 1 : 0, outfit);
   c.fillStyle = "rgba(255,255,255,.9)";
   for (let i = 0; i < 60; i++) { const v = 0.012 + (i % 4) * 0.005; c.fillRect(((i * 83 + Math.sin(t / 1100 + i) * 9) % cv.width + cv.width) % cv.width, (i * 71 + t * v) % cv.height, i % 3 ? 3 : 5, i % 3 ? 3 : 5); }
 }
