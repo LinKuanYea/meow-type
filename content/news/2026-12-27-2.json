@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-27",
+  "title": "冰海變成鯨魚餐廳！東格陵蘭海域夏天約有 1 萬 6 千頭鯨魚，追著毛鱗魚北上",
+  "topic": "鯨魚與氣候變遷",
+  "paras": [
+    "The cold waters off East Greenland have become a busy feeding ground for large whales. Scientists from Greenland, Denmark and Iceland estimate that about 16,000 whales visited in summer 2024, including 4,000 humpbacks, 6,000 fin whales and 6,000 minke whales. Before 2006, humpbacks were almost never seen there, but 2024 had over 150 sightings.",
+    "The reason is a small fish called capelin. Since the mid-2000s, capelin have moved from waters north of Iceland to the Greenland Sea, and the whales seem to have followed. The sea there has warmed by about 2 degrees Celsius since the 1990s, and summer sea ice has shrunk. Scientists worry that narwhals, which depend on ice, may lose their home."
+  ],
+  "vocab": [
+    {
+      "w": "feeding ground",
+      "pos": "ph.",
+      "zh": "覓食場；覓食區",
+      "lv": 2,
+      "ex": "The park near our school is a feeding ground for many small birds.",
+      "exZh": "我們學校附近的公園是很多小鳥覓食的地方。"
+    },
+    {
+      "w": "estimate",
+      "pos": "v.",
+      "zh": "估計",
+      "lv": 2,
+      "ex": "I estimate that the bus ride to school takes about twenty minutes.",
+      "exZh": "我估計搭公車到學校大約要二十分鐘。"
+    },
+    {
+      "w": "sightings",
+      "pos": "n.",
+      "zh": "目擊；看見（的次數）",
+      "lv": 3,
+      "ex": "There were several sightings of a wild monkey near the school gate this week.",
+      "exZh": "這週有好幾次有人在校門附近看到野生猴子。"
+    },
+    {
+      "w": "followed",
+      "pos": "v.",
+      "zh": "跟隨；跟著",
+      "lv": 1,
+      "ex": "The little dog followed me all the way home from the market.",
+      "exZh": "那隻小狗從市場一路跟著我回家。"
+    },
+    {
+      "w": "shrunk",
+      "pos": "v.",
+      "zh": "縮小（shrink 的過去分詞）",
+      "lv": 2,
+      "ex": "My favorite sweater has shrunk after my brother washed it in hot water.",
+      "exZh": "我弟弟用熱水洗了我最愛的毛衣之後，它就縮水了。"
+    },
+    {
+      "w": "depend on",
+      "pos": "ph.",
+      "zh": "依賴；仰賴",
+      "lv": 2,
+      "ex": "Many students depend on the school bus to get home every day.",
+      "exZh": "很多學生每天靠校車回家。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "About how many whales visited East Greenland in summer 2024?",
+      "options": [
+        "About 16,000",
+        "About 150",
+        "About 2,000",
+        "About 60,000"
+      ],
+      "answer": 0,
+      "why": "第一段：科學家估計 2024 年夏天約有 16,000 頭鯨魚造訪這片海域。"
+    },
+    {
+      "q": "Why did the whales come to the area?",
+      "options": [
+        "The water there became much colder",
+        "Ships stopped sailing there",
+        "They followed a small fish called capelin",
+        "Scientists gave them food"
+      ],
+      "answer": 2,
+      "why": "第二段：毛鱗魚（capelin）從冰島北方移到格陵蘭海覓食，鯨魚似乎跟著牠們過來。"
+    },
+    {
+      "q": "Which animal may lose its home?",
+      "options": [
+        "Humpback whales",
+        "Fin whales",
+        "Capelin",
+        "Narwhals"
+      ],
+      "answer": 3,
+      "why": "第二段：研究人員擔心依賴海冰的獨角鯨（narwhal）可能失去原本的家。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ScienceDaily",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261215225731.htm"
+    },
+    {
+      "name": "EurekAlert! (Frontiers)",
+      "url": "https://www.eurekalert.org/news-releases/1139492"
+    }
+  ]
+}

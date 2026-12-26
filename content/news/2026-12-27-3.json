@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-27",
+  "title": "節禮日板球賽遇大雨！澳洲對紐西蘭第三場測試賽，紐西蘭投手詹米森追平傳奇紀錄",
+  "topic": "板球",
+  "paras": [
+    "Boxing Day, December 26, is a famous sports day in Australia. Every year, a cricket match called a Test begins at the Melbourne Cricket Ground. This year, 83,620 fans watched Australia play New Zealand. A Test can last up to five days, and this is the third game of a four-match series. New Zealand lead after winning in Adelaide.",
+    "Rain stopped play several times, so only 29 overs, or sets of six balls, were played on day one. Australia scored 81 runs for three wickets. New Zealand bowler Kyle Jamieson took his 100th Test wicket by getting Travis Head out for 48. He needed only 25 Tests to reach 100, the same as New Zealand legend Richard Hadlee."
+  ],
+  "vocab": [
+    {
+      "w": "famous",
+      "pos": "adj.",
+      "zh": "有名的",
+      "lv": 1,
+      "ex": "Our town is famous for its night market and sweet pineapple cakes.",
+      "exZh": "我們鎮上以夜市和甜甜的鳳梨酥出名。"
+    },
+    {
+      "w": "last",
+      "pos": "v.",
+      "zh": "持續",
+      "lv": 2,
+      "ex": "The school sports day will last from eight in the morning to four.",
+      "exZh": "學校運動會會從早上八點持續到下午四點。"
+    },
+    {
+      "w": "series",
+      "pos": "n.",
+      "zh": "系列賽；一系列",
+      "lv": 2,
+      "ex": "Our basketball team won the first two games of the series against our rival school.",
+      "exZh": "我們籃球隊在對上對手學校的系列賽中贏了前兩場。"
+    },
+    {
+      "w": "several",
+      "pos": "adj.",
+      "zh": "幾個的；數個的",
+      "lv": 1,
+      "ex": "I called my friend several times, but she did not answer.",
+      "exZh": "我打了好幾次電話給朋友，但她都沒接。"
+    },
+    {
+      "w": "reach",
+      "pos": "v.",
+      "zh": "達到",
+      "lv": 2,
+      "ex": "Our class worked hard to reach our goal of reading fifty books.",
+      "exZh": "我們班很努力，終於達到讀五十本書的目標。"
+    },
+    {
+      "w": "legend",
+      "pos": "n.",
+      "zh": "傳奇人物",
+      "lv": 2,
+      "ex": "Our old coach is a legend because he won ten school championships.",
+      "exZh": "我們的老教練是個傳奇人物，因為他拿過十次校際冠軍。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Which team leads the series before this match?",
+      "options": [
+        "New Zealand",
+        "Australia",
+        "Neither team",
+        "England"
+      ],
+      "answer": 0,
+      "why": "第一段：紐西蘭在阿得雷德贏球，目前系列賽領先。"
+    },
+    {
+      "q": "Why were only 29 overs played on the first day?",
+      "options": [
+        "The fans left early",
+        "Rain stopped play several times",
+        "The players were too tired",
+        "The lights at the ground broke"
+      ],
+      "answer": 1,
+      "why": "第二段：大雨讓比賽中斷好幾次，第一天只打了 29 輪（over）。"
+    },
+    {
+      "q": "What did Kyle Jamieson do on the first day?",
+      "options": [
+        "He scored 100 runs",
+        "He played his 100th Test",
+        "He took his 100th Test wicket",
+        "He became the captain of New Zealand"
+      ],
+      "answer": 2,
+      "why": "第二段：詹米森拿下他測試賽生涯第 100 個三柱門（wicket），只用了 25 場，追平傳奇投手哈德利。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Flashscore (Reuters)",
+      "url": "https://www.flashscoreusa.com/news/cricket-test-series-rain-disrupts-opening-day-of-third-test-in-australia-as-new-zealand-take-three-wickets/pOpwMa8T/"
+    },
+    {
+      "name": "WION",
+      "url": "https://www.wionews.com/sports/aus-vs-nz-boxing-day-test-day-1-rain-early-stumps-kyle-jamieson-equals-hadlee-record-1798267499406"
+    }
+  ]
+}
