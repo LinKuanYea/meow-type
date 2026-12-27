@@ -1,0 +1,112 @@
+{
+  "date": "2026-12-28",
+  "title": "多吃纖維為什麼能降血壓？澳洲研究：腸道變酸，免疫細胞的「感應器」就會幫忙消炎",
+  "topic": "營養與健康",
+  "paras": [
+    "Doctors often tell people to eat more fiber to keep their blood pressure healthy, and a new study may explain why. A team led by Professor Francine Marques at Monash University in Australia did experiments with lab animals. When bacteria in the gut break down fiber, they make the large intestine more acidic. After just one week of a high-fiber diet, the change could be measured.",
+    "Some immune cells, called killer T cells, have a sensor named GPR65 that notices this acid. The sensor helps calm inflammation, the body's reaction that can push blood pressure up. Animals without the sensor developed high blood pressure and got less help from fiber. Scientists still need to test the idea in people."
+  ],
+  "vocab": [
+    {
+      "w": "fiber",
+      "pos": "n.",
+      "zh": "（膳食）纖維",
+      "lv": 2,
+      "ex": "Brown rice has more fiber than white rice.",
+      "exZh": "糙米的纖維比白米多。"
+    },
+    {
+      "w": "experiments",
+      "pos": "n.",
+      "zh": "實驗",
+      "lv": 2,
+      "ex": "We did two experiments with magnets in physics class today.",
+      "exZh": "我們今天在物理課做了兩個磁鐵實驗。"
+    },
+    {
+      "w": "bacteria",
+      "pos": "n.",
+      "zh": "細菌",
+      "lv": 2,
+      "ex": "Wash your hands before lunch to get rid of bacteria.",
+      "exZh": "午餐前要洗手，把細菌洗掉。"
+    },
+    {
+      "w": "measured",
+      "pos": "v.",
+      "zh": "測量",
+      "lv": 2,
+      "ex": "The school nurse measured my height and weight this morning.",
+      "exZh": "今天早上校護幫我量了身高和體重。"
+    },
+    {
+      "w": "immune",
+      "pos": "adj.",
+      "zh": "免疫的",
+      "lv": 2,
+      "ex": "Enough sleep keeps your immune system strong during exam week.",
+      "exZh": "考試週睡飽能讓你的免疫系統保持強壯。"
+    },
+    {
+      "w": "sensor",
+      "pos": "n.",
+      "zh": "感應器；感測器",
+      "lv": 2,
+      "ex": "The light in our hallway has a sensor, so it turns on when someone walks by.",
+      "exZh": "我們走廊的燈有感應器，有人走過就會亮。"
+    },
+    {
+      "w": "inflammation",
+      "pos": "n.",
+      "zh": "發炎",
+      "lv": 3,
+      "ex": "After the soccer game, ice helped reduce the inflammation in my knee.",
+      "exZh": "足球賽後，冰敷幫我減輕膝蓋的發炎。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How long did it take for the gut to become measurably more acidic?",
+      "options": [
+        "One day",
+        "One month",
+        "One week",
+        "One year"
+      ],
+      "answer": 2,
+      "why": "第一段：吃高纖飲食只要一週，大腸變酸的變化就能測量出來。"
+    },
+    {
+      "q": "What happened to animals without the GPR65 sensor?",
+      "options": [
+        "They stopped eating fiber",
+        "They developed high blood pressure",
+        "They grew much bigger",
+        "They had no gut bacteria"
+      ],
+      "answer": 1,
+      "why": "第二段：沒有 GPR65 感應器的動物出現高血壓，而且纖維對牠們的幫助少很多。"
+    },
+    {
+      "q": "What do scientists still need to do?",
+      "options": [
+        "Find more lab animals",
+        "Build a new hospital",
+        "Stop studying fiber",
+        "Test the idea in people"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：科學家還需要在人身上測試這個想法。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ScienceDaily (Monash University)",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261220024136.htm"
+    },
+    {
+      "name": "SciTechDaily",
+      "url": "https://scitechdaily.com/study-finds-that-dietary-fiber-is-key-to-lowering-blood-pressure/"
+    }
+  ]
+}

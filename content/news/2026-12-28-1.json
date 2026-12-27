@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-28",
+  "title": "四百萬年前就會「看季節吃東西」？肯亞化石牙齒顯示：早期人類近親的菜單會隨季節改變",
+  "topic": "人類演化",
+  "paras": [
+    "Did our early relatives change what they ate with the seasons? A new study says yes. Researchers led by Scott Blumenthal of the University of Oregon studied 25 fossil teeth from northern Kenya. The teeth came from hominins, the group of early human relatives, who lived between about 4.1 and 1.5 million years ago. Tooth enamel forms slowly over many months, so it keeps a chemical record of past meals. A laser took tiny samples along each tooth.",
+    "The results showed that some hominins ate many grasses in one season and very few in another. One species, Paranthropus boisei, ate mostly grasses all year. This narrow diet may have helped lead to its extinction."
+  ],
+  "vocab": [
+    {
+      "w": "relatives",
+      "pos": "n.",
+      "zh": "親戚；親屬（這裡指血緣相近的物種）",
+      "lv": 1,
+      "ex": "We visit our relatives in Tainan every Lunar New Year.",
+      "exZh": "我們每年農曆新年都去台南拜訪親戚。"
+    },
+    {
+      "w": "fossil",
+      "pos": "n.",
+      "zh": "化石",
+      "lv": 2,
+      "ex": "Our class saw a dinosaur fossil at the science museum.",
+      "exZh": "我們班在科學博物館看到一具恐龍化石。"
+    },
+    {
+      "w": "record",
+      "pos": "n.",
+      "zh": "紀錄",
+      "lv": 2,
+      "ex": "I keep a record of how many pages I read every night.",
+      "exZh": "我把每天晚上讀了幾頁記錄下來。"
+    },
+    {
+      "w": "samples",
+      "pos": "n.",
+      "zh": "樣本",
+      "lv": 2,
+      "ex": "In biology class, we looked at water samples under a microscope.",
+      "exZh": "生物課時，我們用顯微鏡觀察水的樣本。"
+    },
+    {
+      "w": "diet",
+      "pos": "n.",
+      "zh": "飲食；日常食物",
+      "lv": 2,
+      "ex": "My coach says a healthy diet helps me run faster.",
+      "exZh": "我的教練說健康的飲食能幫我跑得更快。"
+    },
+    {
+      "w": "extinction",
+      "pos": "n.",
+      "zh": "滅絕",
+      "lv": 3,
+      "ex": "Many groups work hard to save sea turtles from extinction.",
+      "exZh": "許多團體努力拯救海龜，避免牠們滅絕。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where did the fossil teeth in the study come from?",
+      "options": [
+        "Southern Brazil",
+        "Northern Kenya",
+        "Western Australia",
+        "Eastern China"
+      ],
+      "answer": 1,
+      "why": "第一段：研究的 25 顆化石牙齒來自肯亞北部（northern Kenya）。"
+    },
+    {
+      "q": "Why can tooth enamel show what hominins ate over time?",
+      "options": [
+        "It changes color after every meal",
+        "It is softer than other bones",
+        "It forms slowly over many months",
+        "It grows back every year"
+      ],
+      "answer": 2,
+      "why": "第一段：牙釉質是在好幾個月裡慢慢形成的，所以保存了過去飲食的化學紀錄。"
+    },
+    {
+      "q": "What was special about Paranthropus boisei?",
+      "options": [
+        "It ate mostly grasses all year",
+        "It ate only fruit in winter",
+        "It changed its food every week",
+        "It ate no plants at all"
+      ],
+      "answer": 0,
+      "why": "第二段：鮑氏傍人（Paranthropus boisei）一整年大多吃草類，飲食範圍很窄。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Sci.News",
+      "url": "https://www.sci.news/othersciences/anthropology/ancient-hominin-diets-15291.html"
+    },
+    {
+      "name": "EurekAlert! (University of Oregon)",
+      "url": "https://www.eurekalert.org/news-releases/1155486"
+    }
+  ]
+}
