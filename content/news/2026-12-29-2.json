@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-29",
+  "title": "新年新希望其實沒那麼容易失敗？瑞典研究追蹤一整年：到 12 月還有大約六成的人在堅持",
+  "topic": "心理學",
+  "paras": [
+    "Do New Year's resolutions always fail? A Swedish study says no. Researchers led by Per Carlbring of Stockholm University followed hundreds of people for a full year with monthly check-ins. The most popular goals were exercise and healthier eating. At the end of January, 81 percent were still keeping their resolutions. That number dropped to 67 percent in April, but about 59 percent were still on track in December.",
+    "The team also gave three groups different advice, such as finding a support person or setting clear goals. These groups did not do clearly better than a group with no advice. People who wanted to start a new habit did better than people trying to quit one."
+  ],
+  "vocab": [
+    {
+      "w": "resolutions",
+      "pos": "n.",
+      "zh": "決心；（新年）新希望",
+      "lv": 2,
+      "ex": "One of my resolutions this year is to read one book every month.",
+      "exZh": "我今年的新希望之一是每個月讀一本書。"
+    },
+    {
+      "w": "exercise",
+      "pos": "n.",
+      "zh": "運動",
+      "lv": 1,
+      "ex": "My dad says thirty minutes of exercise a day keeps him happy.",
+      "exZh": "我爸爸說每天運動三十分鐘讓他心情很好。"
+    },
+    {
+      "w": "on track",
+      "pos": "ph.",
+      "zh": "按計畫進行；在正軌上",
+      "lv": 2,
+      "ex": "If I study a little every day, I will stay on track for the exam.",
+      "exZh": "如果我每天讀一點書，就能照計畫準備好考試。"
+    },
+    {
+      "w": "advice",
+      "pos": "n.",
+      "zh": "建議；忠告",
+      "lv": 1,
+      "ex": "My teacher gave me good advice about writing my English essay.",
+      "exZh": "老師給了我寫英文作文的好建議。"
+    },
+    {
+      "w": "habit",
+      "pos": "n.",
+      "zh": "習慣",
+      "lv": 1,
+      "ex": "Going to bed early is a healthy habit for students.",
+      "exZh": "早點睡覺對學生來說是健康的習慣。"
+    },
+    {
+      "w": "quit",
+      "pos": "v.",
+      "zh": "戒掉；停止",
+      "lv": 2,
+      "ex": "My brother wants to quit playing phone games before bed.",
+      "exZh": "我哥哥想戒掉睡前玩手機遊戲的習慣。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "About how many people were still keeping their resolutions in December?",
+      "options": [
+        "About 81 percent",
+        "About 67 percent",
+        "About 59 percent",
+        "About 30 percent"
+      ],
+      "answer": 2,
+      "why": "第一段：1 月底有 81%，4 月剩 67%，到 12 月大約還有 59% 的人在堅持。"
+    },
+    {
+      "q": "Which kind of goal worked better in the study?",
+      "options": [
+        "Starting a new habit",
+        "Quitting an old habit",
+        "Goals with no clear plan",
+        "Goals that began in April"
+      ],
+      "answer": 0,
+      "why": "第二段：想開始一個新習慣的人，比想戒掉舊習慣的人做得更好。"
+    },
+    {
+      "q": "What happened to the groups that got advice?",
+      "options": [
+        "They all gave up in January",
+        "They did not do clearly better than the no-advice group",
+        "They did twice as well as everyone else",
+        "They stopped answering the questions"
+      ],
+      "answer": 1,
+      "why": "第二段：拿到建議的三組，並沒有明顯比沒拿到建議的那組好。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Neuroscience News",
+      "url": "https://neurosciencenews.com/new-years-resolutions-persistence-psychology-32517/"
+    },
+    {
+      "name": "Mirage News (Stockholm University)",
+      "url": "https://www.miragenews.com/dont-give-up-new-years-resolutions-work-better-1800612/"
+    },
+    {
+      "name": "PLOS ONE",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0356164"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-29",
+  "title": "登月火箭上路了！NASA 把「阿提米絲 3 號」火箭的核心級和助推器移到發射台，準備加注燃料測試",
+  "topic": "火箭與太空探索",
+  "paras": [
+    "On December 28, NASA began moving its Artemis III rocket, the Space Launch System (SLS), to a launch pad in Florida. Only part of it rolled out: the core stage and two side boosters, a set NASA calls the short stack. A huge vehicle carried the 3.4-million-pound load about 4 miles, a slow trip of up to 12 hours.",
+    "Next, teams will fill the core stage with super cold liquid fuel and oxygen in a test on January 6. They will check new parts, because similar parts leaked hydrogen on earlier flights. Artemis III will carry four astronauts on a 14-day trip around Earth. They will practice docking, or joining, with test versions of moon landers."
+  ],
+  "vocab": [
+    {
+      "w": "launch pad",
+      "pos": "ph.",
+      "zh": "發射台",
+      "lv": 2,
+      "ex": "Our science club built a small launch pad for our water rockets.",
+      "exZh": "我們的科學社做了一個小小的發射台來發射水火箭。"
+    },
+    {
+      "w": "boosters",
+      "pos": "n.",
+      "zh": "助推器（幫火箭加力的推進器）",
+      "lv": 3,
+      "ex": "In the video, the two boosters fell away after two minutes.",
+      "exZh": "影片裡，兩具助推器在兩分鐘後脫離了。"
+    },
+    {
+      "w": "load",
+      "pos": "n.",
+      "zh": "負載；裝載的東西",
+      "lv": 2,
+      "ex": "The truck carried a heavy load of books to our school library.",
+      "exZh": "卡車載了一大批很重的書到我們學校的圖書館。"
+    },
+    {
+      "w": "leaked",
+      "pos": "v.",
+      "zh": "漏出；外洩（leak 的過去式）",
+      "lv": 2,
+      "ex": "Water leaked from my bottle and made my backpack wet.",
+      "exZh": "水從我的水壺漏出來，把書包弄濕了。"
+    },
+    {
+      "w": "astronauts",
+      "pos": "n.",
+      "zh": "太空人",
+      "lv": 2,
+      "ex": "Many students want to meet real astronauts at the space center.",
+      "exZh": "很多學生想在太空中心見到真正的太空人。"
+    },
+    {
+      "w": "docking",
+      "pos": "n.",
+      "zh": "（太空船）對接",
+      "lv": 3,
+      "ex": "We watched a live video of a spaceship docking with the space station.",
+      "exZh": "我們看了太空船和太空站對接的直播影片。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What did NASA move to the launch pad on December 28?",
+      "options": [
+        "Part of the SLS rocket, called the short stack",
+        "Only the Orion spacecraft",
+        "A finished moon lander",
+        "The whole rocket with astronauts inside"
+      ],
+      "answer": 0,
+      "why": "第一段：只有核心級和兩具側邊助推器被移出，NASA 稱為 short stack（短堆疊）。"
+    },
+    {
+      "q": "Why will teams do the test on January 6?",
+      "options": [
+        "To choose the four astronauts",
+        "To measure the speed of the crawler",
+        "To check new parts after earlier hydrogen leaks",
+        "To land a test lander on the Moon"
+      ],
+      "answer": 2,
+      "why": "第二段：之前的飛行有類似零件漏氫，所以要用加注測試檢查新零件。"
+    },
+    {
+      "q": "Where will the Artemis III astronauts travel?",
+      "options": [
+        "To the surface of the Moon",
+        "Around Earth for about 14 days",
+        "To Mars and back",
+        "Nowhere, because it is only a test"
+      ],
+      "answer": 1,
+      "why": "第二段：阿提米絲 3 號會載四名太空人繞地球飛行大約 14 天，練習和登月艙測試版對接。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "NASA",
+      "url": "https://nasa.gov/blogs/missions/2026/12/28/artemis-iii-sls-short-stack-rolls-to-pad-for-tanking-test"
+    },
+    {
+      "name": "Periskopi",
+      "url": "https://periskopi.com/en/2026/12/artemis-iii-short-stack-rollout-targeted-dec-28-tanking-coverage-set-jan"
+    }
+  ]
+}
