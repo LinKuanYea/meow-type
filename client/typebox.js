@@ -87,6 +87,9 @@ export function TypeBox({ box, txt, ta, comp }, h) {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Tab") { e.preventDefault(); if (h.isCode()) E([0, "t"]); else h.tab?.(); }
     else if (e.key === "Escape") { e.preventDefault(); h.escape(); }
+    // 倒退鍵在 keydown 就處理：輸入欄一直是空的，Safari 在空欄位按倒退鍵不會送 beforeinput，原本刪不掉打錯的字
+    // Option（Mac）／Ctrl（Windows）＋倒退＝刪一個字詞、⌘＋倒退＝刪到行首，跟原本 beforeinput 的 delete…Backward 一樣算 "w"
+    else if (e.key === "Backspace") { e.preventDefault(); E([0, e.altKey || e.ctrlKey || e.metaKey ? "w" : "b"]); }
   });
   ta.addEventListener("beforeinput", (e) => {
     const t = e.inputType || "";
