@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-30",
+  "title": "聽聲音就知道是哪種蚊子？匈牙利團隊公開免費「蚊子聲音圖書館」：53 種蚊子、33 萬段錄音",
+  "topic": "生物聲學與防疫",
+  "paras": [
+    "Every mosquito makes a buzzing sound when it beats its wings, and different kinds of mosquitoes can sound different. Scientists in Hungary have now shared a free online library of these sounds. It has 330,369 short recordings, each one second long, from 53 species. The team caught mosquitoes at 17 places in Hungary in 2024 and also added recordings from earlier studies.",
+    "Why collect buzzing? Some mosquitoes spread diseases, so health workers need to know which kinds are nearby. Computers can learn to tell species apart by their sounds. In the future, smart traps or phone apps might use this to give early warnings. The researchers say such tools must still be tested carefully in real places."
+  ],
+  "vocab": [
+    {
+      "w": "species",
+      "pos": "n.",
+      "zh": "（生物的）物種",
+      "lv": 2,
+      "ex": "Our school garden is home to more than ten species of butterflies.",
+      "exZh": "我們學校的花園裡有十多種蝴蝶。"
+    },
+    {
+      "w": "library",
+      "pos": "n.",
+      "zh": "資料庫；收藏庫（這裡指聲音的收藏）",
+      "lv": 1,
+      "ex": "The music app has a huge library of songs from around the world.",
+      "exZh": "這個音樂 App 有一個收錄世界各地歌曲的超大曲庫。"
+    },
+    {
+      "w": "recordings",
+      "pos": "n.",
+      "zh": "錄音（recording 的複數）",
+      "lv": 2,
+      "ex": "Our band listened to the recordings of last week's practice.",
+      "exZh": "我們樂團聽了上週練習的錄音。"
+    },
+    {
+      "w": "spread",
+      "pos": "v.",
+      "zh": "散播；傳播",
+      "lv": 2,
+      "ex": "Wash your hands often so you do not spread colds to your classmates.",
+      "exZh": "常洗手，才不會把感冒傳給同學。"
+    },
+    {
+      "w": "traps",
+      "pos": "n.",
+      "zh": "陷阱；捕捉器（trap 的複數）",
+      "lv": 2,
+      "ex": "My grandma puts sticky traps in the kitchen to catch flies.",
+      "exZh": "奶奶在廚房放了黏蠅紙來抓蒼蠅。"
+    },
+    {
+      "w": "warnings",
+      "pos": "n.",
+      "zh": "警告；警報（warning 的複數）",
+      "lv": 2,
+      "ex": "The weather app sent warnings about heavy rain before school.",
+      "exZh": "上學前，天氣 App 發出了豪雨警報。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What is in the new online library?",
+      "options": [
+        "Photos of mosquito eggs",
+        "Maps of places with many mosquitoes",
+        "Short sound recordings of 53 mosquito species",
+        "Videos of scientists catching mosquitoes"
+      ],
+      "answer": 2,
+      "why": "第一段：資料庫有 330,369 段一秒長的錄音，來自 53 種蚊子。"
+    },
+    {
+      "q": "Why do health workers want to know which mosquitoes are nearby?",
+      "options": [
+        "Because some mosquitoes spread diseases",
+        "Because mosquitoes make good music",
+        "Because mosquitoes are becoming very rare",
+        "Because they want to keep them as pets"
+      ],
+      "answer": 0,
+      "why": "第二段：有些蚊子會傳播疾病，所以衛生人員需要知道附近有哪些種類。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EurekAlert! (HUN-REN Centre for Ecological Research)",
+      "url": "https://www.eurekalert.org/news-releases/1157263"
+    },
+    {
+      "name": "Scientific Data",
+      "url": "https://www.nature.com/articles/s41597-026-09047-5"
+    },
+    {
+      "name": "HUN-REN Centre for Ecological Research",
+      "url": "https://ecolres.hun-ren.hu/?p=20505"
+    }
+  ]
+}

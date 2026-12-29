@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-30",
+  "title": "太空裡的修理工！NASA 與加拿大太空人一週內第三次太空漫步，換好太空站的冷卻幫浦",
+  "topic": "太空站維修",
+  "paras": [
+    "On December 29, two astronauts finished an important repair outside the International Space Station (ISS). NASA astronaut Anil Menon and Canadian astronaut Joshua Kutryk worked in space for 6 hours and 27 minutes. It was their third spacewalk in less than a week.",
+    "The station uses two outside cooling loops to carry extra heat away from its machines. On December 21, one loop suddenly stopped, so the crew turned off some systems and experiments that were not needed. During the spacewalks, the astronauts removed the broken pump and put in a spare one. Then they connected four fluid lines. When teams on the ground turned on the new pump, the loop worked normally again."
+  ],
+  "vocab": [
+    {
+      "w": "repair",
+      "pos": "n.",
+      "zh": "修理；維修",
+      "lv": 2,
+      "ex": "The repair on my bike took only ten minutes at the shop.",
+      "exZh": "我的腳踏車在店裡修理只花了十分鐘。"
+    },
+    {
+      "w": "spacewalk",
+      "pos": "n.",
+      "zh": "太空漫步（太空人到太空船外工作）",
+      "lv": 3,
+      "ex": "Our teacher showed us a video of a spacewalk in science class.",
+      "exZh": "老師在自然課給我們看了一段太空漫步的影片。"
+    },
+    {
+      "w": "cooling",
+      "pos": "adj.",
+      "zh": "冷卻的；降溫的",
+      "lv": 2,
+      "ex": "My laptop has a small cooling fan that gets loud in summer.",
+      "exZh": "我的筆電有一個小小的散熱風扇，夏天會變得很吵。"
+    },
+    {
+      "w": "experiments",
+      "pos": "n.",
+      "zh": "實驗（experiment 的複數）",
+      "lv": 2,
+      "ex": "We did two simple experiments with water and salt in the lab.",
+      "exZh": "我們在實驗室用水和鹽做了兩個簡單的實驗。"
+    },
+    {
+      "w": "spare",
+      "pos": "adj.",
+      "zh": "備用的",
+      "lv": 2,
+      "ex": "I always keep a spare pen in my pencil case before exams.",
+      "exZh": "考試前我都會在鉛筆盒裡放一支備用的筆。"
+    },
+    {
+      "w": "connected",
+      "pos": "v.",
+      "zh": "連接（connect 的過去式）",
+      "lv": 1,
+      "ex": "My brother connected the speaker to his phone for the party.",
+      "exZh": "哥哥為了派對把喇叭連上他的手機。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "How long did the spacewalk on December 29 last?",
+      "options": [
+        "About 3 hours",
+        "6 hours and 27 minutes",
+        "More than 12 hours",
+        "Less than one hour"
+      ],
+      "answer": 1,
+      "why": "第一段：梅農和庫特里克在太空中工作了 6 小時 27 分鐘。"
+    },
+    {
+      "q": "Why did the crew turn off some systems and experiments?",
+      "options": [
+        "Because the astronauts were on vacation",
+        "Because the station was too cold",
+        "Because one cooling loop stopped working",
+        "Because a new crew was arriving"
+      ],
+      "answer": 2,
+      "why": "第二段：12 月 21 日一條冷卻迴路突然停止，所以先關掉不需要的系統和實驗。"
+    },
+    {
+      "q": "What happened when ground teams turned on the new pump?",
+      "options": [
+        "The pump broke again right away",
+        "The astronauts had to go outside again",
+        "The station lost all of its power",
+        "The cooling loop worked normally again"
+      ],
+      "answer": 3,
+      "why": "第二段最後一句：地面團隊啟動新幫浦後，冷卻迴路恢復正常運作。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "NASA",
+      "url": "https://www.nasa.gov/blogs/spacestation/2026/12/29/astronauts-complete-spacewalk-restore-station-cooling-functionality/"
+    },
+    {
+      "name": "Global News",
+      "url": "https://globalnews.ca/news/12209139/astronauts-complete-spacewalk-iss-anil-menon-joshua-kutryk/"
+    }
+  ]
+}
