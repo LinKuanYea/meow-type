@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-31",
+  "title": "女生首次闖進十六強！22 歲英國選手葛麗芙斯在世界飛鏢錦標賽寫下歷史",
+  "topic": "飛鏢",
+  "paras": [
+    "Beau Greaves, a 22-year-old darts player from England, made history at the PDC World Darts Championship in London. On December 27, she beat Jack Drayton 4-2. With this win, she became the first woman ever to reach the last 16 of the tournament. Before her, the best result by a woman was the third round, reached by Fallon Sherrock in 2019.",
+    "Two days later, Greaves played Rob Cross, who won the world title in 2018. She fought hard, but Cross won the match 4-2. After the game, Cross praised her fighting spirit. He said she would do great things in the future. Many fans hope her success will bring more girls into the sport."
+  ],
+  "vocab": [
+    {
+      "w": "made history",
+      "pos": "ph.",
+      "zh": "創造歷史（make history 的過去式）",
+      "lv": 2,
+      "ex": "Our school team made history by winning the city basketball cup for the first time.",
+      "exZh": "我們校隊第一次拿下市長盃籃球賽冠軍，創造了歷史。"
+    },
+    {
+      "w": "tournament",
+      "pos": "n.",
+      "zh": "錦標賽；聯賽",
+      "lv": 2,
+      "ex": "Our class will join the school badminton tournament next month.",
+      "exZh": "我們班下個月要參加校內羽球錦標賽。"
+    },
+    {
+      "w": "title",
+      "pos": "n.",
+      "zh": "冠軍頭銜",
+      "lv": 2,
+      "ex": "After many hard games, our volleyball team finally won the title.",
+      "exZh": "打了好幾場辛苦的比賽後，我們排球隊終於拿到冠軍。"
+    },
+    {
+      "w": "praised",
+      "pos": "v.",
+      "zh": "稱讚（praise 的過去式）",
+      "lv": 2,
+      "ex": "The coach praised me for running faster than last week.",
+      "exZh": "教練稱讚我跑得比上週快。"
+    },
+    {
+      "w": "spirit",
+      "pos": "n.",
+      "zh": "精神；鬥志",
+      "lv": 2,
+      "ex": "Even when we were losing, our team showed great spirit until the end.",
+      "exZh": "就算比分落後，我們隊還是一路展現出很棒的鬥志直到最後。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What did Greaves become the first woman to do?",
+      "options": [
+        "Win the world title",
+        "Hit a perfect game",
+        "Reach the last 16 of the tournament",
+        "Beat Rob Cross"
+      ],
+      "answer": 2,
+      "why": "第一段：她成為第一位打進這項錦標賽十六強的女性選手。"
+    },
+    {
+      "q": "What happened in the match between Greaves and Rob Cross?",
+      "options": [
+        "Cross won the match 4-2",
+        "Greaves won the match 4-2",
+        "The match was stopped",
+        "Greaves did not play"
+      ],
+      "answer": 0,
+      "why": "第二段：葛麗芙斯奮戰到底，但克羅斯以 4 比 2 獲勝。"
+    },
+    {
+      "q": "What did Rob Cross say about Greaves after the game?",
+      "options": [
+        "She should stop playing darts",
+        "She was lucky in the third round",
+        "She needs a new coach",
+        "She would do great things in the future"
+      ],
+      "answer": 3,
+      "why": "第二段：克羅斯稱讚她的鬥志，說她未來會有很好的表現。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "ESPN",
+      "url": "https://www.espn.com/darts/story/_/id/50913277/beau-greaves-world-darts-championship-rob-cross"
+    },
+    {
+      "name": "Sporting Life",
+      "url": "https://www.sportinglife.com/darts/news/darts-results-beau-greaves-hits-a-ridiculous-double-10-on-her-way-to-becoming-first-woman-to-reach-the-fourth-round-of-the-pdc-world-championship/236277"
+    },
+    {
+      "name": "Yahoo News UK",
+      "url": "https://uk.news.yahoo.com/beau-greaves-historic-world-darts-225730211.html"
+    }
+  ]
+}
