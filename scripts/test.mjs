@@ -1417,6 +1417,16 @@ try {
   const zl = LEVELS.get("zh-1-1"), zb = LEVELS.get("zh-1-5");
   ok(zl && zl.person.name === "孟子" && zl.segs.length >= 2 && zl.segs.every((g) => g.join("").length <= 220) && zl.lang === "zh" && !zl.login, "中文島 1-1 孟子：分段（約 150 字一段）、不用登入（" + zl.segs.map((g) => g.join("").length).join("、") + " 字）");
   ok(zb.big && ITEM.get(zb.drop)?.from === "zh-1-5" && zb.person.sources.length && zb.person.questions.length === 3, "中文島 Boss 孔子：掉落夫子頭巾、有查證來源和選擇題");
+  {
+    const zh = ISLANDS.find((x) => x.id === "zh"), names = zh.chapters.map((c) => c.levels.map((l) => l.person.name).join("、"));
+    ok(zh.chapters.length === 7 && names.flatMap((n) => n.split("、")).length === 26, "中文島 7 章 26 人：" + names.join("｜"));
+    for (const c of zh.chapters) for (const l of c.levels) {
+      ok(l.name.replace("Boss：", "") === l.person.name && l.parts[0].person === l.id, `${l.id} ${l.name}：關卡和文章是同一個人`);
+      ok(l.segs.length >= 2 && l.segs.every((g) => g.join("").length <= 220), `${l.id} 分段（${l.segs.map((g) => g.join("").length).join("、")} 字）`);
+      ok(l.person.vocab.length === 4 && l.person.questions.length === 3 && l.person.questions.every((q) => new Set(q.options).size === 4) && l.person.typos.length === 2 && l.person.sources.length >= 1, `${l.id} 詞彙 4、選擇題 3、易錯字 2、有來源`);
+    }
+    ok(zh.chapters.every((c) => { const b = c.levels.at(-1); return b.big && c.levels.filter((l) => l.big).length === 1 && ITEM.get(b.drop)?.from === b.id; }), "中文島每章最後一關是 Boss，各掉一件裝扮");
+  }
   const zr = await playSegs(zl, XAV, 61, [250, 600]); // 中文：每分鐘 260 字以上算可疑
   ok(zr.ok && zr.stars === 3 && zr.fish > 0, "中文島 1-1 打完（分段存檔、伺服器驗算、小魚乾）" + JSON.stringify({ stars: zr.stars, error: zr.error, flagged: zr.flagged }));
   // 英文島：單字單元（看字打、看中文拼、例句填空）、自選範圍、錯字本
