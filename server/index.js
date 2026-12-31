@@ -14,7 +14,7 @@ import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/mo
 import { tierOf } from "../shared/rank.js";
 import { dailyState, dailyCheck, recordDailyPlay, userStreak as userStreakOf } from "./daily.js";
 import { handleAdmin } from "./admin.js";
-import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview, questWhere } from "./quest.js";
+import { initAdventure, advState, advClear, advBuy, advWear, newsOverview, newsSearch, getNews, newsIndex, newsBoard, initVlinks, createVlink, getVlink, RULE, myQuest, initVocab, vocabReview, questWhere } from "./quest.js";
 import { initDen, denState, denBuy, denSave } from "./den.js";
 import { initCustom, getSet, setBoard } from "./custom.js";
 import { loginEnabled, currentUser, handleAuth, logout, changeNick, nickNextChange, oauthConfig } from "./auth.js";
@@ -106,6 +106,7 @@ export const server = http.createServer(async (req, res) => {
     if (url.pathname === "/api/online/doing") return json(res, 200, doingGroups(url.searchParams.get("me") || ""));
     if (url.pathname === "/api/online/run") { const r = runLive(url.searchParams.get("t")); return r ? json(res, 200, r) : json(res, 404, { error: "這一局已經結束很久了" }); }
     if (url.pathname === "/api/news") return json(res, 200, newsOverview(currentUser(req)));
+    if (url.pathname === "/api/news/search") return json(res, 200, newsSearch(url.searchParams.get("q"), url.searchParams.get("full") === "1"));
     if (url.pathname === "/api/practice-news") return json(res, 200, practiceNews());
     if (url.pathname === "/api/daily") return json(res, 200, dailyState(currentUser(req), cleanId(url.searchParams.get("me")), Date.now(), cleanInput(url.searchParams.get("i"))));
     if (url.pathname === "/api/me/tiers") { const u = currentUser(req); return u ? json(res, 200, userTiers(u.id)) : json(res, 401, { error: "要先登入" }); }

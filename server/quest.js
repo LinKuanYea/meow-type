@@ -6,7 +6,7 @@ import { dbh, getSetting, setSetting } from "./stats.js";
 import { getSet } from "./custom.js";
 import { customVocabLevel, reviewLevel, REVIEW_DAYS, VOCAB_BY_ID } from "../shared/vocabq.js";
 import { CUSTOM_ID, customLevel } from "../shared/custom.js";
-import { NEWS_ID, NEWS_KEY, keyDate, newsLevel, newsFishFor, streakOf, twDate } from "../shared/news.js";
+import { NEWS_ID, NEWS_KEY, keyDate, newsLevel, newsFishFor, streakOf, twDate, searchNews } from "../shared/news.js";
 import { replay } from "../shared/judge.js";
 import { MODES, MODE_NAME, limitOf, MAX_SPECS } from "../shared/modes.js";
 // 打錯時的規則只剩「要倒退修」（林老師 11-27 決定）；judge.js 仍認得三種，給舊資料用
@@ -92,6 +92,8 @@ export function newsOverview(user) {
   const stars = user ? starMap(user.id) : {};
   return { today, streak: user ? streakOf(onTimeDates(user.id), today) : 0, list: list.map((n) => ({ ...n, stars: stars["news-" + n.key] || 0 })) };
 }
+/** 搜尋新聞（只找學生看得到的：不含未來的日期、下架的） */
+export const newsSearch = (q, full) => ({ hits: searchNews(newsIndex(), q, full, getNews) });
 /** 某一天新聞的排行榜（登入的人，每人最好的一次） */
 export function newsBoard(key, user) {
   if (!getNews(key)) return null;

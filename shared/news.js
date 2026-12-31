@@ -50,3 +50,30 @@ export function addMonth(ym, n) {
   const [y, m] = ym.split("-").map(Number), k = y * 12 + m - 1 + n;
   return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
 }
+
+/* ---------- 搜尋 ---------- */
+export const NEWS_Q_MAX = 60;
+/** 搜尋字串 → 每個詞一個比對式（空白隔開，每個詞都要有）。英文從字首比對（space 找得到 spacewalk，rain 不會找到 train），中文找片段；不分大小寫、全形半形 */
+export const newsTerms = (q) => String(q || "").normalize("NFKC").slice(0, NEWS_Q_MAX).split(/\s+/).filter(Boolean).slice(0, 6)
+  .map((w) => new RegExp((/^[A-Za-z0-9]/.test(w) ? "\\b" : "") + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"));
+/**
+ * 搜尋新聞：full＝false 只找標題和主題；true 再加英文內文和單字表（英文、中文意思）。
+ * 回傳 [{ key, snip }]，順序跟 list 一樣（新的在前）；snip＝標題沒有的詞在內文出現的那一段文字（沒有就是空字串）
+ */
+export function searchNews(list, q, full, getN) {
+  const terms = newsTerms(q); if (!terms.length) return [];
+  const out = [];
+  for (const it of list) {
+    const head = `${it.title}\n${it.topic}`.normalize("NFKC"), left = terms.filter((t) => !t.test(head));
+    if (!left.length) { out.push({ key: it.key, snip: "" }); continue; }
+    const n = full && getN(it.key); if (!n) continue;
+    const body = [...n.paras, ...n.vocab.map((v) => `${v.w}：${v.zh}`)].map((x) => x.normalize("NFKC"));
+    if (!left.every((t) => body.some((x) => t.test(x)))) continue;
+    const x = body.find((y) => left[0].test(y)), at = x.search(left[0]);
+    let a = Math.max(0, at - 50), b = Math.min(x.length, at + 90);
+    if (a > 0) { const k = x.indexOf(" ", a); a = k >= 0 && k < at ? k + 1 : a; } // 不要從單字中間切
+    if (b < x.length) { const k = x.lastIndexOf(" ", b); b = k > at ? k : b; }
+    out.push({ key: it.key, snip: (a > 0 ? "…" : "") + x.slice(a, b) + (b < x.length ? "…" : "") });
+  }
+  return out;
+}

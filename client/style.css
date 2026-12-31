@@ -638,3 +638,13 @@ body.vkon .snowbtn{display:none}
 .calday{margin-top:14px}.calday h4{margin:0 0 8px}
 @media (max-width:720px){.cal{width:calc(100% + 6px);border-spacing:3px;margin:0 -3px}.calwide{display:none}.cal td{height:56px;padding:0}.cnews{display:none}
 .cday{flex-direction:column;justify-content:center;gap:0;height:54px;padding:0}.calhead{justify-content:space-between}.calhead h4{min-width:0}}
+/* 新聞搜尋 */
+.nfind{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nfind input{font:inherit;font-size:16px;min-height:44px;flex:1 1 14em;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.nfind .seg button{min-height:40px;padding:0 16px}
+.nhits{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.nhit{display:grid;gap:3px;width:100%;height:auto;padding:10px 14px;text-align:left;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-weight:400;line-height:1.5}
+.nhit:hover{border-color:var(--gin)}
+.nhit.ok{background:color-mix(in srgb,var(--grass) 12%,var(--card))}
+.nhit small{font-size:13px;color:var(--todo)}.nhit>span{font-size:14px}
+.nhit mark{background:color-mix(in srgb,var(--gin) 35%,transparent);color:inherit;border-radius:3px}

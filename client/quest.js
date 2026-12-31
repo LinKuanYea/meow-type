@@ -7,7 +7,7 @@ import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
 import { EVENT, EVENT_LEVELS } from "/shared/event.js";
 import { renderXmas } from "/xmas.js";
-import { newsLevel, NEWS_FISH, NEWS_TARGET, monthWeeks, addMonth } from "/shared/news.js";
+import { newsLevel, NEWS_FISH, NEWS_TARGET, monthWeeks, addMonth, newsTerms, NEWS_Q_MAX } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
 import { VOCAB_BY_ID, dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
 import { Typist, summarize } from "/shared/judge.js";
@@ -138,9 +138,53 @@ async function renderNews() {
     <span class="lvn">${big && todays.length > 1 ? `第 ${i + 1} 篇` : fmtDate(n.date)}・${esc(n.topic)}</span><span class="lvt">${esc(n.title)}</span><span class="lvs" aria-label="${n.stars} 顆星">${starsTxt(n.stars)}</span>${card.eta(n)}${big ? `<span class="go">${n.stars ? "再打一次" : doneToday ? "再打一篇" : "開始今日任務"} →</span>` : ""}</button>`;
   $("#chapters").innerHTML = `<div class="chap"><h3>今日任務${doneToday ? '<span class="ok">✓ 今天完成了</span>' : ""}${ST.login && r.streak ? `<span class="streak">🔥 連續 ${r.streak} 天</span>` : ""}</h3>
     ${todays.length ? `<div class="today"><div class="tcards">${todays.map((n, i) => card(n, true, i)).join("")}</div><div class="board" id="nBoard"><p class="empty">排行榜載入中…</p></div></div>` : `<p class="empty">今天的新聞還沒出來（每天清晨更新），先玩以前的吧！</p>`}</div>
-    <div class="chap" id="nCal"></div>`;
-  drawCal(r, card);
+    <div class="chap" id="nFind"></div><div class="chap" id="nCal"></div>`;
+  drawCal(r, card); bindFind(r, card);
   if (todays.length) showBoard(todays, todays[0].key);
+}
+const FIND = { q: "", full: false }; // 搜尋的字和範圍（打完回來還在）
+const HITS_MAX = 50;
+/** 把符合的字標出來（先切開再各自跳脫，內容不會變成標籤） */
+function markTerms(text, terms) {
+  let out = "", rest = text;
+  while (rest) {
+    let at = -1, len = 0;
+    for (const t of terms) { const m = t.exec(rest); if (m && m[0] && (at < 0 || m.index < at)) { at = m.index; len = m[0].length; } }
+    if (at < 0) break;
+    out += esc(rest.slice(0, at)) + `<mark>${esc(rest.slice(at, at + len))}</mark>`; rest = rest.slice(at + len);
+  }
+  return out + esc(rest);
+}
+/** 新聞搜尋：有輸入字的時候，月曆換成搜尋結果 */
+function bindFind(r, card) {
+  const el = $("#nFind"), byKey = new Map(r.list.map((n) => [n.key, n]));
+  el.innerHTML = `<h3>找新聞</h3><div class="nfind" role="search"><input type="search" id="nq" maxlength="${NEWS_Q_MAX}" value="${esc(FIND.q)}" placeholder="輸入中文或英文，例如：太空、robot" aria-label="搜尋新聞" autocomplete="off">
+    <div class="seg" role="group" aria-label="搜尋範圍"><button type="button" data-full="0">標題</button><button type="button" data-full="1">全文</button></div></div><div id="nHits" aria-live="polite"></div>`;
+  const inp = $("#nq"), box = $("#nHits"), cal = $("#nCal");
+  let timer = 0, no = 0;
+  const paint = () => el.querySelectorAll("[data-full]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.full === "1") === FIND.full)));
+  const run = async () => {
+    const q = FIND.q.trim(), me = ++no; // me：只顯示最後一次搜尋的結果
+    cal.hidden = !!q;
+    if (!q) { box.innerHTML = ""; return; }
+    const a = await api(`/api/news/search?q=${encodeURIComponent(q)}${FIND.full ? "&full=1" : ""}`);
+    if (me !== no || !box.isConnected) return;
+    if (a.error) { box.innerHTML = `<p class="empty">${esc(a.error)}</p>`; return; }
+    const terms = newsTerms(q), hits = a.hits.filter((h) => byKey.has(h.key));
+    box.innerHTML = !hits.length ? `<p class="empty">找不到「${esc(q)}」。${FIND.full ? "換個字試試看。" : '<button type="button" class="link" data-full="1">改成搜尋全文</button>'}</p>`
+      : `<p class="hint">找到 ${hits.length} 篇${hits.length > HITS_MAX ? `，先列出最新的 ${HITS_MAX} 篇` : ""}。點文章看詳情。</p><ol class="nhits">${hits.slice(0, HITS_MAX).map((h) => {
+        const n = byKey.get(h.key);
+        return `<li><button type="button" class="nhit${n.stars ? " ok" : ""}" data-hit="${n.key}"><small>${fmtDate(n.date)}・${markTerms(n.topic, terms)}　<span class="lvs" aria-label="${n.stars} 顆星">${starsTxt(n.stars)}</span></small><b>${markTerms(n.title, terms)}</b>${h.snip ? `<span lang="en">${markTerms(h.snip, terms)}</span>` : ""}</button></li>`;
+      }).join("")}</ol>`;
+  };
+  inp.addEventListener("input", (e) => { FIND.q = inp.value; clearTimeout(timer); if (!e.isComposing) timer = setTimeout(run, 250); }); // 注音還在組字時不搜尋
+  inp.addEventListener("compositionend", () => { FIND.q = inp.value; clearTimeout(timer); timer = setTimeout(run, 250); });
+  el.onclick = (e) => {
+    const f = e.target.closest("[data-full]"), h = e.target.closest("[data-hit]");
+    if (f) { FIND.full = f.dataset.full === "1"; paint(); run(); if (f.classList.contains("link")) inp.focus(); }
+    if (h) showNewsInfo(byKey.get(h.dataset.hit), card);
+  };
+  paint(); if (FIND.q) run();
 }
 /** 新聞月曆：每一天列出當天的文章（打過的打勾），點文章看詳情；點日期在月曆下面列出那一天 */
 function drawCal(r, card) {

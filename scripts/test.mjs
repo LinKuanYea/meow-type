@@ -20,7 +20,7 @@ import { hiddenAt, customVocabLevel, reviewLevel, wordsOfLevel, dictUrl } from "
 import { VOCAB } from "../shared/vocab.js";
 import { DEN_ITEM as DEN_ITEM0 } from "../shared/den.js";
 import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars, autoMultOf } from "../shared/boss.js";
-import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH, monthWeeks, addMonth } from "../shared/news.js";
+import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH, monthWeeks, addMonth, searchNews, newsTerms } from "../shared/news.js";
 import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
 import { TIERS, TIER_MIN, tierOf, tierInfo, rankEligible } from "../shared/rank.js";
 import { dailyOf, dailyKind, sameSpec, DAILY_PLAN, DAILY_GRACE, DAILY_FRI_DIFF } from "../shared/daily.js";
@@ -1341,6 +1341,15 @@ try {
   const nList = await (await fetch(base + "/api/news", { headers: XAV })).json();
   ok(nList.today === twDate() && nList.list.some((n) => n.date === "2026-11-27") && nList.list.every((n) => n.date <= nList.today), "每日新聞列表（不含未來的日期）");
   eq([monthWeeks("2026-12")[0].join(), monthWeeks("2026-12").length, monthWeeks("2026-12").flat().filter(Boolean).length, monthWeeks("2028-02").flat().filter(Boolean).length, monthWeeks("2026-02").length], [",,2026-12-01,2026-12-02,2026-12-03,2026-12-04,2026-12-05", 5, 31, 29, 4], "新聞月曆：週日開頭、天數、閏年");
+  {
+    const L = [{ key: "a", title: "太空裡的修理工", topic: "太空站" }, { key: "b", title: "機器人比賽", topic: "ＡＩ" }], N = { a: { paras: ["A long spacewalk in the rain near a station."], vocab: [{ w: "repair", zh: "修理" }] }, b: { paras: ["The train is fast. It costs $5 (cheap)."], vocab: [] } };
+    const f = (q, full) => searchNews(L, q, full, (k) => N[k]).map((h) => h.key).join();
+    eq([f("太空"), f("space"), f("space", true), f("RAIN", true), f("walk", true), f("太空 repair", true), f("太空 train", true), f("ai"), f("  "), f("$5 (", true), f(".*", true)], ["a", "", "a", "a", "", "a", "", "b", "", "b", ""], "新聞搜尋：標題、全文、英文字首、多個詞、全形半形、特殊符號");
+    ok(newsTerms("a b c d e f g h").length === 6 && newsTerms("x".repeat(500))[0].source.length < 70, "新聞搜尋：字數和詞數有上限");
+    const s0 = await (await get("/api/news/search?q=" + encodeURIComponent("太空望遠鏡"))).json(), s1 = await (await get("/api/news/search?full=1&q=quasar")).json();
+    ok(s0.hits.some((h) => h.key === "2026-11-27") && s1.hits.some((h) => h.key === "2026-11-27") && !(await (await get("/api/news/search?q=quasar")).json()).hits.length, "新聞搜尋 API：標題、全文");
+    eq((await (await get("/api/news/search")).json()).hits, [], "新聞搜尋：沒有輸入字");
+  }
   eq([addMonth("2026-12", 1), addMonth("2027-01", -1), addMonth("2026-11", 1)], ["2027-01", "2026-12", "2026-12"], "新聞月曆：跨年換月");
   const nDay = await (await get("/api/news/2026-11-27")).json();
   ok(nDay.paras.length >= 2 && nDay.vocab.length >= 5 && nDay.sources[0].url.startsWith("https://"), "讀一天的新聞");
