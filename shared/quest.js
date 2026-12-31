@@ -170,6 +170,57 @@ export const ISLANDS = [
           { id: "zh-1-5", name: "Boss：孔子", parts: [{ person: "zh-1-5" }], target: 18, big: true, drop: "hat-scholar", boss: { name: "至聖先師的考驗", glyph: "聖", color: "#d65a5a" } },
         ],
       },
+      {
+        id: "zh-2", name: "第 2 章　人物誌：漢代到魏晉", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-2-1", name: "諸葛亮", parts: [{ person: "zh-2-1" }], target: 18, boss: { name: "木牛流馬", glyph: "牛", color: "#7cc576" } },
+          { id: "zh-2-2", name: "陶淵明", parts: [{ person: "zh-2-2" }], target: 18, boss: { name: "五斗米袋", glyph: "米", color: "#5aa9e6" } },
+          { id: "zh-2-3", name: "Boss：司馬遷", parts: [{ person: "zh-2-3" }], target: 18, big: true, drop: "back-scroll", boss: { name: "竹簡守護者", glyph: "史", color: "#d65a5a" } },
+        ],
+      },
+      {
+        id: "zh-3", name: "第 3 章　人物誌：唐代", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-3-1", name: "杜甫", parts: [{ person: "zh-3-1" }], target: 18, boss: { name: "草堂秋風", glyph: "風", color: "#7cc576" } },
+          { id: "zh-3-2", name: "韓愈", parts: [{ person: "zh-3-2" }], target: 18, boss: { name: "潮州鱷魚", glyph: "鱷", color: "#5aa9e6" } },
+          { id: "zh-3-3", name: "杜光庭", parts: [{ person: "zh-3-3" }], target: 18, boss: { name: "虬髯大俠", glyph: "俠", color: "#e6a35a" } },
+          { id: "zh-3-4", name: "Boss：李白", parts: [{ person: "zh-3-4" }], target: 18, big: true, drop: "back-moon", boss: { name: "水中明月", glyph: "月", color: "#d65a5a" } },
+        ],
+      },
+      {
+        id: "zh-4", name: "第 4 章　人物誌：宋代", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-4-1", name: "范仲淹", parts: [{ person: "zh-4-1" }], target: 18, boss: { name: "岳陽樓巨浪", glyph: "樓", color: "#7cc576" } },
+          { id: "zh-4-2", name: "歐陽脩", parts: [{ person: "zh-4-2" }], target: 18, boss: { name: "醉翁亭山靈", glyph: "亭", color: "#5aa9e6" } },
+          { id: "zh-4-3", name: "Boss：蘇軾", parts: [{ person: "zh-4-3" }], target: 18, big: true, drop: "hat-dongpo", boss: { name: "赤壁江神", glyph: "赤", color: "#d65a5a" } },
+        ],
+      },
+      {
+        id: "zh-5", name: "第 5 章　人物誌：明清", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-5-1", name: "歸有光", parts: [{ person: "zh-5-1" }], target: 18, boss: { name: "枇杷樹精", glyph: "樹", color: "#7cc576" } },
+          { id: "zh-5-2", name: "袁宏道", parts: [{ person: "zh-5-2" }], target: 18, boss: { name: "西湖霧靈", glyph: "湖", color: "#5aa9e6" } },
+          { id: "zh-5-3", name: "顧炎武", parts: [{ person: "zh-5-3" }], target: 18, boss: { name: "馱書騾子", glyph: "騾", color: "#e6a35a" } },
+          { id: "zh-5-4", name: "Boss：蒲松齡", parts: [{ person: "zh-5-4" }], target: 18, big: true, drop: "hat-fox", boss: { name: "聊齋狐仙", glyph: "狐", color: "#d65a5a" } },
+        ],
+      },
+      {
+        id: "zh-6", name: "第 6 章　人物誌：臺灣", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-6-1", name: "鄭用錫", parts: [{ person: "zh-6-1" }], target: 18, boss: { name: "竹塹石牆", glyph: "和", color: "#7cc576" } },
+          { id: "zh-6-2", name: "洪棄生", parts: [{ person: "zh-6-2" }], target: 18, boss: { name: "鹿港竹筏", glyph: "桴", color: "#5aa9e6" } },
+          { id: "zh-6-3", name: "張李德和", parts: [{ person: "zh-6-3" }], target: 18, boss: { name: "傲霜菊花", glyph: "菊", color: "#e6a35a" } },
+          { id: "zh-6-4", name: "Boss：連橫", parts: [{ person: "zh-6-4" }], target: 18, big: true, drop: "hat-bamboo", boss: { name: "通史書山", glyph: "臺", color: "#d65a5a" } },
+        ],
+      },
+      {
+        id: "zh-7", name: "第 7 章　人物誌：現代", unit: "人物誌", login: true,
+        levels: [
+          { id: "zh-7-1", name: "胡適", parts: [{ person: "zh-7-1" }], target: 18, boss: { name: "差不多先生", glyph: "差", color: "#7cc576" } },
+          { id: "zh-7-2", name: "徐志摩", parts: [{ person: "zh-7-2" }], target: 18, boss: { name: "康橋雲彩", glyph: "雲", color: "#5aa9e6" } },
+          { id: "zh-7-3", name: "Boss：余光中", parts: [{ person: "zh-7-3" }], target: 18, big: true, drop: "neck-stamp", boss: { name: "海峽鄉愁", glyph: "愁", color: "#d65a5a" } },
+        ],
+      },
     ],
   },
 ];
