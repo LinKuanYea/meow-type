@@ -610,5 +610,31 @@ button.vkgear[hidden]{display:none}
 /* 聖誕活動下雪（client/snow.js）：畫布不擋操作，在浮動按鈕、對話框底下 */
 .snowcv{position:fixed;inset:0;pointer-events:none;z-index:7}
 .snowbtn{position:fixed;left:14px;bottom:14px;z-index:8;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;opacity:.75}
+.snowbtn.off{color:var(--todo)}
+.snowbtn.off::after{content:"";position:absolute;left:8px;right:8px;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:var(--bad);transform:rotate(-45deg)}
 .snowbtn:hover,.snowbtn:focus-visible{opacity:1}
 body.vkon .snowbtn{display:none}
+/* 每日新聞月曆：電腦版每一格列出當天的文章；手機版格子太小，只顯示完成幾篇，點日期在下面列出 */
+.calhead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.calhead h4{margin:0;font:400 24px/1.2 "DotGothic16",monospace;min-width:8em;text-align:center}
+.calhead button{min-width:44px;min-height:44px;padding:0 12px}
+.cal{width:calc(100% + 8px);table-layout:fixed;border-collapse:separate;border-spacing:4px;margin:0 -4px}
+.cal th{font-size:14px;color:var(--todo);padding:2px 0}
+.cal td{height:112px;vertical-align:top;padding:4px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
+.cal td.none{background:none;border-color:transparent}
+.cal td.empty0{opacity:.55}
+.cal td.done{background:color-mix(in srgb,var(--grass) 14%,var(--card))}
+.cal td.today0{border-color:var(--gin)}
+.cal td.sel{box-shadow:0 0 0 2px var(--gin)}
+.cday{display:flex;justify-content:space-between;align-items:center;gap:4px;width:100%;min-height:28px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:15px}
+.cday small{font-size:13px;color:var(--todo);font-weight:400}
+.today0 .cday b{background:var(--gin);color:#fff;border-radius:999px;padding:0 7px}
+.cday:hover,.cnews:hover{background:var(--soft)}
+.cnews{display:flex;gap:5px;width:100%;min-height:26px;padding:2px 5px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:13px;font-weight:400;line-height:1.4;text-align:left}
+.cnews i{flex:none;width:14px;height:14px;margin-top:2px;border:2px solid var(--todo);border-radius:4px;font:700 11px/10px sans-serif;text-align:center;color:#fff}
+.cnews.ok i{background:var(--grass);border-color:var(--grass)}
+.cnews.ok span{color:var(--todo)}
+.cnews span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.calday{margin-top:14px}.calday h4{margin:0 0 8px}
+@media (max-width:720px){.cal{width:calc(100% + 6px);border-spacing:3px;margin:0 -3px}.calwide{display:none}.cal td{height:56px;padding:0}.cnews{display:none}
+.cday{flex-direction:column;justify-content:center;gap:0;height:54px;padding:0}.calhead{justify-content:space-between}.calhead h4{min-width:0}}

@@ -17,8 +17,8 @@ function start() {
   const cv = document.createElement("canvas");
   cv.className = "snowcv"; cv.setAttribute("aria-hidden", "true");
   const btn = document.createElement("button");
-  btn.type = "button"; btn.className = "snowbtn";
-  const label = () => { btn.textContent = on ? "❄" : "❄̸"; btn.title = btn.ariaLabel = on ? "關掉下雪" : "打開下雪"; btn.setAttribute("aria-pressed", String(on)); };
+  btn.type = "button"; btn.className = "snowbtn"; btn.textContent = "❄"; // 關閉時的斜線用 CSS 畫（組合字元在有些字型會變成方框）
+  const label = () => { btn.classList.toggle("off", !on); btn.title = btn.ariaLabel = on ? "關掉下雪" : "打開下雪"; btn.setAttribute("aria-pressed", String(on)); };
   label();
   document.body.append(cv, btn);
   const ctx = cv.getContext("2d");

@@ -20,7 +20,7 @@ import { hiddenAt, customVocabLevel, reviewLevel, wordsOfLevel, dictUrl } from "
 import { VOCAB } from "../shared/vocab.js";
 import { DEN_ITEM as DEN_ITEM0 } from "../shared/den.js";
 import { BOSSES, BOSS, BOSS_ART, weekOf, bossOfWeek, bossOfIndex, piecesOf, pieceOf, randomPiece, damageOf, accBonus, baseHp, hpWith, DAILY_CAP, BOSS_FISH, HP_RULE, avgChars, autoMultOf } from "../shared/boss.js";
-import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH } from "../shared/news.js";
+import { newsLevel, newsFishFor, streakOf, twDate, addDays, NEWS_FISH, monthWeeks, addMonth } from "../shared/news.js";
 import { MODES, MODE_NAME, limitOf, minCorrectOf, MAX_SPECS } from "../shared/modes.js";
 import { TIERS, TIER_MIN, tierOf, tierInfo, rankEligible } from "../shared/rank.js";
 import { dailyOf, dailyKind, sameSpec, DAILY_PLAN, DAILY_GRACE, DAILY_FRI_DIFF } from "../shared/daily.js";
@@ -1340,6 +1340,8 @@ try {
   // 每日新聞
   const nList = await (await fetch(base + "/api/news", { headers: XAV })).json();
   ok(nList.today === twDate() && nList.list.some((n) => n.date === "2026-11-27") && nList.list.every((n) => n.date <= nList.today), "每日新聞列表（不含未來的日期）");
+  eq([monthWeeks("2026-12")[0].join(), monthWeeks("2026-12").length, monthWeeks("2026-12").flat().filter(Boolean).length, monthWeeks("2028-02").flat().filter(Boolean).length, monthWeeks("2026-02").length], [",,2026-12-01,2026-12-02,2026-12-03,2026-12-04,2026-12-05", 5, 31, 29, 4], "新聞月曆：週日開頭、天數、閏年");
+  eq([addMonth("2026-12", 1), addMonth("2027-01", -1), addMonth("2026-11", 1)], ["2027-01", "2026-12", "2026-12"], "新聞月曆：跨年換月");
   const nDay = await (await get("/api/news/2026-11-27")).json();
   ok(nDay.paras.length >= 2 && nDay.vocab.length >= 5 && nDay.sources[0].url.startsWith("https://"), "讀一天的新聞");
   eq((await get("/api/news/2099-01-01")).status, 404, "未來或不存在的日期");

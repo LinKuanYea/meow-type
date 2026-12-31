@@ -36,3 +36,17 @@ export function streakOf(dates, today) {
   while (set.has(d)) { n++; d = addDays(d, -1); }
   return n;
 }
+
+/* ---------- 月曆 ---------- */
+/** "2026-12" → 每週一列、週日開頭：[["", "", "2026-12-01", …], …]，不屬於這個月的格子是空字串 */
+export function monthWeeks(ym) {
+  const [y, m] = ym.split("-").map(Number), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cells = [...new Array(new Date(Date.UTC(y, m - 1, 1)).getUTCDay()).fill(""), ...Array.from({ length: days }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`)];
+  while (cells.length % 7) cells.push("");
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+/** 前後幾個月："2026-12", 1 → "2027-01" */
+export function addMonth(ym, n) {
+  const [y, m] = ym.split("-").map(Number), k = y * 12 + m - 1 + n;
+  return `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+}

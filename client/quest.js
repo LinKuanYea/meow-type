@@ -7,7 +7,7 @@ import { ITEMS, ITEM, SLOTS, DEFAULT_OUTFIT } from "/shared/items.js";
 import { BANK } from "/shared/bank.js";
 import { EVENT, EVENT_LEVELS } from "/shared/event.js";
 import { renderXmas } from "/xmas.js";
-import { newsLevel, NEWS_FISH, NEWS_TARGET } from "/shared/news.js";
+import { newsLevel, NEWS_FISH, NEWS_TARGET, monthWeeks, addMonth } from "/shared/news.js";
 import { customLevel } from "/shared/custom.js";
 import { VOCAB_BY_ID, dictUrl, STAGES, hiddenAt, VOCAB_STAR_RULE, VOCAB_SOURCE, customVocabLevel, reviewLevel, wordsOfLevel, UNIT_SIZE, CUSTOM_MAX_WORDS } from "/shared/vocabq.js";
 import { Typist, summarize } from "/shared/judge.js";
@@ -121,6 +121,7 @@ $("#chapters").addEventListener("click", (e) => {
 
 /* ---------- 每日新聞 ---------- */
 const fmtDate = (d) => { const [y, m, dd] = d.split("-").map(Number); return `${m} 月 ${dd} 日（${"日一二三四五六"[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]}）`; };
+const CAL = { ym: "", day: "" }; // 月曆目前看的月份、選的日期（打完回來還在同一頁）
 async function renderNews() {
   $("#mapHint").innerHTML = `每天 3 篇國際新聞短文（高中程度的英文改寫，每篇約 100 字），<b>打完任一篇就算完成今日任務</b>；打完學單字、答理解題。${STAR_RULE.replace(/速度達標/, `速度 ${NEWS_TARGET} WPM`)}。`
     + (ST.login ? `當天的新聞每顆新星 ${NEWS_FISH.today} 條小魚乾（3 篇都可以拿），連續 ${NEWS_FISH.streakMin} 天以上再加 ${NEWS_FISH.streakBonus} 條；以前的新聞每顆星 ${NEWS_FISH.history} 條。` : `<b>登入才能拿小魚乾、記連續天數。</b><button type="button" class="link dologin">用 Google 登入</button>`);
@@ -128,25 +129,90 @@ async function renderNews() {
   const r = online ? await api("/api/news") : { error: "要連上伺服器" };
   if (island !== "news") return;
   if (r.error) { $("#chapters").innerHTML = `<p class="empty">${esc(r.error)}</p>`; return; }
-  const todays = r.list.filter((n) => n.date === r.today), rest = r.list.filter((n) => n.date !== r.today);
+  const todays = r.list.filter((n) => n.date === r.today);
   const doneToday = todays.some((n) => n.stars > 0);
   // 打過的文章多一個「看全文與單字」：不用再打一次就能複習
   const card = (n, big, i) => `<div class="ncard">${card0(n, big, i)}${n.stars ? `<button type="button" class="nlearn" data-nlearn="${n.key}">📖 看全文與單字</button>` : ""}</div>`;
+  card.eta = (n) => (n.chars ? etaHTML({ id: "news-" + n.key, lang: "en", segs: new Array(((m) => (n.chars > m * 1.2 ? Math.ceil(n.chars / m) : 1))(n.key !== n.date ? 850 : SEG_MAX)) }, null, n.chars) : "");
   const card0 = (n, big, i) => `<button type="button" class="lvl news${big ? " big" : ""}${n.stars ? " done" : ""}" data-news="${n.key}">
-    <span class="lvn">${big && todays.length > 1 ? `第 ${i + 1} 篇` : fmtDate(n.date)}・${esc(n.topic)}</span><span class="lvt">${esc(n.title)}</span><span class="lvs" aria-label="${n.stars} 顆星">${starsTxt(n.stars)}</span>${n.chars ? etaHTML({ id: "news-" + n.key, lang: "en", segs: new Array(((m) => (n.chars > m * 1.2 ? Math.ceil(n.chars / m) : 1))(n.key !== n.date ? 850 : SEG_MAX)) }, null, n.chars) : ""}${big ? `<span class="go">${n.stars ? "再打一次" : doneToday ? "再打一篇" : "開始今日任務"} →</span>` : ""}</button>`;
+    <span class="lvn">${big && todays.length > 1 ? `第 ${i + 1} 篇` : fmtDate(n.date)}・${esc(n.topic)}</span><span class="lvt">${esc(n.title)}</span><span class="lvs" aria-label="${n.stars} 顆星">${starsTxt(n.stars)}</span>${card.eta(n)}${big ? `<span class="go">${n.stars ? "再打一次" : doneToday ? "再打一篇" : "開始今日任務"} →</span>` : ""}</button>`;
   $("#chapters").innerHTML = `<div class="chap"><h3>今日任務${doneToday ? '<span class="ok">✓ 今天完成了</span>' : ""}${ST.login && r.streak ? `<span class="streak">🔥 連續 ${r.streak} 天</span>` : ""}</h3>
     ${todays.length ? `<div class="today"><div class="tcards">${todays.map((n, i) => card(n, true, i)).join("")}</div><div class="board" id="nBoard"><p class="empty">排行榜載入中…</p></div></div>` : `<p class="empty">今天的新聞還沒出來（每天清晨更新），先玩以前的吧！</p>`}</div>
-    ${rest.length ? `<div class="chap"><h3>以前的新聞</h3><ol class="lvls">${rest.map((n) => `<li>${card(n)}</li>`).join("")}</ol></div>` : ""}`;
+    <div class="chap" id="nCal"></div>`;
+  drawCal(r, card);
   if (todays.length) showBoard(todays, todays[0].key);
 }
+/** 新聞月曆：每一天列出當天的文章（打過的打勾），點文章看詳情；點日期在月曆下面列出那一天 */
+function drawCal(r, card) {
+  const el = $("#nCal"), by = new Map();
+  for (const n of r.list) by.set(n.date, [...(by.get(n.date) || []), n]);
+  const last = r.today.slice(0, 7), first = [...by.keys()].reduce((a, d) => (d < a ? d : a), r.today).slice(0, 7);
+  const ym = CAL.ym = !CAL.ym || CAL.ym > last ? last : CAL.ym < first ? first : CAL.ym;
+  if (CAL.day.slice(0, 7) !== ym) CAL.day = "";
+  const [y, m] = ym.split("-").map(Number), all = r.list.filter((n) => n.date.startsWith(ym)), doneN = all.filter((n) => n.stars).length;
+  const cell = (d) => {
+    if (!d) return '<td class="none"></td>';
+    const ns = by.get(d) || [], k = ns.filter((n) => n.stars).length, day = Number(d.slice(8));
+    const cls = [ns.length ? "" : "empty0", k ? "done" : "", d === r.today ? "today0" : "", d === CAL.day ? "sel" : ""].join(" ").trim();
+    if (!ns.length) return `<td class="${cls}"${d === r.today ? ' aria-current="date"' : ""}><span class="cday"><b>${day}</b></span></td>`;
+    return `<td class="${cls}"${d === r.today ? ' aria-current="date"' : ""}><button type="button" class="cday" data-cday="${d}" aria-pressed="${d === CAL.day}" aria-label="${fmtDate(d)}，${ns.length} 篇，打過 ${k} 篇"><b>${day}</b><small>${k ? "✓ " : ""}${k}/${ns.length}</small></button>
+      ${ns.map((n) => `<button type="button" class="cnews${n.stars ? " ok" : ""}" data-cnews="${n.key}" title="${esc(n.title)}" aria-label="${esc(n.topic)}：${esc(n.title)}${n.stars ? `（打過，${n.stars} 顆星）` : "（還沒打）"}"><i aria-hidden="true">${n.stars ? "✓" : ""}</i><span>${esc(n.topic)}</span></button>`).join("")}</td>`;
+  };
+  const sel = by.get(CAL.day);
+  el.innerHTML = `<h3>新聞月曆</h3>
+    <div class="calhead"><button type="button" data-cmon="-1" aria-label="上個月"${ym <= first ? " disabled" : ""}>←</button><h4 aria-live="polite">${y} 年 ${m} 月</h4><button type="button" data-cmon="1" aria-label="下個月"${ym >= last ? " disabled" : ""}>→</button>${ym !== last ? '<button type="button" data-cmon="0">回本月</button>' : ""}</div>
+    <p class="hint">這個月打過 ${doneN}／${all.length} 篇。點日期列出那一天的文章<span class="calwide">，或直接點文章看詳情</span>。</p>
+    <table class="cal"><thead><tr>${[..."日一二三四五六"].map((x) => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${monthWeeks(ym).map((w) => `<tr>${w.map(cell).join("")}</tr>`).join("")}</tbody></table>
+    ${sel ? `<div class="calday" id="calDay"><h4>${fmtDate(CAL.day)}</h4><ol class="lvls">${sel.map((n) => `<li>${card(n)}</li>`).join("")}</ol></div>` : ""}`;
+  el.onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    let back = "";
+    if (b.dataset.cmon) { CAL.ym = b.dataset.cmon === "0" ? last : addMonth(ym, Number(b.dataset.cmon)); back = `[data-cmon="${b.dataset.cmon}"]`; }
+    else if (b.dataset.cday) { CAL.day = CAL.day === b.dataset.cday ? "" : b.dataset.cday; back = `[data-cday="${b.dataset.cday}"]`; }
+    else if (b.dataset.cnews) return showNewsInfo(r.list.find((n) => n.key === b.dataset.cnews), card);
+    else return; // 文章卡片：交給 #chapters 的處理
+    drawCal(r, card);
+    const f = el.querySelector(back); (f && !f.disabled ? f : el.querySelector(".calhead button:not(:disabled)"))?.focus({ preventScroll: true }); // 重畫後焦點留在原本的按鈕
+    if (b.dataset.cday && CAL.day) $("#calDay").scrollIntoView({ block: "nearest" });
+  };
+}
+/** 月曆上點一篇文章：標題、星星、預估時間、排行榜；打過的可以看全文與單字 */
+async function showNewsInfo(n, card) {
+  const from = document.activeElement, ov = document.createElement("div");
+  ov.className = "ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", n.title);
+  ov.innerHTML = `<div class="panel"><p class="hint">📰 ${fmtDate(n.date)}・${esc(n.topic)}</p><h2>${esc(n.title)}</h2>
+    <p><span class="lvs" aria-label="${n.stars} 顆星">${starsTxt(n.stars)}</span>　${n.stars ? "打過了" : "還沒打過"}　${card.eta(n)}</p>
+    <div class="btns"><button type="button" class="main" data-a="play">${n.stars ? "再打一次" : "開始打字"} →</button>${n.stars ? '<button type="button" data-a="learn">📖 看全文與單字</button>' : ""}<button type="button" data-a="close">關閉</button></div>
+    <h4>這一篇的排行榜</h4><div data-board><p class="empty">載入中…</p></div></div>`;
+  document.body.append(ov);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", key); if (from?.isConnected) from.focus({ preventScroll: true }); };
+  const key = (e) => {
+    if (e.key === "Escape") return close();
+    if (e.key !== "Tab") return;
+    const bs = [...ov.querySelectorAll("button")], a = bs[0], z = bs[bs.length - 1]; // Tab 留在視窗裡
+    if (!ov.contains(document.activeElement)) { e.preventDefault(); a.focus(); }
+    else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  };
+  document.addEventListener("keydown", key);
+  ov.addEventListener("click", (e) => {
+    if (e.target === ov) return close();
+    const a = e.target.closest("[data-a]")?.dataset.a; if (!a) return;
+    close(); if (a === "play") playNews(n.key); if (a === "learn") showNewsLearn(n.key);
+  });
+  ov.querySelector("[data-a=play]").focus({ preventScroll: true });
+  const b = await api(`/api/news/${n.key}/board`);
+  ov.querySelector("[data-board]").innerHTML = boardRows(b);
+}
+const boardRows = (b) => (b.error || !b.length ? '<p class="empty">還沒有人打完，搶第一個！</p>'
+  : `<table class="lb"><tbody>${b.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(x.name)}${x.me ? "（你）" : ""}</td><td class="n">${Math.round(x.speed)}</td><td class="n">${starsTxt(x.stars)}</td></tr>`).join("")}</tbody></table>`);
 // 今天每篇各有排行榜，用分頁切換
 async function showBoard(todays, key) {
   const el0 = $("#nBoard"); if (!el0) return;
   const tabs = todays.length > 1 ? `<div class="btabs" role="group" aria-label="選文章">${todays.map((n, i) => `<button type="button" data-bkey="${n.key}" aria-pressed="${n.key === key}">第 ${i + 1} 篇</button>`).join("")}</div>` : "";
   const b = await api(`/api/news/${key}/board`);
   const el = $("#nBoard"); if (!el) return;
-  el.innerHTML = `<h4>今天的排行榜</h4>` + tabs + (b.error || !b.length ? '<p class="empty">還沒有人打完，搶第一個！</p>'
-      : `<table class="lb"><tbody>${b.map((x, i) => `<tr class="${x.me ? "me" : ""}"><td class="rk">${i + 1}</td><td>${esc(x.name)}${x.me ? "（你）" : ""}</td><td class="n">${Math.round(x.speed)}</td><td class="n">${starsTxt(x.stars)}</td></tr>`).join("")}</tbody></table>`);
+  el.innerHTML = `<h4>今天的排行榜</h4>` + tabs + boardRows(b);
   el.querySelectorAll("[data-bkey]").forEach((x) => x.addEventListener("click", () => showBoard(todays, x.dataset.bkey)));
 }
 async function playNews(date) {
