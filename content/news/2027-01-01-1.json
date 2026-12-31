@@ -1,0 +1,104 @@
+{
+  "date": "2027-01-01",
+  "title": "火星上還可能有生命嗎？德國與丹麥科學家：微生物也許躲在鹽殼下 1～2 公釐，一年只醒來不到 100 小時",
+  "topic": "火星與天文生物學",
+  "paras": [
+    "Could tiny life still exist on Mars today? Two scientists, one from Germany and one from Denmark, have shared their ideas in a new paper. Mars is very cold and dry. Its surface temperature can drop to about minus 150 degrees Celsius, and strong radiation hits the ground.",
+    "The scientists say Martian microbes would need several tricks to survive. They might hide under the ground or rest for long periods. Special salts could also pull water out of the air. The researchers imagine a microbe living just 1 to 2 millimeters under a salt crust. It might be active for fewer than 100 hours in a whole Martian year. No known microbe on Earth has all of these skills."
+  ],
+  "vocab": [
+    {
+      "w": "microbe",
+      "pos": "n.",
+      "zh": "微生物",
+      "lv": 3,
+      "ex": "Some microbes in yogurt are actually good for your stomach.",
+      "exZh": "優格裡的一些微生物其實對你的胃有好處。"
+    },
+    {
+      "w": "surface",
+      "pos": "n.",
+      "zh": "表面",
+      "lv": 2,
+      "ex": "The surface of the lake was so calm that it looked like a mirror.",
+      "exZh": "湖面平靜得像一面鏡子。"
+    },
+    {
+      "w": "radiation",
+      "pos": "n.",
+      "zh": "輻射",
+      "lv": 3,
+      "ex": "We wear sunscreen at the beach to protect our skin from the sun's radiation.",
+      "exZh": "我們在海邊擦防曬，保護皮膚不受太陽輻射傷害。"
+    },
+    {
+      "w": "survive",
+      "pos": "v.",
+      "zh": "存活；活下來",
+      "lv": 2,
+      "ex": "Our class plants could not survive the long summer vacation without water.",
+      "exZh": "我們班的植物在漫長暑假沒水喝，活不下來。"
+    },
+    {
+      "w": "crust",
+      "pos": "n.",
+      "zh": "外殼；硬皮",
+      "lv": 3,
+      "ex": "My little brother never eats the crust of his sandwich.",
+      "exZh": "我弟弟從來不吃三明治的硬邊。"
+    },
+    {
+      "w": "active",
+      "pos": "adj.",
+      "zh": "活躍的；活動中的",
+      "lv": 2,
+      "ex": "My cat sleeps all day but becomes very active at night.",
+      "exZh": "我的貓整天睡覺，晚上卻變得很活躍。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where are the two scientists from?",
+      "options": [
+        "Japan and Korea",
+        "The United States and Canada",
+        "Germany and Denmark",
+        "France and Spain"
+      ],
+      "answer": 2,
+      "why": "第一段：兩位科學家一位來自德國、一位來自丹麥。"
+    },
+    {
+      "q": "How long might the imagined microbe be active in one Martian year?",
+      "options": [
+        "More than 1,000 hours",
+        "Fewer than 100 hours",
+        "Exactly 24 hours",
+        "Every day of the year"
+      ],
+      "answer": 1,
+      "why": "第二段：這種想像中的微生物在一個火星年裡可能只活動不到 100 小時。"
+    },
+    {
+      "q": "What could special salts do to help microbes?",
+      "options": [
+        "Make the planet warmer",
+        "Block all the radiation",
+        "Turn into food",
+        "Pull water out of the air"
+      ],
+      "answer": 3,
+      "why": "第二段：特殊的鹽類可以從空氣中吸取水分。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "EurekAlert! (PNAS Nexus)",
+      "url": "https://www.eurekalert.org/news-releases/1156990"
+    },
+    {
+      "name": "ScienceDaily",
+      "url": "https://www.sciencedaily.com/releases/2026/12/261230080907.htm"
+    }
+  ]
+}
