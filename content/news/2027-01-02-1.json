@@ -1,0 +1,104 @@
+{
+  "date": "2027-01-02",
+  "title": "今年第一場流星雨來了！象限儀座流星雨 1 月 3～4 日達到高峰，暗處每小時最多可能看到 120 顆",
+  "topic": "流星雨",
+  "paras": [
+    "The first big meteor shower of 2027 is almost here. It is called the Quadrantids, and it should reach its peak on the night of January 3 to 4. Under very dark skies, people might see up to 120 meteors an hour. A meteor, or shooting star, is a tiny piece of space dust that burns up when it enters our air.",
+    "The Quadrantids are special because their peak is very short, lasting only a few hours. The dust probably comes from an object called 2003 EH1, which is about 3 kilometers wide. This year the Moon will be a thin crescent, so the sky should stay dark. The shower is easiest to see from the Northern Hemisphere before dawn."
+  ],
+  "vocab": [
+    {
+      "w": "meteor shower",
+      "pos": "ph.",
+      "zh": "流星雨",
+      "lv": 2,
+      "ex": "My family drove to the mountains to watch a meteor shower last summer.",
+      "exZh": "去年夏天我們全家開車上山看流星雨。"
+    },
+    {
+      "w": "peak",
+      "pos": "n.",
+      "zh": "高峰；最高點",
+      "lv": 2,
+      "ex": "The store is busiest at its peak, right after school ends.",
+      "exZh": "這家店在放學後的尖峰時段最忙。"
+    },
+    {
+      "w": "burns up",
+      "pos": "ph.",
+      "zh": "燒光；燒毀",
+      "lv": 2,
+      "ex": "If you leave the toast in too long, it burns up and turns black.",
+      "exZh": "吐司烤太久就會燒焦變黑。"
+    },
+    {
+      "w": "crescent",
+      "pos": "n.",
+      "zh": "新月形；彎月",
+      "lv": 3,
+      "ex": "We saw a thin crescent in the sky on our way home from cram school.",
+      "exZh": "我們從補習班回家的路上看到天上一彎細細的月亮。"
+    },
+    {
+      "w": "Hemisphere",
+      "pos": "n.",
+      "zh": "半球",
+      "lv": 3,
+      "ex": "When it is winter in Taiwan, it is summer in the Southern Hemisphere.",
+      "exZh": "台灣是冬天的時候，南半球正是夏天。"
+    },
+    {
+      "w": "dawn",
+      "pos": "n.",
+      "zh": "黎明；破曉",
+      "lv": 2,
+      "ex": "My grandfather wakes up before dawn to walk in the park.",
+      "exZh": "我爺爺天還沒亮就起床去公園散步。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "What makes the Quadrantids special?",
+      "options": [
+        "They only happen every ten years",
+        "Their peak lasts only a few hours",
+        "They can be seen during the day",
+        "They come from the Moon"
+      ],
+      "answer": 1,
+      "why": "第二段：象限儀座流星雨的高峰很短，只有幾個小時。"
+    },
+    {
+      "q": "What will the Moon look like during the shower this year?",
+      "options": [
+        "A bright full moon",
+        "A half moon",
+        "It will be red",
+        "A thin crescent"
+      ],
+      "answer": 3,
+      "why": "第二段：今年月亮只是細細的彎月，所以天空應該夠暗。"
+    },
+    {
+      "q": "About how wide is the object 2003 EH1?",
+      "options": [
+        "About 3 kilometers",
+        "About 120 kilometers",
+        "About 30 meters",
+        "About 3,000 kilometers"
+      ],
+      "answer": 0,
+      "why": "第二段：流星雨的塵埃可能來自 2003 EH1，寬約 3 公里。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Royal Museums Greenwich",
+      "url": "https://www.rmg.co.uk/discover/explore/quadrantid-meteor-shower-when-and-where-see-it-uk"
+    },
+    {
+      "name": "International Business Times UK",
+      "url": "https://www.ibtimes.co.uk/2027-quadrantid-meteor-shower-us-peak-1841753"
+    }
+  ]
+}

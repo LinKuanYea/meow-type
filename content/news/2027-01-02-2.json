@@ -1,0 +1,116 @@
+{
+  "date": "2027-01-02",
+  "title": "新年第一天跟塑膠袋說再見！吉爾吉斯、亞美尼亞 1 月 1 日起禁賣塑膠袋，亞美尼亞連一次性餐具也禁",
+  "topic": "減塑與環保政策",
+  "paras": [
+    "On January 1, 2027, two countries started new rules to cut plastic waste. In Kyrgyzstan, shops can no longer make, sell or give away bags made from polyethylene, a common type of plastic. It first tested the idea in the Issyk-Kul region in 2023.",
+    "Armenia also began a ban on the same day. Stores there cannot sell plastic bags or single-use plastic items such as cups, straws, plates, spoons and forks. Bags without handles that are used for weighing food are still allowed. Shops that break the rule first get a warning and then a fine. Armenia makes about 14,000 tons of plastic waste each year, and officials hope people will switch to cloth bags or paper products."
+  ],
+  "vocab": [
+    {
+      "w": "waste",
+      "pos": "n.",
+      "zh": "廢棄物；垃圾",
+      "lv": 2,
+      "ex": "Our class tries to reduce food waste by finishing our lunch.",
+      "exZh": "我們班把午餐吃完，努力減少廚餘。"
+    },
+    {
+      "w": "region",
+      "pos": "n.",
+      "zh": "地區",
+      "lv": 2,
+      "ex": "This region of Taiwan is famous for its sweet pineapples.",
+      "exZh": "台灣這個地區以香甜的鳳梨聞名。"
+    },
+    {
+      "w": "ban",
+      "pos": "n.",
+      "zh": "禁令",
+      "lv": 2,
+      "ex": "Our school has a ban on phones during class.",
+      "exZh": "我們學校上課時禁止使用手機。"
+    },
+    {
+      "w": "single-use",
+      "pos": "adj.",
+      "zh": "一次性的；用完即丟的",
+      "lv": 3,
+      "ex": "I bring my own bottle so I do not need single-use cups.",
+      "exZh": "我自己帶水壺，就不需要一次性杯子。"
+    },
+    {
+      "w": "allowed",
+      "pos": "adj.",
+      "zh": "被允許的",
+      "lv": 1,
+      "ex": "Students are not allowed to eat in the computer room.",
+      "exZh": "學生不能在電腦教室裡吃東西。"
+    },
+    {
+      "w": "officials",
+      "pos": "n.",
+      "zh": "官員",
+      "lv": 2,
+      "ex": "City officials opened a new bike path near our school.",
+      "exZh": "市府官員在我們學校附近開了一條新的自行車道。"
+    },
+    {
+      "w": "switch to",
+      "pos": "ph.",
+      "zh": "改用；轉換成",
+      "lv": 2,
+      "ex": "My mom decided to switch to a cloth bag for grocery shopping.",
+      "exZh": "我媽媽決定買菜改用布袋。"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Where did Kyrgyzstan first test its plastic bag ban?",
+      "options": [
+        "In Armenia",
+        "In every city at once",
+        "In the Issyk-Kul region",
+        "Only in big supermarkets"
+      ],
+      "answer": 2,
+      "why": "第一段：吉爾吉斯 2023 年先在伊塞克湖（Issyk-Kul）地區試辦，再推行到全國。"
+    },
+    {
+      "q": "Which kind of bag is still allowed in Armenia?",
+      "options": [
+        "Bags without handles for weighing food",
+        "Big shopping bags with handles",
+        "All plastic bags",
+        "Plastic bags for drinks"
+      ],
+      "answer": 0,
+      "why": "第二段：用來秤重、包裝食物、沒有提把的袋子仍然可以用。"
+    },
+    {
+      "q": "What happens the first time a shop in Armenia breaks the rule?",
+      "options": [
+        "It must close forever",
+        "It pays a very large fine",
+        "Nothing happens at all",
+        "It gets a warning"
+      ],
+      "answer": 3,
+      "why": "第二段：違規的商店第一次會先收到警告，之後才會罰款。"
+    }
+  ],
+  "sources": [
+    {
+      "name": "Armenpress",
+      "url": "https://armenpress.am/en/article/1268482"
+    },
+    {
+      "name": "Kabar",
+      "url": "https://en.kabar.kg/news/kyrgyzstans-nationwide-plastic-bag-ban-takes-effect/"
+    },
+    {
+      "name": "Kazinform",
+      "url": "https://qazinform.com/news/kyrgyzstan-introduces-nationwide-ban-on-plastic-bags-446053"
+    }
+  ]
+}
